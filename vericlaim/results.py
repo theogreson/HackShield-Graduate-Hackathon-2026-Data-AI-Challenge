@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,8 @@ from vericlaim.perturbations import Perturbation, passed
 from vericlaim.schemas import Decision
 
 FIELDS = ("coverage_decision", "route", "fraud_risk", "required_citations")
+_UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
+_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
 
 
 def expected_view(decision: Decision) -> dict[str, Any]:
@@ -40,9 +43,27 @@ def write_json(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
 
-def write_run(result: RunResult, out_dir: Path) -> Path:
-    path = out_dir / f"{result.claim_id}.json"
-    write_json(path, result.to_dict())
+def safe_stem(claim_id: str) -> str:
+    """A file name for a claim id taken from input data: no separators, no ``..``, no
+    character Windows refuses, never empty or a reserved device name."""
+    stem = _UNSAFE.sub("_", claim_id).strip("._")[:100] or "UNKNOWN"
+    return f"_{stem}" if stem.split(".")[0].upper() in _RESERVED else stem
+
+
+def write_run(result: RunResult, out_dir: Path, used: set[str] | None = None) -> Path:
+    """Write ``<claim_id>.json`` inside ``out_dir``. Pass the same ``used`` set for every
+    claim of one run: a name already taken gets ``-2``, ``-3``... instead of being overwritten."""
+    stem = base = safe_stem(result.claim_id)
+    n = 1
+    while used is not None and stem.lower() in used:
+        n += 1
+        stem = f"{base}-{n}"
+    if used is not None:
+        used.add(stem.lower())
+    path = out_dir / f"{stem}.json"
+    if path.resolve().parent != out_dir.resolve():  # defensive: safe_stem should make this impossible
+        raise ValueError(f"refusing to write outside {out_dir}: {stem!r}")
+    write_json(path, result.to_dict(timings=False))  # timings stay out: files only change with decisions
     return path
 
 

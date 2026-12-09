@@ -53,7 +53,7 @@ def test_run_synthetic_writes_files_and_exits_zero(tmp_path, capsys):
     assert "all checks pass" in capsys.readouterr().out
 
 
-def test_run_synthetic_exits_nonzero_on_mismatch(tmp_path):
+def copy_dataset(tmp_path):
     ds = tmp_path / "data/synthetic-dataset"
     ds.mkdir(parents=True)
     for f in DATASET.iterdir():
@@ -62,6 +62,11 @@ def test_run_synthetic_exits_nonzero_on_mismatch(tmp_path):
     (tmp_path / "data/sample-claim").mkdir()
     for f in (REPO_ROOT / "data/sample-claim").iterdir():
         (tmp_path / "data/sample-claim" / f.name).write_bytes(f.read_bytes())
+    return ds
+
+
+def test_run_synthetic_exits_nonzero_on_mismatch(tmp_path):
+    ds = copy_dataset(tmp_path)
     wrong = json.loads((ds / "expected-results.json").read_text(encoding="utf-8"))
     wrong[0]["route"] = "fraud_review"
     (ds / "expected-results.json").write_text(json.dumps(wrong), encoding="utf-8")
@@ -74,5 +79,30 @@ def test_run_writes_one_file_per_claim_without_local_paths(tmp_path):
     assert main(["run", str(REPO_ROOT / "data/sample-claim"), "--out", str(tmp_path)]) == 0
     text = (tmp_path / "CLM-DEMO-001.json").read_text(encoding="utf-8")
     data = json.loads(text)
-    assert set(data) == {"claim_id", "decision", "letter", "evidence_store", "trace"}
+    assert set(data) == {"claim_id", "decision", "letter", "letter_withheld_citations", "evidence_store", "trace"}
+    assert "total_seconds" not in data["trace"]  # committed files only change with decisions
     assert "\\\\" not in text and ":/" not in text.replace("https:/", "") and str(Path.home().name) not in text
+
+
+def test_run_synthetic_reports_a_case_that_did_not_run(tmp_path, capsys):
+    ds = copy_dataset(tmp_path)
+    expected = json.loads((ds / "expected-results.json").read_text(encoding="utf-8"))
+    expected.append(dict(expected[0], claim_id="CLM-SYN-999"))
+    (ds / "expected-results.json").write_text(json.dumps(expected), encoding="utf-8")
+    out = tmp_path / "out"
+    assert main(["run-synthetic", "--dataset", str(ds), "--out", str(out)]) == 1
+    report = (out / "synthetic-test-results.md").read_text(encoding="utf-8")
+    assert "`CLM-SYN-999` | — | not run" in report and "4/5 cases match" in report
+    assert "CLM-SYN-999: not run" in capsys.readouterr().out
+
+
+def test_run_synthetic_does_not_claim_an_example_it_did_not_write(tmp_path, capsys):
+    ds = copy_dataset(tmp_path)
+    claims = json.loads((ds / "claims.json").read_text(encoding="utf-8"))
+    rows = claims if isinstance(claims, list) else claims["claims"]
+    rows[:] = [c for c in rows if c["claim_id"] != "CLM-SYN-001"]
+    (ds / "claims.json").write_text(json.dumps(claims), encoding="utf-8")
+    out = tmp_path / "out"
+    main(["run-synthetic", "--dataset", str(ds), "--out", str(out)])
+    assert not (out / "example-decision.json").exists()
+    assert "example-decision.json" not in capsys.readouterr().out

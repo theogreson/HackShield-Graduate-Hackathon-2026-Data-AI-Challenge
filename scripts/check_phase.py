@@ -27,7 +27,8 @@ TESTS = {
     5: ["tests/test_contract_rag.py"],
     7: ["tests/test_fraud_consistency.py"],
     8: ["tests/test_arbiter.py", "tests/test_citations.py", "tests/test_blind_arbiter.py"],
-    9: ["tests/test_orchestrator.py", "tests/test_letter.py", "tests/test_e2e.py", "tests/test_perturbations.py"],
+    9: ["tests/test_orchestrator.py", "tests/test_letter.py", "tests/test_e2e.py", "tests/test_perturbations.py",
+        "tests/test_results.py"],
 }
 
 

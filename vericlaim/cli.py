@@ -34,9 +34,9 @@ def cmd_run(args: argparse.Namespace) -> int:
     from vericlaim import orchestrator
     from vericlaim.results import write_run
 
-    out = Path(args.out)
+    out, used = Path(args.out), set()
     for result in orchestrator.run_path(args.path):
-        path = write_run(result, out)
+        path = write_run(result, out, used)
         print(_summary(result))
         print(f"  -> {display_path(path)}")
         print("  " + result.decision.explanation)
@@ -52,16 +52,22 @@ def cmd_run_synthetic(args: argparse.Namespace) -> int:
     expected = json.loads((dataset / "expected-results.json").read_text(encoding="utf-8"))
     results = orchestrator.run_path(dataset)
     by_id = {r.claim_id: r for r in results}
-    ok = True
+    ok, used = True, set()
     print("Required cases:")
     for exp in expected:
-        r = by_id[exp["claim_id"]]
+        r = by_id.get(exp["claim_id"])
+        if r is None:  # the report shows it as "not run"
+            ok = False
+            print(f"  BAD {exp['claim_id']}: not run (missing from the dataset or unreadable)")
+            continue
         match = all(compare(r.decision, exp).values())
         ok &= match
-        write_run(r, out)
+        write_run(r, out, used)
         print(f"  {'OK ' if match else 'BAD'} {_summary(r)}")
-    if "CLM-SYN-001" in by_id:
-        write_json(out / "example-decision.json", by_id["CLM-SYN-001"].decision.model_dump(mode="json"))
+    example = out / "example-decision.json"
+    wrote_example = "CLM-SYN-001" in by_id
+    if wrote_example:
+        write_json(example, by_id["CLM-SYN-001"].decision.model_dump(mode="json"))
 
     print("Perturbations (on a temporary copy of CLM-SYN-001):")
     perturbed = []
@@ -75,8 +81,8 @@ def cmd_run_synthetic(args: argparse.Namespace) -> int:
     report = out / "synthetic-test-results.md"
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(synthetic_report(results, expected, perturbed), encoding="utf-8", newline="\n")
-    print(f"Wrote {display_path(report)}, {display_path(out / 'example-decision.json')} "
-          f"and one <claim_id>.json per case in {display_path(out)}/")
+    written = [display_path(report)] + ([display_path(example)] if wrote_example else [])
+    print(f"Wrote {', '.join(written)} and one <claim_id>.json per case run in {display_path(out)}/")
     print("RESULT: " + ("all checks pass" if ok else "SOME CHECKS FAIL"))
     return 0 if ok else 1
 
