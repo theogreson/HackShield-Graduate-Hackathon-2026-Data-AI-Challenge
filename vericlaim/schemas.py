@@ -1,0 +1,109 @@
+"""Shared data models for VeriClaim.
+
+The EvidenceStore mirrors ``contracts/evidence-store.schema.json``. Every agent
+writes ``Evidence`` objects into it, and the arbiter reads nothing else.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+EVIDENCE_ID_PATTERN = r"^ev-[a-z0-9-]+$"
+
+
+class _Model(BaseModel):
+    # Unknown keys are rejected so a typo in an agent's output fails loudly.
+    model_config = ConfigDict(extra="forbid", use_enum_values=False)
+
+
+class SourceType(StrEnum):
+    FORM = "form"
+    IMAGE = "image"
+    PDF = "pdf"
+    AUDIO = "audio"
+    CONTRACT = "contract"
+
+
+class Evidence(_Model):
+    """One structured finding, traceable to its source."""
+
+    evidence_id: str = Field(pattern=EVIDENCE_ID_PATTERN)
+    source_type: SourceType
+    source_ref: str | None = None
+    claim: str = Field(min_length=1)
+    confidence: float = Field(ge=0, le=1)
+    attributes: dict[str, Any] = Field(default_factory=dict)
+
+
+class ConsistencyStatus(StrEnum):
+    CONSISTENT = "consistent"
+    AMBIGUOUS = "ambiguous"
+    INCONSISTENT = "inconsistent"
+
+
+class FraudAssessment(_Model):
+    """The store's ``fraud`` field."""
+
+    score: float = Field(ge=0, le=1)
+    signals: list[str] = Field(default_factory=list)
+
+
+class ConsistencyAssessment(_Model):
+    """The store's ``consistency`` field."""
+
+    status: ConsistencyStatus
+    issues: list[str] = Field(default_factory=list)
+
+
+class EvidenceStore(_Model):
+    """All evidence for one claim: the arbiter's only input."""
+
+    claim_id: str = Field(min_length=1)
+    domain: Literal["auto"] = "auto"
+    evidences: list[Evidence] = Field(default_factory=list)
+    # None while the pipeline is still running; the contract requires both
+    # once the store is complete (see ``is_complete``).
+    fraud: FraudAssessment | None = None
+    consistency: ConsistencyAssessment | None = None
+
+    @model_validator(mode="after")
+    def _unique_ids(self) -> EvidenceStore:
+        seen: set[str] = set()
+        for ev in self.evidences:
+            if ev.evidence_id in seen:
+                raise ValueError(f"duplicate evidence_id: {ev.evidence_id}")
+            seen.add(ev.evidence_id)
+        return self
+
+    # --- helpers -----------------------------------------------------------
+
+    def ids(self) -> set[str]:
+        return {ev.evidence_id for ev in self.evidences}
+
+    def has(self, evidence_id: str) -> bool:
+        return evidence_id in self.ids()
+
+    def get(self, evidence_id: str) -> Evidence:
+        for ev in self.evidences:
+            if ev.evidence_id == evidence_id:
+                return ev
+        raise KeyError(evidence_id)
+
+    def by_source(self, source_type: SourceType) -> list[Evidence]:
+        return [ev for ev in self.evidences if ev.source_type == source_type]
+
+    def add(self, evidence: Evidence) -> Evidence:
+        if self.has(evidence.evidence_id):
+            raise ValueError(f"duplicate evidence_id: {evidence.evidence_id}")
+        self.evidences.append(evidence)
+        return evidence
+
+    def is_complete(self) -> bool:
+        return self.fraud is not None and self.consistency is not None
+
+    def to_contract_dict(self) -> dict[str, Any]:
+        """JSON-ready dict in the contract's shape (unset optional keys dropped)."""
+        return self.model_dump(mode="json", exclude_none=True)
