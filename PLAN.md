@@ -165,10 +165,16 @@ Each agent reads only its own files and writes `Evidence` objects with `source_r
 
 ## Phase 5 — Contract RAG with citations (Wed)
 
-- [ ] Split `contracts/auto-policy-synthetic.md` into clauses `C-01..C-05` (section-aware) → **commit**
-- [ ] Retrieval (BM25, embeddings optional) keyed on incident type + coverage + evidence state; write `contract` evidences citing the clause id → **commit**
-- [ ] Coverage check: incident type vs policy `coverage` (SYN-004: `mechanical_failure` on a liability-only policy → C-02) → **commit**
-- [ ] Test: the right clauses are retrieved for each of the 4 cases → **commit**
+- [x] Split `contracts/auto-policy-synthetic.md` into clauses `C-01..C-05` (section-aware) → **commit**
+- [x] Retrieval (BM25, embeddings optional) keyed on incident type + coverage + evidence state; write `contract` evidences citing the clause id → **commit**
+- [x] Coverage check: incident type vs policy `coverage` (SYN-004: `mechanical_failure` on a liability-only policy → C-02) → **commit**
+- [x] Test: the right clauses are retrieved for each of the 4 cases → **commit**
+
+**Outputs for the arbiter** (`vericlaim/agents/contract_rag.py`), all `source_type="contract"`:
+- `ev-contract-c-0X`: one per retrieved clause; `attributes.topics` says why (`coverage`, `exclusion`, `evidence_requirement`, `fraud_review`, `deductible`). Use `clause_for(store, topic)` instead of hard-coding clause ids.
+- `ev-contract-coverage-check`: `status` ∈ `in_scope` | `excluded` | `not_in_policy` | `unknown`, plus `clause_id` and a readable `reason` (rules 1 and 0).
+- `ev-contract-period-check`: `status` ∈ `in_period` | `outside_period` | `unknown`, plus `clause_id` (rule 2). `unknown` (e.g. the sample policy has no dates) must **not** be treated as outside.
+- Negation-aware exclusions: C-02 names "collision" only in "*without* an insured collision", so a collision claim is not excluded even though BM25 ranks C-02 first for "collision excluded".
 
 ## Phase 6 — VehiDE image model · **STRETCH** · *time-boxed: 3 h of our time*
 

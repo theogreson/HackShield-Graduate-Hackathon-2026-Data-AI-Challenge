@@ -23,6 +23,7 @@ TESTS = {
     2: ["tests/test_ingest.py", "tests/test_ingest_errors.py"],
     3: ["tests/test_eval_sets.py"],
     4: ["tests/test_form_agent.py", "tests/test_policy_agent.py", "tests/test_doc_agent.py"],
+    5: ["tests/test_contract_rag.py"],
 }
 
 
@@ -163,7 +164,34 @@ def demo_4() -> None:
         _show_store(store)
 
 
-DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3, 4: demo_4}
+def demo_5() -> None:
+    from vericlaim.agents import contract_rag, form_agent, policy_agent
+    from vericlaim.agents.contract_rag import load_contract
+    from vericlaim.ingest import load_claims
+
+    title("Phase 5 demo: contract RAG with citations")
+    contract = load_contract()
+    print(f"Contract {contract.ref}: {len(contract.clauses)} clauses")
+    for c in contract.clauses:
+        print(f"  {c.clause_id} {c.title:<22} polarity={c.polarity}")
+    hit = contract.search("collision excluded", "excludes")
+    print(f"Negation trap: BM25 for 'collision excluded' ranks {hit.clause.clause_id} first "
+          f"(score {hit.score:.2f}), but its excluded subject is {hit.clause.excluded_subject()}")
+    for result in load_claims(ROOT / "data/synthetic-dataset"):
+        store = result.new_store()
+        for agent in (form_agent, policy_agent, contract_rag):
+            agent.run(result.claim, store)
+        cov = store.get("ev-contract-coverage-check").attributes
+        period = store.get("ev-contract-period-check").attributes
+        retrieved = {e.attributes["clause_id"]: sorted(e.attributes["topics"])
+                     for e in store.evidences if "topics" in e.attributes}
+        print(f"{result.claim.claim_id}: coverage={cov['status']} ({cov['clause_id']}), "
+              f"period={period['status']}")
+        print(f"    retrieved: {retrieved}")
+        print(f"    reason: {cov['reason']}")
+
+
+DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3, 4: demo_4, 5: demo_5}
 
 
 def check_environment() -> bool:
