@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pypdf import PdfReader  # top-level: a missing package must fail loudly, not look like a bad file
 
 from vericlaim.agents.base import AgentResult
 from vericlaim.schemas import Attachment, AttachmentKind, Claim, ErrorState, Evidence, EvidenceStore, SourceType
@@ -50,8 +51,6 @@ def read_text(path: Path) -> str:
     """Text of a .txt or .pdf estimate. Raises ``Unreadable`` when there is none."""
     if path.suffix.lower() == ".pdf":
         try:
-            from pypdf import PdfReader
-
             text = "\n".join(page.extract_text() or "" for page in PdfReader(str(path)).pages)
         except Exception as exc:  # pypdf raises many types on corrupt files
             raise Unreadable(f"corrupt or unreadable PDF ({type(exc).__name__})") from exc
@@ -138,8 +137,14 @@ def _extract_validated(text: str, extractor: Extractor, ref: str, result: AgentR
             return EstimateExtraction.model_validate(extractor(text, attempt))
         except (ValidationError, TypeError, ValueError) as exc:
             result.rejected_outputs += 1
-            log.warning("doc_agent: rejected output for %s (attempt %d): %s", ref, attempt, exc)
+            log.warning("doc_agent: rejected output for %s (attempt %d): %s", ref, attempt, _one_line(exc))
     return None
+
+
+def _one_line(exc: Exception) -> str:
+    if isinstance(exc, ValidationError):
+        return "; ".join(f"{'.'.join(map(str, e['loc'])) or 'output'}: {e['msg']}" for e in exc.errors())
+    return f"{type(exc).__name__}: {exc}"
 
 
 def _process(att: Attachment, suffix: str, store: EvidenceStore, extractor: Extractor, result: AgentResult) -> None:
