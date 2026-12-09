@@ -6,6 +6,7 @@ writes ``Evidence`` objects into it, and the arbiter reads nothing else.
 
 from __future__ import annotations
 
+import datetime as dt
 from enum import StrEnum
 from typing import Annotated, Any, Literal
 
@@ -247,3 +248,61 @@ class Decision(_Model):
 
     def clause_citations(self) -> list[str]:
         return [c for c in self.citations if c.startswith("C-")]
+
+
+# --- Claim (ingestion output) -------------------------------------------------
+
+
+class AttachmentKind(StrEnum):
+    IMAGE = "image"
+    DOCUMENT = "document"  # repair estimate: .pdf or .txt (the starter's "pdf" is a .txt)
+
+
+class Attachment(_Model):
+    """One attached file. ``kind`` is None when the file type is not supported."""
+
+    ref: str  # path exactly as written in the claim
+    path: str  # resolved absolute path
+    kind: AttachmentKind | None = None
+    declared_type: str | None = None  # sample format only: {"type": "pdf", ...}
+    exists: bool = False
+
+    @property
+    def usable(self) -> bool:
+        return self.exists and self.kind is not None
+
+
+class Policy(_Model):
+    policy_id: str = Field(min_length=1)
+    product: str | None = None
+    effective_from: dt.date | None = None
+    effective_to: dt.date | None = None
+    coverage: list[str] = Field(default_factory=list)  # raw labels; normalized by the policy agent
+    deductible_eur: float | None = Field(default=None, ge=0)
+
+
+class Incident(_Model):
+    # Optional so a malformed claim still loads; missing fields are error states.
+    date: dt.date | None = None
+    type: str | None = None  # absent in the sample claim
+    description: str | None = None
+    location: str | None = None
+
+
+class Claim(_Model):
+    """One claim, whatever its source format."""
+
+    claim_id: str = Field(min_length=1)
+    domain: Literal["auto"] = "auto"
+    source_format: Literal["sample", "synthetic"]
+    source_ref: str  # file the claim was read from
+    declared_at: dt.datetime | None = None
+    reported_by: str | None = None
+    incident: Incident = Field(default_factory=Incident)
+    declared_amount_eur: float | None = Field(default=None, ge=0)
+    policy_id: str | None = None
+    policy: Policy | None = None
+    attachments: list[Attachment] = Field(default_factory=list)
+
+    def attachments_of(self, kind: AttachmentKind) -> list[Attachment]:
+        return [a for a in self.attachments if a.usable and a.kind is kind]
