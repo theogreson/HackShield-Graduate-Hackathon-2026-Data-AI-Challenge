@@ -1,0 +1,1700 @@
+{
+  "splits": {
+    "heldout": {
+      "decision": {
+        "cases": 40,
+        "all_four_fields": 1.0,
+        "accuracy": {
+          "coverage_decision": 1.0,
+          "route": 1.0,
+          "fraud_risk": 1.0,
+          "required_citations": 1.0,
+          "rule": 1.0
+        },
+        "eligible_amount_on_covered": 1.0,
+        "per_route": {
+          "automatic": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 14,
+            "fp": 0,
+            "fn": 0,
+            "expected": 14,
+            "predicted": 14
+          },
+          "human_review": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 18,
+            "fp": 0,
+            "fn": 0,
+            "expected": 18,
+            "predicted": 18
+          },
+          "fraud_review": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "expected": 8,
+            "predicted": 8
+          }
+        },
+        "human_review_rate": 0.65,
+        "human_review_rate_expected": 0.65,
+        "undetermined_rate": 0.65,
+        "decisions_with_invalid_citation": 0,
+        "invalid_citation_examples": {},
+        "citations_total": 201,
+        "citations_resolving": 1.0,
+        "rules": {
+          "expected": {
+            "0": 2,
+            "1": 4,
+            "2": 4,
+            "3": 14,
+            "4": 8,
+            "5": 2,
+            "6": 6
+          },
+          "obtained": {
+            "0": 2,
+            "1": 4,
+            "2": 4,
+            "3": 14,
+            "4": 8,
+            "5": 2,
+            "6": 6
+          }
+        }
+      },
+      "fraud": {
+        "threshold": 0.5,
+        "high_vs_not_high": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 10,
+          "fp": 0,
+          "fn": 0
+        },
+        "unknown": {
+          "expected": 16,
+          "obtained": 16,
+          "agree": 16
+        },
+        "confusion": {
+          "low": {
+            "low": 14,
+            "high": 0,
+            "unknown": 0
+          },
+          "high": {
+            "low": 0,
+            "high": 10,
+            "unknown": 0
+          },
+          "unknown": {
+            "low": 0,
+            "high": 0,
+            "unknown": 16
+          }
+        },
+        "score_by_expected_risk": {
+          "high": {
+            "n": 10,
+            "min": 0.5,
+            "max": 1.0,
+            "mean": 0.6
+          },
+          "low": {
+            "n": 14,
+            "min": 0.0,
+            "max": 0.2,
+            "mean": 0.043
+          },
+          "unknown": {
+            "n": 16,
+            "min": 0.0,
+            "max": 0.5,
+            "mean": 0.062
+          }
+        },
+        "scores": [
+          [
+            0.0,
+            "low",
+            "CLM-HO-005"
+          ],
+          [
+            0.0,
+            "low",
+            "CLM-HO-006"
+          ],
+          [
+            0.0,
+            "low",
+            "CLM-HO-012"
+          ],
+          [
+            0.0,
+            "low",
+            "CLM-HO-017"
+          ],
+          [
+            0.0,
+            "low",
+            "CLM-HO-021"
+          ],
+          [
+            0.0,
+            "low",
+            "CLM-HO-024"
+          ],
+          [
+            0.0,
+            "low",
+            "CLM-HO-030"
+          ],
+          [
+            0.0,
+            "low",
+            "CLM-HO-031"
+          ],
+          [
+            0.0,
+            "low",
+            "CLM-HO-039"
+          ],
+          [
+            0.0,
+            "low",
+            "CLM-HO-040"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-HO-004"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-HO-007"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-HO-009"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-HO-011"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-HO-013"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-HO-018"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-HO-019"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-HO-023"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-HO-027"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-HO-028"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-HO-029"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-HO-034"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-HO-035"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-HO-036"
+          ],
+          [
+            0.1,
+            "low",
+            "CLM-HO-020"
+          ],
+          [
+            0.1,
+            "low",
+            "CLM-HO-037"
+          ],
+          [
+            0.2,
+            "low",
+            "CLM-HO-008"
+          ],
+          [
+            0.2,
+            "low",
+            "CLM-HO-026"
+          ],
+          [
+            0.5,
+            "high",
+            "CLM-HO-003"
+          ],
+          [
+            0.5,
+            "high",
+            "CLM-HO-010"
+          ],
+          [
+            0.5,
+            "high",
+            "CLM-HO-014"
+          ],
+          [
+            0.5,
+            "high",
+            "CLM-HO-016"
+          ],
+          [
+            0.5,
+            "high",
+            "CLM-HO-022"
+          ],
+          [
+            0.5,
+            "high",
+            "CLM-HO-025"
+          ],
+          [
+            0.5,
+            "high",
+            "CLM-HO-032"
+          ],
+          [
+            0.5,
+            "high",
+            "CLM-HO-038"
+          ],
+          [
+            0.5,
+            "unknown",
+            "CLM-HO-002"
+          ],
+          [
+            0.5,
+            "unknown",
+            "CLM-HO-015"
+          ],
+          [
+            1.0,
+            "high",
+            "CLM-HO-001"
+          ],
+          [
+            1.0,
+            "high",
+            "CLM-HO-033"
+          ]
+        ],
+        "false_positives": [],
+        "false_negatives": [],
+        "below_threshold_with_signals": [
+          {
+            "claim_id": "CLM-HO-008",
+            "template": "severity_mismatch_only",
+            "expected": "low",
+            "obtained": "low",
+            "score": 0.2,
+            "signals": [
+              "severity_overstated (0.2)"
+            ]
+          },
+          {
+            "claim_id": "CLM-HO-020",
+            "template": "hedged_wording_only",
+            "expected": "low",
+            "obtained": "low",
+            "score": 0.1,
+            "signals": [
+              "hedged_wording (0.1)"
+            ]
+          },
+          {
+            "claim_id": "CLM-HO-026",
+            "template": "severity_mismatch_only",
+            "expected": "low",
+            "obtained": "low",
+            "score": 0.2,
+            "signals": [
+              "severity_overstated (0.2)"
+            ]
+          },
+          {
+            "claim_id": "CLM-HO-037",
+            "template": "hedged_wording_only",
+            "expected": "low",
+            "obtained": "low",
+            "score": 0.1,
+            "signals": [
+              "hedged_wording (0.1)"
+            ]
+          }
+        ]
+      },
+      "extraction": {
+        "fields": [
+          {
+            "agent": "form_agent",
+            "field": "declared_zone",
+            "n": 36,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          },
+          {
+            "agent": "form_agent",
+            "field": "declared_hedged",
+            "n": 36,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          },
+          {
+            "agent": "doc_agent",
+            "field": "estimate_amount",
+            "n": 32,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          },
+          {
+            "agent": "doc_agent",
+            "field": "estimate_date",
+            "n": 32,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          },
+          {
+            "agent": "doc_agent",
+            "field": "estimate_zones",
+            "n": 32,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          },
+          {
+            "agent": "image_agent",
+            "field": "image_view",
+            "n": 41,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          },
+          {
+            "agent": "image_agent",
+            "field": "image_zone",
+            "n": 41,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          },
+          {
+            "agent": "image_agent",
+            "field": "image_severity",
+            "n": 41,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          }
+        ],
+        "mismatches": [],
+        "error_states_by_stage": [
+          {
+            "stage": "doc_agent",
+            "state": "extraction_failed",
+            "count": 2
+          },
+          {
+            "stage": "doc_agent",
+            "state": "low_quality",
+            "count": 2
+          },
+          {
+            "stage": "image_agent",
+            "state": "low_quality",
+            "count": 3
+          },
+          {
+            "stage": "ingest",
+            "state": "invalid_input",
+            "count": 4
+          }
+        ],
+        "rejected_outputs": {
+          "doc_agent": 4
+        },
+        "regenerations": {
+          "doc_agent": 2
+        }
+      },
+      "operations": {
+        "latency_ms": {
+          "mean": 32.9,
+          "p95": 64.8,
+          "max": 72.8,
+          "total": 1316.5
+        },
+        "per_step_ms": {
+          "ingest": {
+            "mean": 0.42,
+            "p95": null
+          },
+          "form_agent": {
+            "mean": 0.12,
+            "p95": 0.21
+          },
+          "policy_agent": {
+            "mean": 0.02,
+            "p95": 0.03
+          },
+          "doc_agent": {
+            "mean": 0.55,
+            "p95": 0.43
+          },
+          "image_agent": {
+            "mean": 31.28,
+            "p95": 60.88
+          },
+          "contract_rag": {
+            "mean": 0.35,
+            "p95": 0.45
+          },
+          "fraud": {
+            "mean": 0.05,
+            "p95": 0.07
+          },
+          "consistency": {
+            "mean": 0.03,
+            "p95": 0.05
+          },
+          "arbiter": {
+            "mean": 0.05,
+            "p95": 0.07
+          },
+          "letter": {
+            "mean": 0.01,
+            "p95": 0.01
+          }
+        },
+        "step_status": {
+          "ingest": {
+            "ok": 40
+          },
+          "form_agent": {
+            "ok": 40
+          },
+          "policy_agent": {
+            "ok": 40
+          },
+          "doc_agent": {
+            "ok": 36,
+            "failed": 4
+          },
+          "image_agent": {
+            "ok": 38,
+            "failed": 2
+          },
+          "contract_rag": {
+            "ok": 40
+          },
+          "fraud": {
+            "ok": 40
+          },
+          "consistency": {
+            "ok": 40
+          },
+          "arbiter": {
+            "ok": 40
+          },
+          "letter": {
+            "ok": 40
+          }
+        },
+        "failure_rate": {
+          "ingest": 0.0,
+          "form_agent": 0.0,
+          "policy_agent": 0.0,
+          "doc_agent": 0.1,
+          "image_agent": 0.05,
+          "contract_rag": 0.0,
+          "fraud": 0.0,
+          "consistency": 0.0,
+          "arbiter": 0.0,
+          "letter": 0.0
+        },
+        "crashes": 0,
+        "cost": {
+          "llm_calls": 0,
+          "tokens": 0,
+          "api_cost_eur": 0.0,
+          "note": "deterministic local pipeline: no model API is called; cost is local CPU time only"
+        }
+      },
+      "wrong_decisions": [],
+      "per_case": [
+        {
+          "claim_id": "CLM-HO-001",
+          "template": "multi_signal",
+          "correct": true,
+          "rule_expected": 4,
+          "rule_obtained": 4,
+          "route": "fraud_review",
+          "fraud_score": 1.0,
+          "ms": 63.1
+        },
+        {
+          "claim_id": "CLM-HO-002",
+          "template": "fraud_signal_but_missing_image",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.5,
+          "ms": 1.5
+        },
+        {
+          "claim_id": "CLM-HO-003",
+          "template": "zone_mismatch",
+          "correct": true,
+          "rule_expected": 4,
+          "rule_obtained": 4,
+          "route": "fraud_review",
+          "fraud_score": 0.5,
+          "ms": 31.8
+        },
+        {
+          "claim_id": "CLM-HO-004",
+          "template": "missing_image",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 1.3
+        },
+        {
+          "claim_id": "CLM-HO-005",
+          "template": "clean_collision",
+          "correct": true,
+          "rule_expected": 6,
+          "rule_obtained": 6,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 30.2
+        },
+        {
+          "claim_id": "CLM-HO-006",
+          "template": "excluded_with_contradiction",
+          "correct": true,
+          "rule_expected": 1,
+          "rule_obtained": 1,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 1.2
+        },
+        {
+          "claim_id": "CLM-HO-007",
+          "template": "missing_file_referenced",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 30.8
+        },
+        {
+          "claim_id": "CLM-HO-008",
+          "template": "severity_mismatch_only",
+          "correct": true,
+          "rule_expected": 5,
+          "rule_obtained": 5,
+          "route": "human_review",
+          "fraud_score": 0.2,
+          "ms": 28.8
+        },
+        {
+          "claim_id": "CLM-HO-009",
+          "template": "malformed_doc_output",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 64.8
+        },
+        {
+          "claim_id": "CLM-HO-010",
+          "template": "outside_period_with_fraud_signal",
+          "correct": true,
+          "rule_expected": 2,
+          "rule_obtained": 2,
+          "route": "automatic",
+          "fraud_score": 0.5,
+          "ms": 56.4
+        },
+        {
+          "claim_id": "CLM-HO-011",
+          "template": "missing_estimate",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 31.8
+        },
+        {
+          "claim_id": "CLM-HO-012",
+          "template": "excluded_with_contradiction",
+          "correct": true,
+          "rule_expected": 1,
+          "rule_obtained": 1,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 1.2
+        },
+        {
+          "claim_id": "CLM-HO-013",
+          "template": "unknown_policy",
+          "correct": true,
+          "rule_expected": 0,
+          "rule_obtained": 0,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 32.0
+        },
+        {
+          "claim_id": "CLM-HO-014",
+          "template": "zone_mismatch",
+          "correct": true,
+          "rule_expected": 4,
+          "rule_obtained": 4,
+          "route": "fraud_review",
+          "fraud_score": 0.5,
+          "ms": 29.9
+        },
+        {
+          "claim_id": "CLM-HO-015",
+          "template": "fraud_signal_but_missing_image",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.5,
+          "ms": 1.3
+        },
+        {
+          "claim_id": "CLM-HO-016",
+          "template": "outside_period_with_fraud_signal",
+          "correct": true,
+          "rule_expected": 2,
+          "rule_obtained": 2,
+          "route": "automatic",
+          "fraud_score": 0.5,
+          "ms": 34.4
+        },
+        {
+          "claim_id": "CLM-HO-017",
+          "template": "excluded_mechanical",
+          "correct": true,
+          "rule_expected": 1,
+          "rule_obtained": 1,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 1.2
+        },
+        {
+          "claim_id": "CLM-HO-018",
+          "template": "unreadable_image",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 1.5
+        },
+        {
+          "claim_id": "CLM-HO-019",
+          "template": "missing_file_referenced",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 58.8
+        },
+        {
+          "claim_id": "CLM-HO-020",
+          "template": "hedged_wording_only",
+          "correct": true,
+          "rule_expected": 6,
+          "rule_obtained": 6,
+          "route": "automatic",
+          "fraud_score": 0.1,
+          "ms": 33.4
+        },
+        {
+          "claim_id": "CLM-HO-021",
+          "template": "clean_collision",
+          "correct": true,
+          "rule_expected": 6,
+          "rule_obtained": 6,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 31.8
+        },
+        {
+          "claim_id": "CLM-HO-022",
+          "template": "estimate_before_incident",
+          "correct": true,
+          "rule_expected": 4,
+          "rule_obtained": 4,
+          "route": "fraud_review",
+          "fraud_score": 0.5,
+          "ms": 33.2
+        },
+        {
+          "claim_id": "CLM-HO-023",
+          "template": "unreadable_estimate",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 72.8
+        },
+        {
+          "claim_id": "CLM-HO-024",
+          "template": "outside_policy_period",
+          "correct": true,
+          "rule_expected": 2,
+          "rule_obtained": 2,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 30.0
+        },
+        {
+          "claim_id": "CLM-HO-025",
+          "template": "amount_inflation",
+          "correct": true,
+          "rule_expected": 4,
+          "rule_obtained": 4,
+          "route": "fraud_review",
+          "fraud_score": 0.5,
+          "ms": 61.2
+        },
+        {
+          "claim_id": "CLM-HO-026",
+          "template": "severity_mismatch_only",
+          "correct": true,
+          "rule_expected": 5,
+          "rule_obtained": 5,
+          "route": "human_review",
+          "fraud_score": 0.2,
+          "ms": 30.0
+        },
+        {
+          "claim_id": "CLM-HO-027",
+          "template": "unknown_policy",
+          "correct": true,
+          "rule_expected": 0,
+          "rule_obtained": 0,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 60.3
+        },
+        {
+          "claim_id": "CLM-HO-028",
+          "template": "unreadable_estimate",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 59.9
+        },
+        {
+          "claim_id": "CLM-HO-029",
+          "template": "malformed_doc_output",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 28.7
+        },
+        {
+          "claim_id": "CLM-HO-030",
+          "template": "clean_small_difference",
+          "correct": true,
+          "rule_expected": 6,
+          "rule_obtained": 6,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 60.5
+        },
+        {
+          "claim_id": "CLM-HO-031",
+          "template": "excluded_mechanical",
+          "correct": true,
+          "rule_expected": 1,
+          "rule_obtained": 1,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 1.3
+        },
+        {
+          "claim_id": "CLM-HO-032",
+          "template": "estimate_before_incident",
+          "correct": true,
+          "rule_expected": 4,
+          "rule_obtained": 4,
+          "route": "fraud_review",
+          "fraud_score": 0.5,
+          "ms": 34.7
+        },
+        {
+          "claim_id": "CLM-HO-033",
+          "template": "multi_signal",
+          "correct": true,
+          "rule_expected": 4,
+          "rule_obtained": 4,
+          "route": "fraud_review",
+          "fraud_score": 1.0,
+          "ms": 31.1
+        },
+        {
+          "claim_id": "CLM-HO-034",
+          "template": "missing_image",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 1.6
+        },
+        {
+          "claim_id": "CLM-HO-035",
+          "template": "unreadable_image",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 1.6
+        },
+        {
+          "claim_id": "CLM-HO-036",
+          "template": "missing_estimate",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 54.8
+        },
+        {
+          "claim_id": "CLM-HO-037",
+          "template": "hedged_wording_only",
+          "correct": true,
+          "rule_expected": 6,
+          "rule_obtained": 6,
+          "route": "automatic",
+          "fraud_score": 0.1,
+          "ms": 28.7
+        },
+        {
+          "claim_id": "CLM-HO-038",
+          "template": "amount_inflation",
+          "correct": true,
+          "rule_expected": 4,
+          "rule_obtained": 4,
+          "route": "fraud_review",
+          "fraud_score": 0.5,
+          "ms": 65.8
+        },
+        {
+          "claim_id": "CLM-HO-039",
+          "template": "clean_small_difference",
+          "correct": true,
+          "rule_expected": 6,
+          "rule_obtained": 6,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 60.3
+        },
+        {
+          "claim_id": "CLM-HO-040",
+          "template": "outside_policy_period",
+          "correct": true,
+          "rule_expected": 2,
+          "rule_obtained": 2,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 32.7
+        }
+      ]
+    },
+    "dev": {
+      "decision": {
+        "cases": 20,
+        "all_four_fields": 1.0,
+        "accuracy": {
+          "coverage_decision": 1.0,
+          "route": 1.0,
+          "fraud_risk": 1.0,
+          "required_citations": 1.0,
+          "rule": 1.0
+        },
+        "eligible_amount_on_covered": 1.0,
+        "per_route": {
+          "automatic": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 7,
+            "fp": 0,
+            "fn": 0,
+            "expected": 7,
+            "predicted": 7
+          },
+          "human_review": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 9,
+            "fp": 0,
+            "fn": 0,
+            "expected": 9,
+            "predicted": 9
+          },
+          "fraud_review": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "expected": 4,
+            "predicted": 4
+          }
+        },
+        "human_review_rate": 0.65,
+        "human_review_rate_expected": 0.65,
+        "undetermined_rate": 0.65,
+        "decisions_with_invalid_citation": 0,
+        "invalid_citation_examples": {},
+        "citations_total": 98,
+        "citations_resolving": 1.0,
+        "rules": {
+          "expected": {
+            "0": 1,
+            "1": 2,
+            "2": 2,
+            "3": 7,
+            "4": 4,
+            "5": 1,
+            "6": 3
+          },
+          "obtained": {
+            "0": 1,
+            "1": 2,
+            "2": 2,
+            "3": 7,
+            "4": 4,
+            "5": 1,
+            "6": 3
+          }
+        }
+      },
+      "fraud": {
+        "threshold": 0.5,
+        "high_vs_not_high": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0
+        },
+        "unknown": {
+          "expected": 8,
+          "obtained": 8,
+          "agree": 8
+        },
+        "confusion": {
+          "low": {
+            "low": 7,
+            "high": 0,
+            "unknown": 0
+          },
+          "high": {
+            "low": 0,
+            "high": 5,
+            "unknown": 0
+          },
+          "unknown": {
+            "low": 0,
+            "high": 0,
+            "unknown": 8
+          }
+        },
+        "score_by_expected_risk": {
+          "high": {
+            "n": 5,
+            "min": 0.5,
+            "max": 1.0,
+            "mean": 0.6
+          },
+          "low": {
+            "n": 7,
+            "min": 0.0,
+            "max": 0.2,
+            "mean": 0.043
+          },
+          "unknown": {
+            "n": 8,
+            "min": 0.0,
+            "max": 0.5,
+            "mean": 0.062
+          }
+        },
+        "scores": [
+          [
+            0.0,
+            "low",
+            "CLM-DEV-001"
+          ],
+          [
+            0.0,
+            "low",
+            "CLM-DEV-007"
+          ],
+          [
+            0.0,
+            "low",
+            "CLM-DEV-012"
+          ],
+          [
+            0.0,
+            "low",
+            "CLM-DEV-013"
+          ],
+          [
+            0.0,
+            "low",
+            "CLM-DEV-015"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-DEV-003"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-DEV-004"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-DEV-005"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-DEV-011"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-DEV-016"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-DEV-017"
+          ],
+          [
+            0.0,
+            "unknown",
+            "CLM-DEV-020"
+          ],
+          [
+            0.1,
+            "low",
+            "CLM-DEV-006"
+          ],
+          [
+            0.2,
+            "low",
+            "CLM-DEV-010"
+          ],
+          [
+            0.5,
+            "high",
+            "CLM-DEV-008"
+          ],
+          [
+            0.5,
+            "high",
+            "CLM-DEV-014"
+          ],
+          [
+            0.5,
+            "high",
+            "CLM-DEV-018"
+          ],
+          [
+            0.5,
+            "high",
+            "CLM-DEV-019"
+          ],
+          [
+            0.5,
+            "unknown",
+            "CLM-DEV-002"
+          ],
+          [
+            1.0,
+            "high",
+            "CLM-DEV-009"
+          ]
+        ],
+        "false_positives": [],
+        "false_negatives": [],
+        "below_threshold_with_signals": [
+          {
+            "claim_id": "CLM-DEV-006",
+            "template": "hedged_wording_only",
+            "expected": "low",
+            "obtained": "low",
+            "score": 0.1,
+            "signals": [
+              "hedged_wording (0.1)"
+            ]
+          },
+          {
+            "claim_id": "CLM-DEV-010",
+            "template": "severity_mismatch_only",
+            "expected": "low",
+            "obtained": "low",
+            "score": 0.2,
+            "signals": [
+              "severity_overstated (0.2)"
+            ]
+          }
+        ]
+      },
+      "extraction": {
+        "fields": [
+          {
+            "agent": "doc_agent",
+            "field": "estimate_amount",
+            "n": 16,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          },
+          {
+            "agent": "doc_agent",
+            "field": "estimate_date",
+            "n": 16,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          },
+          {
+            "agent": "doc_agent",
+            "field": "estimate_zones",
+            "n": 16,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          },
+          {
+            "agent": "form_agent",
+            "field": "declared_zone",
+            "n": 18,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          },
+          {
+            "agent": "form_agent",
+            "field": "declared_hedged",
+            "n": 18,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          },
+          {
+            "agent": "image_agent",
+            "field": "image_view",
+            "n": 18,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          },
+          {
+            "agent": "image_agent",
+            "field": "image_zone",
+            "n": 18,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          },
+          {
+            "agent": "image_agent",
+            "field": "image_severity",
+            "n": 18,
+            "exact_match": 1.0,
+            "not_extracted": 0
+          }
+        ],
+        "mismatches": [],
+        "error_states_by_stage": [
+          {
+            "stage": "doc_agent",
+            "state": "extraction_failed",
+            "count": 1
+          },
+          {
+            "stage": "doc_agent",
+            "state": "low_quality",
+            "count": 1
+          },
+          {
+            "stage": "image_agent",
+            "state": "low_quality",
+            "count": 1
+          },
+          {
+            "stage": "ingest",
+            "state": "invalid_input",
+            "count": 2
+          }
+        ],
+        "rejected_outputs": {
+          "doc_agent": 2
+        },
+        "regenerations": {
+          "doc_agent": 1
+        }
+      },
+      "operations": {
+        "latency_ms": {
+          "mean": 28.9,
+          "p95": 60.0,
+          "max": 67.9,
+          "total": 578.1
+        },
+        "per_step_ms": {
+          "ingest": {
+            "mean": 0.45,
+            "p95": null
+          },
+          "form_agent": {
+            "mean": 0.11,
+            "p95": 0.14
+          },
+          "policy_agent": {
+            "mean": 0.02,
+            "p95": 0.03
+          },
+          "doc_agent": {
+            "mean": 0.26,
+            "p95": 0.34
+          },
+          "image_agent": {
+            "mean": 27.53,
+            "p95": 58.65
+          },
+          "contract_rag": {
+            "mean": 0.37,
+            "p95": 0.57
+          },
+          "fraud": {
+            "mean": 0.05,
+            "p95": 0.07
+          },
+          "consistency": {
+            "mean": 0.03,
+            "p95": 0.05
+          },
+          "arbiter": {
+            "mean": 0.05,
+            "p95": 0.07
+          },
+          "letter": {
+            "mean": 0.01,
+            "p95": 0.01
+          }
+        },
+        "step_status": {
+          "ingest": {
+            "ok": 20
+          },
+          "form_agent": {
+            "ok": 20
+          },
+          "policy_agent": {
+            "ok": 20
+          },
+          "doc_agent": {
+            "ok": 18,
+            "failed": 2
+          },
+          "image_agent": {
+            "ok": 19,
+            "failed": 1
+          },
+          "contract_rag": {
+            "ok": 20
+          },
+          "fraud": {
+            "ok": 20
+          },
+          "consistency": {
+            "ok": 20
+          },
+          "arbiter": {
+            "ok": 20
+          },
+          "letter": {
+            "ok": 20
+          }
+        },
+        "failure_rate": {
+          "ingest": 0.0,
+          "form_agent": 0.0,
+          "policy_agent": 0.0,
+          "doc_agent": 0.1,
+          "image_agent": 0.05,
+          "contract_rag": 0.0,
+          "fraud": 0.0,
+          "consistency": 0.0,
+          "arbiter": 0.0,
+          "letter": 0.0
+        },
+        "crashes": 0,
+        "cost": {
+          "llm_calls": 0,
+          "tokens": 0,
+          "api_cost_eur": 0.0,
+          "note": "deterministic local pipeline: no model API is called; cost is local CPU time only"
+        }
+      },
+      "wrong_decisions": [],
+      "per_case": [
+        {
+          "claim_id": "CLM-DEV-001",
+          "template": "excluded_with_contradiction",
+          "correct": true,
+          "rule_expected": 1,
+          "rule_obtained": 1,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 1.2
+        },
+        {
+          "claim_id": "CLM-DEV-002",
+          "template": "fraud_signal_but_missing_image",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.5,
+          "ms": 1.3
+        },
+        {
+          "claim_id": "CLM-DEV-003",
+          "template": "missing_estimate",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 29.4
+        },
+        {
+          "claim_id": "CLM-DEV-004",
+          "template": "missing_file_referenced",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 33.2
+        },
+        {
+          "claim_id": "CLM-DEV-005",
+          "template": "missing_image",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 1.5
+        },
+        {
+          "claim_id": "CLM-DEV-006",
+          "template": "hedged_wording_only",
+          "correct": true,
+          "rule_expected": 6,
+          "rule_obtained": 6,
+          "route": "automatic",
+          "fraud_score": 0.1,
+          "ms": 60.0
+        },
+        {
+          "claim_id": "CLM-DEV-007",
+          "template": "clean_small_difference",
+          "correct": true,
+          "rule_expected": 6,
+          "rule_obtained": 6,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 35.2
+        },
+        {
+          "claim_id": "CLM-DEV-008",
+          "template": "outside_period_with_fraud_signal",
+          "correct": true,
+          "rule_expected": 2,
+          "rule_obtained": 2,
+          "route": "automatic",
+          "fraud_score": 0.5,
+          "ms": 33.6
+        },
+        {
+          "claim_id": "CLM-DEV-009",
+          "template": "multi_signal",
+          "correct": true,
+          "rule_expected": 4,
+          "rule_obtained": 4,
+          "route": "fraud_review",
+          "fraud_score": 1.0,
+          "ms": 31.5
+        },
+        {
+          "claim_id": "CLM-DEV-010",
+          "template": "severity_mismatch_only",
+          "correct": true,
+          "rule_expected": 5,
+          "rule_obtained": 5,
+          "route": "human_review",
+          "fraud_score": 0.2,
+          "ms": 29.1
+        },
+        {
+          "claim_id": "CLM-DEV-011",
+          "template": "unknown_policy",
+          "correct": true,
+          "rule_expected": 0,
+          "rule_obtained": 0,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 67.9
+        },
+        {
+          "claim_id": "CLM-DEV-012",
+          "template": "excluded_mechanical",
+          "correct": true,
+          "rule_expected": 1,
+          "rule_obtained": 1,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 1.3
+        },
+        {
+          "claim_id": "CLM-DEV-013",
+          "template": "clean_collision",
+          "correct": true,
+          "rule_expected": 6,
+          "rule_obtained": 6,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 30.4
+        },
+        {
+          "claim_id": "CLM-DEV-014",
+          "template": "amount_inflation",
+          "correct": true,
+          "rule_expected": 4,
+          "rule_obtained": 4,
+          "route": "fraud_review",
+          "fraud_score": 0.5,
+          "ms": 58.7
+        },
+        {
+          "claim_id": "CLM-DEV-015",
+          "template": "outside_policy_period",
+          "correct": true,
+          "rule_expected": 2,
+          "rule_obtained": 2,
+          "route": "automatic",
+          "fraud_score": 0.0,
+          "ms": 32.0
+        },
+        {
+          "claim_id": "CLM-DEV-016",
+          "template": "malformed_doc_output",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 31.1
+        },
+        {
+          "claim_id": "CLM-DEV-017",
+          "template": "unreadable_estimate",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 33.3
+        },
+        {
+          "claim_id": "CLM-DEV-018",
+          "template": "zone_mismatch",
+          "correct": true,
+          "rule_expected": 4,
+          "rule_obtained": 4,
+          "route": "fraud_review",
+          "fraud_score": 0.5,
+          "ms": 28.8
+        },
+        {
+          "claim_id": "CLM-DEV-019",
+          "template": "estimate_before_incident",
+          "correct": true,
+          "rule_expected": 4,
+          "rule_obtained": 4,
+          "route": "fraud_review",
+          "fraud_score": 0.5,
+          "ms": 37.0
+        },
+        {
+          "claim_id": "CLM-DEV-020",
+          "template": "unreadable_image",
+          "correct": true,
+          "rule_expected": 3,
+          "rule_obtained": 3,
+          "route": "human_review",
+          "fraud_score": 0.0,
+          "ms": 1.6
+        }
+      ]
+    }
+  },
+  "perturbations": [
+    {
+      "name": "missing_document",
+      "what": "repair estimate file deleted",
+      "expected": "undetermined / human_review",
+      "obtained": "undetermined / human_review",
+      "rule": 3,
+      "errors": [
+        "invalid_input",
+        "needs_human_review"
+      ],
+      "ok": true
+    },
+    {
+      "name": "contradictory_date",
+      "what": "incident moved after the estimate date",
+      "expected": "undetermined / fraud_review",
+      "obtained": "undetermined / fraud_review",
+      "rule": 4,
+      "errors": [
+        "needs_human_review"
+      ],
+      "ok": true
+    },
+    {
+      "name": "unreadable_image",
+      "what": "damage photo truncated",
+      "expected": "undetermined / human_review",
+      "obtained": "undetermined / human_review",
+      "rule": 3,
+      "errors": [
+        "low_quality",
+        "needs_human_review"
+      ],
+      "ok": true
+    },
+    {
+      "name": "malformed_agent_output",
+      "what": "document agent output invalid twice",
+      "expected": "undetermined / human_review",
+      "obtained": "undetermined / human_review",
+      "rule": 3,
+      "errors": [
+        "extraction_failed",
+        "needs_human_review"
+      ],
+      "ok": true
+    },
+    {
+      "name": "invented_citation_once",
+      "what": "arbiter cites a non-existent evidence once",
+      "expected": "covered / automatic",
+      "obtained": "covered / automatic",
+      "rule": 6,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "name": "invented_citation_twice",
+      "what": "arbiter cites a non-existent evidence twice",
+      "expected": "undetermined / human_review",
+      "obtained": "undetermined / human_review",
+      "rule": 0,
+      "errors": [
+        "citation_invalid",
+        "needs_human_review"
+      ],
+      "ok": true
+    },
+    {
+      "name": "model_unavailable",
+      "what": "image agent raises on every call",
+      "expected": "undetermined / human_review",
+      "obtained": "undetermined / human_review",
+      "rule": 0,
+      "errors": [
+        "extraction_failed",
+        "needs_human_review"
+      ],
+      "ok": true
+    }
+  ]
+}
