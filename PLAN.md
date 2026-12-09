@@ -102,9 +102,9 @@ models/             README + download script for VehiDE weights (weights gitigno
 
 ## Phase 0 — Setup (Wed, ~1 h)
 
-- [ ] `requirements.txt` (pydantic, pytest, rank-bm25, pypdf, cairosvg or svglib, pillow, numpy; optional ultralytics, streamlit) + package skeleton → **commit**
-- [ ] `.gitignore`: `data/vehide/*` + `!data/vehide/README.md`, `results/runs/`, `models/*.pt`, `.venv/` → **commit**
-- [ ] Empty `pytest` passing; README section "How to run (team 2bsy)" → **commit**
+- [x] `requirements.txt` (pydantic, pytest, rank-bm25, pypdf, cairosvg or svglib, pillow, numpy; optional ultralytics, streamlit) + package skeleton → **commit**
+- [x] `.gitignore`: `data/vehide/*` + `!data/vehide/README.md`, `results/runs/`, `models/*.pt`, `.venv/` → **commit**
+- [x] Empty `pytest` passing; README section "How to run (team 2bsy)" → **commit**
 
 ## Phase 1 — Schemas and shared interfaces (Wed) · **sync point**
 
