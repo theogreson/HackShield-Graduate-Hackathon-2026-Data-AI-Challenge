@@ -219,3 +219,17 @@ def test_dev_set_coverage_and_period(result, template):
         assert period == "outside_period"
     elif template != "unknown_policy" and not template.startswith("excluded"):
         assert period == "in_period"
+
+
+def test_unreadable_contract_error_has_no_absolute_path(tmp_path):
+    import re
+
+    from vericlaim.agents import contract_rag as rag
+    from vericlaim.schemas import EvidenceStore
+
+    store = EvidenceStore(claim_id="CLM-X")
+    missing = (Path(__file__).resolve().parents[1] / "data/synthetic-dataset/contracts/missing.md")
+    rag.run(None, store, contract_path=missing)
+    err = store.error_states[-1]
+    assert err.source_ref == "data/synthetic-dataset/contracts/missing.md"
+    assert not re.search(r"[A-Za-z]:[\\/]|\\", err.message + err.source_ref)

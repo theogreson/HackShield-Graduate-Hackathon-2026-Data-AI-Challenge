@@ -211,7 +211,9 @@ def run(_claim: Any, store: EvidenceStore, contract_path: str | Path = DEFAULT_C
     try:
         contract = load_contract(str(contract_path))
     except OSError as exc:
-        store.add_error(ErrorState.EXTRACTION_FAILED, AGENT, f"contract unreadable: {exc}", str(contract_path))
+        ref = _rel(Path(contract_path))  # never an absolute path in results (design decision 11)
+        store.add_error(ErrorState.EXTRACTION_FAILED, AGENT,
+                        f"contract unreadable: {ref} ({type(exc).__name__})", ref)
         result.failed = True
         return result
     if not contract.clauses:
