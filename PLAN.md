@@ -6,10 +6,10 @@ Guiding rule from the brief: a complete, measured chain beats shallow coverage. 
 
 ## Git workflow
 
-- Team main branch: `BRANCH_2bsy` on the `PRIVATE` remote. Never push to `origin`/`upstream`.
+- Team main branch: `BRANCH_2bsy` on the `private` remote. Never push to `origin`/`upstream`.
 - One short-lived branch per step: `git checkout -b feat/<step> BRANCH_2bsy`, merge back when its tests pass.
 - **Commit after every checkbox** below (small, working, tested). Message style: `feat: ...`, `test: ...`, `fix: ...`, `docs: ...`, `eval: ...`.
-- Before pushing: `git pull --rebase PRIVATE BRANCH_2bsy`, then `pytest`, then `git push`.
+- Before pushing: `git pull --rebase private BRANCH_2bsy`, then `pytest`, then `git push`.
 - Never commit `.env`, API keys, VehiDE images, or real personal data.
 
 ## Target layout
