@@ -192,7 +192,7 @@ Trade-off we accept: multimodality is worth **20 pts**. Without a real vision mo
 
 ## Phase 7 — Fraud score and consistency auditor (Thu morning)
 
-- [ ] Signals, each with a weight, a readable reason and the evidence ids it rests on:
+- [x] Signals, each with a weight, a readable reason and the evidence ids it rests on:
   - declared amount vs estimate amount (SYN-003: 9800 vs 1850)
   - **estimate dated before the incident** (SYN-003: 11-18 vs 11-25)
   - declared zone vs image/estimate zone (canonical zones)
@@ -200,9 +200,24 @@ Trade-off we accept: multimodality is worth **20 pts**. Without a real vision mo
   - incident shortly after policy start / outside the period
   - hedged wording ("alleged") — weak signal, low weight
   → **commit**
-- [ ] Score = bounded weighted sum (0–1); `fraud_risk` = `unknown` if key evidence is missing, else `high` if ≥ threshold, else `low`; threshold documented. Result **written into `EvidenceStore.fraud`** → **commit**
-- [ ] Consistency auditor: `consistent` / `ambiguous` / `inconsistent` + issues with evidence ids, **written into `EvidenceStore.consistency`** → **commit**
-- [ ] Tests: **all 4 cases** (001 low, 002 **unknown, not high** despite the undamaged front image, 003 high, 004 low) + a perturbed changed-date case → **commit**
+- [x] Score = bounded weighted sum (0–1); `fraud_risk` = `unknown` if key evidence is missing, else `high` if ≥ threshold, else `low`; threshold documented. Result **written into `EvidenceStore.fraud`** → **commit**
+- [x] Consistency auditor: `consistent` / `ambiguous` / `inconsistent` + issues with evidence ids, **written into `EvidenceStore.consistency`** → **commit**
+- [x] Tests: **all 4 cases** (001 low, 002 **unknown, not high** despite the undamaged front image, 003 high, 004 low) + a perturbed changed-date case → **commit**
+
+**How it works** (`vericlaim/comparisons.py`, `fraud.py`, `consistency.py`; both stages read only the store):
+- One list of findings feeds both stages, so the fraud score and the consistency status cannot disagree. Each finding has a fraud weight and a consistency level, fixed a priori from C-04 (not fitted):
+
+  | Finding | Weight | Consistency |
+  | :- | :- | :- |
+  | `amount_overclaim` (declared ≥ 1.5x estimate) · `estimate_before_incident` · `zone_mismatch` (disjoint body regions) | 0.5 (material) | inconsistent |
+  | `amount_gap` (+15–50%) · `severity_overstated` · `damage_not_visible` | 0.2 (weak) | ambiguous |
+  | `recent_policy` (≤ 30 days after start) | 0.2 | — (not a contradiction) |
+  | `hedged_wording` | 0.1 | — |
+  | `amount_underclaim` (< 0.5x) · `severity_understated` | 0 (not in the claimant's favour) | ambiguous |
+
+- Score = `min(1, sum of weights)`; **high at ≥ 0.5** (one material contradiction, or weak signals adding up; one weak signal never).
+- Out of scope (rule 1: coverage check `excluded` **or** `not_in_policy`, `comparisons.OUT_OF_SCOPE`): score 0, risk `low`, no signals; contradictions stay listed in `consistency` with a "no fraud assessment" note. Key evidence missing (policy, estimate amount or a photo): risk `unknown`, score and signals still reported, consistency `ambiguous` (even for an empty store with nothing to attach an issue to).
+- Dev set: `fraud_risk` 20/20 against the labels, consistency status coherent with every expected route. Held-out not used.
 
 ## Phase 8 — Blind arbiter + citation validator (Thu morning)
 

@@ -25,6 +25,7 @@ TESTS = {
     4: ["tests/test_form_agent.py", "tests/test_policy_agent.py", "tests/test_doc_agent.py",
         "tests/test_image_agent.py"],
     5: ["tests/test_contract_rag.py"],
+    7: ["tests/test_fraud_consistency.py"],
 }
 
 
@@ -191,7 +192,26 @@ def demo_5() -> None:
         print(f"    reason: {cov['reason']}")
 
 
-DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3, 4: demo_4, 5: demo_5}
+def demo_7() -> None:
+    from vericlaim import consistency, fraud
+    from vericlaim.agents import contract_rag, doc_agent, form_agent, image_agent, policy_agent
+    from vericlaim.ingest import load_claims
+
+    title("Phase 7 demo: fraud score and consistency auditor")
+    print(f"High risk at score >= {fraud.HIGH_THRESHOLD}; weights: material 0.5, weak 0.2, very weak 0.1")
+    for result in load_claims(ROOT / "data/synthetic-dataset"):
+        store = result.new_store()
+        for agent in (form_agent, policy_agent, doc_agent, image_agent, contract_rag, consistency, fraud):
+            agent.run(result.claim, store)
+        print(f"{result.claim.claim_id}: fraud score={store.fraud.score} risk={store.fraud.risk}  "
+              f"consistency={store.consistency.status}")
+        for s in store.fraud.signal_details:
+            print(f"    signal {s.id:<26} +{s.weight}  {s.evidence_ids}")
+        for issue in store.consistency.issues:
+            print(f"    issue  {issue}")
+
+
+DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3, 4: demo_4, 5: demo_5, 7: demo_7}
 
 
 def check_environment() -> bool:
