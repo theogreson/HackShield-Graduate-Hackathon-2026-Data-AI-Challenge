@@ -1,0 +1,3 @@
+# Generated eval sets are hashed (eval/heldout/MANIFEST.sha256): keep their bytes exact.
+eval/dev/** -text
+eval/heldout/** -text

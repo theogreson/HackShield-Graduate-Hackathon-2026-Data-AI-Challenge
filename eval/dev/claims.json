@@ -1,0 +1,300 @@
+[
+  {
+    "claim_id": "CLM-DEV-001",
+    "policy_id": "POL-DEV-001",
+    "incident": {
+      "date": "2026-11-19",
+      "type": "mechanical_failure",
+      "description": "Engine failure without a collision."
+    },
+    "estimated_amount_eur": 11790,
+    "attachments": [
+      "cases/DEV-001/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-002",
+    "policy_id": "POL-DEV-002",
+    "incident": {
+      "date": "2026-11-16",
+      "type": "collision",
+      "description": "Collision damage on the front right door in traffic."
+    },
+    "estimated_amount_eur": 1850,
+    "attachments": [
+      "cases/DEV-002/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-003",
+    "policy_id": "POL-DEV-003",
+    "incident": {
+      "date": "2026-09-12",
+      "type": "collision",
+      "description": "Minor scrape on the trunk in traffic."
+    },
+    "estimated_amount_eur": 660,
+    "attachments": [
+      "cases/DEV-003/photo-1-rear.svg"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-004",
+    "policy_id": "POL-DEV-004",
+    "incident": {
+      "date": "2026-09-06",
+      "type": "collision",
+      "description": "Collision damage on the rear right door while parking."
+    },
+    "estimated_amount_eur": 3000,
+    "attachments": [
+      "cases/DEV-004/photo-1-side_right.svg",
+      "cases/DEV-004/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-005",
+    "policy_id": "POL-DEV-005",
+    "incident": {
+      "date": "2026-11-10",
+      "type": "collision",
+      "description": "Collision damage on the front left door while parking."
+    },
+    "estimated_amount_eur": 3030,
+    "attachments": [
+      "cases/DEV-005/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-006",
+    "policy_id": "POL-DEV-006",
+    "incident": {
+      "date": "2026-11-01",
+      "type": "collision",
+      "description": "Heavy damage on the front right fender after an alleged incident."
+    },
+    "estimated_amount_eur": 5390,
+    "attachments": [
+      "cases/DEV-006/photo-1-side_right.svg",
+      "cases/DEV-006/photo-2-front.svg",
+      "cases/DEV-006/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-007",
+    "policy_id": "POL-DEV-007",
+    "incident": {
+      "date": "2026-10-27",
+      "type": "collision",
+      "description": "Dent on the rear right fender at low speed."
+    },
+    "estimated_amount_eur": 1620,
+    "attachments": [
+      "cases/DEV-007/photo-1-side_right.svg",
+      "cases/DEV-007/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-008",
+    "policy_id": "POL-DEV-008",
+    "incident": {
+      "date": "2026-11-03",
+      "type": "collision",
+      "description": "Light scratch on the front left fender at low speed."
+    },
+    "estimated_amount_eur": 620,
+    "attachments": [
+      "cases/DEV-008/photo-1-side_left.svg",
+      "cases/DEV-008/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-009",
+    "policy_id": "POL-DEV-009",
+    "incident": {
+      "date": "2026-10-14",
+      "type": "collision",
+      "description": "Major damage on the rear left door after an alleged incident."
+    },
+    "estimated_amount_eur": 14290,
+    "attachments": [
+      "cases/DEV-009/photo-1-side_left.svg",
+      "cases/DEV-009/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-010",
+    "policy_id": "POL-DEV-010",
+    "incident": {
+      "date": "2026-09-07",
+      "type": "collision",
+      "description": "Heavy damage on the front bumper at a roundabout."
+    },
+    "estimated_amount_eur": 740,
+    "attachments": [
+      "cases/DEV-010/photo-1-front.svg",
+      "cases/DEV-010/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-011",
+    "policy_id": "POL-DEV-011-UNKNOWN",
+    "incident": {
+      "date": "2026-10-07",
+      "type": "collision",
+      "description": "Dent on the front right fender at low speed."
+    },
+    "estimated_amount_eur": 1680,
+    "attachments": [
+      "cases/DEV-011/photo-1-side_right.svg",
+      "cases/DEV-011/photo-2-side_left.svg",
+      "cases/DEV-011/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-012",
+    "policy_id": "POL-DEV-012",
+    "incident": {
+      "date": "2026-11-12",
+      "type": "mechanical_failure",
+      "description": "Gearbox breakdown on the motorway."
+    },
+    "estimated_amount_eur": 4830,
+    "attachments": [
+      "cases/DEV-012/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-013",
+    "policy_id": "POL-DEV-013",
+    "incident": {
+      "date": "2026-10-28",
+      "type": "collision",
+      "description": "Dent on the front bumper while parking."
+    },
+    "estimated_amount_eur": 2990,
+    "attachments": [
+      "cases/DEV-013/photo-1-front.svg",
+      "cases/DEV-013/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-014",
+    "policy_id": "POL-DEV-014",
+    "incident": {
+      "date": "2026-11-05",
+      "type": "collision",
+      "description": "Dent on the rear left door in a car park."
+    },
+    "estimated_amount_eur": 13860,
+    "attachments": [
+      "cases/DEV-014/photo-1-side_left.svg",
+      "cases/DEV-014/photo-2-rear.svg",
+      "cases/DEV-014/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-015",
+    "policy_id": "POL-DEV-015",
+    "incident": {
+      "date": "2026-11-15",
+      "type": "collision",
+      "description": "Major damage on the rear bumper in a car park."
+    },
+    "estimated_amount_eur": 6600,
+    "attachments": [
+      "cases/DEV-015/photo-1-rear.svg",
+      "cases/DEV-015/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-016",
+    "policy_id": "POL-DEV-016",
+    "incident": {
+      "date": "2026-09-21",
+      "type": "collision",
+      "description": "Major damage on the front right fender in a car park."
+    },
+    "estimated_amount_eur": 8060,
+    "attachments": [
+      "cases/DEV-016/photo-1-side_right.svg",
+      "cases/DEV-016/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-017",
+    "policy_id": "POL-DEV-017",
+    "incident": {
+      "date": "2026-10-02",
+      "type": "collision",
+      "description": "Minor scrape on the front right door at a roundabout."
+    },
+    "estimated_amount_eur": 290,
+    "attachments": [
+      "cases/DEV-017/photo-1-side_right.svg",
+      "cases/DEV-017/repair-estimate.pdf"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-018",
+    "policy_id": "POL-DEV-018",
+    "incident": {
+      "date": "2026-10-27",
+      "type": "collision",
+      "description": "Severe impact on the front right door in traffic."
+    },
+    "estimated_amount_eur": 5700,
+    "attachments": [
+      "cases/DEV-018/photo-1-rear.svg",
+      "cases/DEV-018/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-019",
+    "policy_id": "POL-DEV-019",
+    "incident": {
+      "date": "2026-11-06",
+      "type": "collision",
+      "description": "Dent on the front bumper in traffic."
+    },
+    "estimated_amount_eur": 2890,
+    "attachments": [
+      "cases/DEV-019/photo-1-front.svg",
+      "cases/DEV-019/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-DEV-020",
+    "policy_id": "POL-DEV-020",
+    "incident": {
+      "date": "2026-10-20",
+      "type": "collision",
+      "description": "Impact on the front right door while parking."
+    },
+    "estimated_amount_eur": 2330,
+    "attachments": [
+      "cases/DEV-020/photo-1-side_right.svg",
+      "cases/DEV-020/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  }
+]

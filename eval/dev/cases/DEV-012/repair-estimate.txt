@@ -1,0 +1,6 @@
+DOCUMENT SYNTHETIQUE - DEVIS DE REPARATION
+Reference: DEV-DEV-012
+Vehicule: modele fictif VC-21
+Zone: moteur
+Montant total TTC: 4830 EUR
+Date du devis: 2026-11-15
