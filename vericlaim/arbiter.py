@@ -14,7 +14,11 @@ Rule table (PLAN.md design decision 3, first match wins; coverage before fraud):
     5  ambiguous, or confidence < threshold         undetermined  human_review  from score  C-03 + issues
     6  otherwise                                   covered       automatic     low         C-01 + C-05
 
-``confidence`` = the lowest confidence among the cited evidences (design decision 10).
+``confidence`` = the lowest confidence among the cited evidences (design decision 10),
+with two exceptions: rule 0 reports 0.0 (nothing can be decided, as in the validator's
+fallback), and rule 5 reports the lowest of its own citations and the covered-candidate
+confidence it was sent to review for. Rule 2 with a high fraud risk also cites the
+signals' evidence, for the record; its confidence stays that of the not-covered basis.
 Clause ids come from the contract RAG's evidences (``clause_for``), with the starter
 contract's ids only as a fallback when the RAG could not run.
 """
@@ -137,7 +141,7 @@ def arbitrate(store: EvidenceStore) -> Decision:
         detail = f" Recorded errors: {len(store.error_states)}." if store.error_states else ""
         return b.make(0, CoverageDecision.UNDETERMINED, Route.HUMAN_REVIEW, FraudRisk.UNKNOWN,
                       [_clause(store, "evidence_requirement"), INCIDENT_DATE, POLICY_COVERAGE],
-                      f"Sent to human review: {reason}.{detail}")
+                      f"Sent to human review: {reason}.{detail}", confidence=0.0)
 
     # Rule 1: incident type excluded or not in the policy's coverage.
     if is_excluded(store):
@@ -153,11 +157,14 @@ def arbitrate(store: EvidenceStore) -> Decision:
     if _attr(store, PERIOD_CHECK, "status") == "outside_period":
         clause = _attr(store, PERIOD_CHECK, "clause_id") or _clause(store, "coverage")
         start, end = _attr(store, POLICY_PERIOD, "effective_from"), _attr(store, POLICY_PERIOD, "effective_to")
-        signals = " Fraud signals are reported for the record." if fraud_risk is FraudRisk.HIGH else ""
-        return b.make(2, CoverageDecision.NOT_COVERED, Route.AUTOMATIC, fraud_risk,
-                      [clause, PERIOD_CHECK, INCIDENT_DATE, POLICY_PERIOD],
+        basis = _existing(store, [clause, PERIOD_CHECK, INCIDENT_DATE, POLICY_PERIOD])
+        high = fraud_risk is FraudRisk.HIGH
+        signal_ids = [i for d in store.fraud.signal_details for i in d.evidence_ids] if high else []
+        signals = " Fraud signals are reported for the record." if high else ""
+        return b.make(2, CoverageDecision.NOT_COVERED, Route.AUTOMATIC, fraud_risk, basis + signal_ids,
                       f"Not covered: the incident ({_attr(store, INCIDENT_DATE, 'incident_date')}) is outside "
-                      f"the policy period ({start} to {end}) required by {clause}.{signals}")
+                      f"the policy period ({start} to {end}) required by {clause}.{signals}",
+                      confidence=_confidence(store, basis))
 
     # Rule 3: key evidence missing -> nothing reliable to decide on.
     key = key_evidence(store)
@@ -206,9 +213,10 @@ def arbitrate(store: EvidenceStore) -> Decision:
     if doubts:
         issue_ids = [i for d in store.consistency.issue_details for i in d.evidence_ids]
         weak_ids = [c for c in covered_cites if c.startswith("ev-") and store.get(c).confidence < CONFIDENCE_THRESHOLD]
-        return b.make(5, CoverageDecision.UNDETERMINED, Route.HUMAN_REVIEW, fraud_risk,
-                      [_clause(store, "evidence_requirement")] + issue_ids + weak_ids + [INCIDENT_DATE],
-                      "Sent to human review: " + "; ".join(doubts) + ".")
+        cites = _existing(store, [_clause(store, "evidence_requirement")] + issue_ids + weak_ids + [INCIDENT_DATE])
+        return b.make(5, CoverageDecision.UNDETERMINED, Route.HUMAN_REVIEW, fraud_risk, cites,
+                      "Sent to human review: " + "; ".join(d.rstrip(".") for d in doubts) + ".",
+                      confidence=min(confidence, _confidence(store, cites)))
 
     # Rule 6: covered; eligible amount = estimate - deductible, floored at 0.
     eligible = max(0.0, float(estimate) - float(deductible))

@@ -158,3 +158,54 @@ def test_route_flags():
     for result in synthetic().values():
         d = arbitrate(build_store(result))
         assert d.needs_human_review == (d.route is not Route.AUTOMATIC)
+
+
+# --- review fixes (PR #14 findings)
+
+
+def dev_case(template):
+    meta = next(m for m in read("eval/dev/cases-meta.json") if m["template"] == template)
+    result = next(r for r in load_claims(ROOT / "eval/dev") if r.claim and r.claim.claim_id == meta["claim_id"])
+    return build_store(result, meta["perturbation"])
+
+
+def test_rule2_with_high_risk_cites_the_signal_evidence():
+    store = dev_case("outside_period_with_fraud_signal")
+    d = arbitrate(store)
+    assert d.rule == 2 and d.fraud_risk == "high"
+    signal_ids = {i for s in store.fraud.signal_details for i in s.evidence_ids}
+    assert signal_ids and signal_ids <= set(d.citations)
+    basis = [c for c in ("ev-contract-period-check", "ev-form-incident-date", "ev-policy-period") if store.has(c)]
+    assert d.confidence == min(store.get(c).confidence for c in basis)  # signals are for the record only
+
+
+def test_rule2_with_low_risk_cites_no_signals():
+    d = arbitrate(dev_case("outside_policy_period"))
+    assert d.rule == 2 and d.fraud_risk != "high"
+    assert len([c for c in d.citations if c.startswith("ev-")]) <= 3
+
+
+def test_rule0_confidence_is_zero_like_the_validator_fallback():
+    result = synthetic()["CLM-SYN-001"]
+    result.claim.policy = None
+    d = arbitrate(build_store(result))
+    assert d.rule == 0 and d.confidence == 0.0
+    assert arbitrate(EvidenceStore(claim_id="CLM-EMPTY")).confidence == 0.0
+
+
+def test_rule5_keeps_the_confidence_it_computed():
+    """The always-cited incident date (confidence 1.0) must not mask the candidate confidence."""
+    covered = arbitrate(build_store(synthetic()["CLM-SYN-001"]))
+    result = synthetic()["CLM-SYN-001"]
+    result.claim.policy.deductible_eur = None
+    d = arbitrate(build_store(result))
+    assert d.rule == 5 and d.confidence < 1.0 and d.confidence <= covered.confidence
+
+
+def test_explanations_have_no_double_full_stop():
+    labels = read("eval/dev/cases-meta.json")
+    for m in labels:
+        result = next(r for r in load_claims(ROOT / "eval/dev") if r.claim and r.claim.claim_id == m["claim_id"])
+        d = arbitrate(build_store(result, m["perturbation"]))
+        assert ".." not in d.explanation, (m["template"], d.explanation)
+    assert arbitrate(dev_case("severity_mismatch_only")).rule == 5
