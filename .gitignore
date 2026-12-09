@@ -11,3 +11,9 @@ participants-github.csv
 invite-results-*.csv
 HackShield-2026-Data-AI-participants.xlsx
 participants-email-list*.txt
+# Team 2bsy
+.venv/
+data/vehide/*
+!data/vehide/README.md
+results/runs/
+models/*.pt
