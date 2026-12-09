@@ -22,25 +22,29 @@ def _clause_titles(store: EvidenceStore) -> dict[str, str]:
     return titles
 
 
+def _ref(clauses: list[str]) -> str:
+    return ("clause " if len(clauses) == 1 else "clauses ") + ", ".join(clauses)
+
+
 def _body(decision: Decision, store: EvidenceStore) -> list[str]:
     clauses = [c for c in decision.citations if c.startswith("C-")]
     if decision.decision is CoverageDecision.COVERED:
         return [
             "We are pleased to confirm that your claim is accepted.",
             f"The eligible amount is {decision.eligible_amount_eur:g} EUR: the repair estimate minus the "
-            f"deductible stated in your policy (clauses {', '.join(clauses)}).",
+            f"deductible stated in your policy ({_ref(clauses)}).",
         ]
     if decision.decision is CoverageDecision.NOT_COVERED:
         reason = ("the incident date is outside the period of your policy" if decision.rule == 2
                   else "this type of incident is not covered by your policy")
         return [
-            f"After review, we are unable to cover this claim: {reason} (clause {', '.join(clauses)}).",
+            f"After review, we are unable to cover this claim: {reason} ({_ref(clauses)}).",
             "If you think this is a mistake, you can reply to this letter with any document that may help.",
         ]
     if decision.route is Route.FRAUD_REVIEW:
         return [
             "Before we can decide on your claim, some information needs additional checks by our team "
-            f"(clause {', '.join(clauses)}).",
+            f"({_ref(clauses)}).",
             "This is a standard step and does not mean that a decision has been taken. "
             "A claims handler may contact you for further details.",
         ]
@@ -48,7 +52,7 @@ def _body(decision: Decision, store: EvidenceStore) -> list[str]:
     missing = key_evidence(store).missing if decision.rule == 3 else []
     lines = ["Your claim needs to be reviewed by a claims handler before a decision can be made."]
     if missing:
-        lines.append("To continue, please send us: " + ", ".join(missing) + f" (clause {', '.join(clauses)}).")
+        lines.append("To continue, please send us: " + ", ".join(missing) + f" ({_ref(clauses)}).")
     else:
         lines.append("A claims handler will contact you if anything else is needed.")
     return lines
