@@ -216,7 +216,7 @@ Trade-off we accept: multimodality is worth **20 pts**. Without a real vision mo
   | `amount_underclaim` (< 0.5x) · `severity_understated` | 0 (not in the claimant's favour) | ambiguous |
 
 - Score = `min(1, sum of weights)`; **high at ≥ 0.5** (one material contradiction, or weak signals adding up; one weak signal never).
-- Excluded type (rule 1): score 0, risk `low`, no signals; contradictions stay listed in `consistency` with a "no fraud assessment" note. Key evidence missing (policy, estimate amount or a photo): risk `unknown`, score and signals still reported.
+- Out of scope (rule 1: coverage check `excluded` **or** `not_in_policy`, `comparisons.OUT_OF_SCOPE`): score 0, risk `low`, no signals; contradictions stay listed in `consistency` with a "no fraud assessment" note. Key evidence missing (policy, estimate amount or a photo): risk `unknown`, score and signals still reported, consistency `ambiguous` (even for an empty store with nothing to attach an issue to).
 - Dev set: `fraud_risk` 20/20 against the labels, consistency status coherent with every expected route. Held-out not used.
 
 ## Phase 8 — Blind arbiter + citation validator (Thu morning)

@@ -3,9 +3,10 @@
 - **score** = bounded weighted sum of the fraud signals (see ``vericlaim.comparisons``
   for the weights): ``min(1, sum(weights))``.
 - **risk**:
-  - ``low`` with score 0 and no signal when the incident type is **excluded** (rule 1):
-    the signals compare damage evidence, which does not apply to a claim type the policy
-    does not cover. The mismatches stay visible as consistency issues;
+  - ``low`` with score 0 and no signal when the claim is **out of scope** (rule 1:
+    coverage check ``excluded`` or ``not_in_policy``): the signals compare damage
+    evidence, which does not apply when the policy cannot pay for this incident type.
+    The mismatches stay visible as consistency issues;
   - ``unknown`` when key evidence is missing (policy, estimate amount or a photo):
     nothing reliable to compare against (C-03: missing evidence is not proof of fraud).
     The score and signals are still reported, for the human reviewer;

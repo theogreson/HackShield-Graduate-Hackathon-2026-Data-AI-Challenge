@@ -70,6 +70,27 @@ def test_syn_004_excluded_gets_no_fraud_assessment_but_keeps_the_contradictions(
     assert store.consistency.issue_details[-1].evidence_ids == ["ev-contract-coverage-check"]
 
 
+def test_not_in_policy_is_out_of_scope_like_excluded():
+    """Rule 1 covers both 'excluded' and 'not in policy coverage': no payout, so no fraud assessment."""
+    result = synthetic("CLM-SYN-001")
+    result.claim.policy.coverage = ["third_party_liability"]
+    result.claim.declared_amount_eur = 5550  # 3x the 1850 EUR estimate
+    store = pipeline(result)
+    assert store.get("ev-contract-coverage-check").attributes["status"] == "not_in_policy"
+    assert store.fraud.risk is FraudRisk.LOW and store.fraud.score == 0
+    assert store.consistency.status is ConsistencyStatus.INCONSISTENT  # contradictions still listed
+    assert "not covered by this policy" in store.consistency.issues[-1]
+
+
+def test_empty_store_is_ambiguous_not_consistent():
+    """An unreadable claim leaves nothing to anchor an issue to: still not 'consistent'."""
+    store = EvidenceStore(claim_id="CLM-EMPTY")
+    fraud.run(None, store)
+    consistency.run(None, store)
+    assert store.consistency.status is ConsistencyStatus.AMBIGUOUS
+    assert store.fraud.risk is FraudRisk.UNKNOWN
+
+
 def test_sample_claim_is_consistent():
     store = pipeline(load_claim(ROOT / "data/sample-claim"))
     assert store.fraud.risk is FraudRisk.LOW

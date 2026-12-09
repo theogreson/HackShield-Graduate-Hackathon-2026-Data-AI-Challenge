@@ -91,8 +91,18 @@ def key_evidence(store: EvidenceStore) -> KeyEvidence:
     return key
 
 
+OUT_OF_SCOPE = {"excluded", "not_in_policy"}  # arbiter rule 1: no payout possible
+
+
 def is_excluded(store: EvidenceStore) -> bool:
-    return _attr(store, COVERAGE_CHECK, "status") == "excluded"
+    """True when the claim is out of the policy's scope (arbiter rule 1).
+
+    Covers both coverage-check statuses that rule out any payout: ``excluded`` (an
+    exclusion clause names the incident type, e.g. C-02) and ``not_in_policy`` (the
+    incident type needs a coverage line the policy does not have, e.g. a collision on a
+    liability-only policy). Fraud signals do not apply to either.
+    """
+    return _attr(store, COVERAGE_CHECK, "status") in OUT_OF_SCOPE
 
 
 # --- individual comparisons --------------------------------------------------------
