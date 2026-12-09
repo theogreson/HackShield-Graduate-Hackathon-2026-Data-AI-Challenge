@@ -1,0 +1,25 @@
+{
+  "claim_id": "CLM-SYN-001",
+  "decision": "covered",
+  "route": "automatic",
+  "needs_human_review": false,
+  "fraud_score": 0.0,
+  "fraud_risk": "low",
+  "fraud_signals": [],
+  "eligible_amount_eur": 1550.0,
+  "citations": [
+    "C-01",
+    "C-05",
+    "ev-contract-coverage-check",
+    "ev-contract-period-check",
+    "ev-form-incident-date",
+    "ev-pdf-estimate-amount",
+    "ev-policy-deductible",
+    "ev-policy-coverage",
+    "ev-image-damage-left-side"
+  ],
+  "confidence": 0.95,
+  "explanation": "Covered under C-01: the incident is inside the policy period and the evidence is consistent. Eligible amount under C-05: repair estimate 1850 EUR minus deductible 300 EUR = 1550 EUR.",
+  "error_states": [],
+  "rule": 6
+}

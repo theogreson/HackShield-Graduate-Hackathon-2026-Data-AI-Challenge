@@ -27,5 +27,5 @@ def test_svg_rasterizer_available():
 
 
 def test_module_entry_point_runs():
-    proc = subprocess.run([sys.executable, "-m", "vericlaim"], cwd=ROOT, capture_output=True)
-    assert proc.returncode in (0, 1)
+    proc = subprocess.run([sys.executable, "-m", "vericlaim", "--help"], cwd=ROOT, capture_output=True)
+    assert proc.returncode == 0 and b"run-synthetic" in proc.stdout
