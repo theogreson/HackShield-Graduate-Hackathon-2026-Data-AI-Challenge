@@ -93,7 +93,19 @@ python scripts/check_phase.py 2      # one phase
 python scripts/check_phase.py all    # every phase built so far
 ```
 
-The CLI (`python -m vericlaim run data/sample-claim`, `run-synthetic`, `eval`) is added in Phase 9 of [PLAN.md](PLAN.md).
+Run the system:
+
+```powershell
+python -m vericlaim run data/sample-claim         # one claim -> results/CLM-DEMO-001.json
+python -m vericlaim run data/synthetic-dataset    # every claim of a dataset
+python -m vericlaim run-synthetic                 # the 4 required cases + perturbations
+```
+
+Each `results/<claim_id>.json` holds the decision, the draft letter, the evidence store and a per-step trace.
+`run-synthetic` also writes `results/example-decision.json` and
+[results/synthetic-test-results.md](results/synthetic-test-results.md) (expected vs obtained, perturbations,
+latency) and exits non-zero if any case does not match. Add `-v` to see rejected outputs and retries.
+The `eval` command (dev and held-out metrics) comes in Phase 10.
 
 ## Team workflow (team 2bsy)
 

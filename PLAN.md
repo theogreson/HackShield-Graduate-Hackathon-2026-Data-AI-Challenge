@@ -239,13 +239,13 @@ Trade-off we accept: multimodality is worth **20 pts**. Without a real vision mo
 
 ## Phase 9 — Orchestrator, letter, CLI, required tests (Thu morning)
 
-- [ ] Deterministic orchestrator: ingest → agents → policy/RAG → fraud → consistency → arbiter → validator → letter. Per-step timing, retries, error states recorded; the graph always runs to the end → **commit**
-- [ ] Letter draft (template; cites clauses and evidence ids) → **commit**
-- [ ] CLI: `python -m vericlaim run data/sample-claim`, `run-synthetic` → `results/<claim_id>.json`, `results/example-decision.json` → **commit**
-- [ ] **E2E tests for the 4 cases** match `expected-results.json`: `decision` (mapped to `coverage_decision`), `route`, `fraud_risk`, required citations (SYN-003 needs **C-01 and C-04**) → **commit**
-- [ ] Test the `decision → coverage_decision` mapping → **commit**
-- [ ] Perturbation tests: missing document, contradictory date, unreadable image, malformed agent/LLM output, invented citation → **commit**
-- [ ] `results/synthetic-test-results.md`: table of the 4 cases, expected vs obtained. **Required by the email.** → **commit**
+- [x] Deterministic orchestrator: ingest → agents → policy/RAG → fraud → consistency → arbiter → validator → letter. Per-step timing, retries, error states recorded; the graph always runs to the end → **commit**
+- [x] Letter draft (template; cites clauses and evidence ids) → **commit**
+- [x] CLI: `python -m vericlaim run data/sample-claim`, `run-synthetic` → `results/<claim_id>.json`, `results/example-decision.json` → **commit**
+- [x] **E2E tests for the 4 cases** match `expected-results.json`: `decision` (mapped to `coverage_decision`), `route`, `fraud_risk`, required citations (SYN-003 needs **C-01 and C-04**) → **commit**
+- [x] Test the `decision → coverage_decision` mapping → **commit**
+- [x] Perturbation tests: missing document, contradictory date, unreadable image, malformed agent/LLM output, invented citation → **commit**
+- [x] `results/synthetic-test-results.md`: table of the 4 cases, expected vs obtained. **Required by the email.** → **commit**
 
 ## Phase 10 — Evaluation and metrics (Thu afternoon)
 
