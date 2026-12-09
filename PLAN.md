@@ -132,12 +132,12 @@ models/             README + download script for VehiDE weights (weights gitigno
 
 ## Phase 2 — Ingestion and validation (Wed)
 
-- [ ] Load **both formats** into one `Claim` model:
+- [x] Load **both formats** into one `Claim` model:
   - sample claim: nested `incident` / `policy`, attachments as `{type, path}`, policy embedded (`POL-SYN-001` is **not** in `policies.json`);
   - synthetic: `claims.json` + `policies.json`, attachments as **plain strings**, paths relative to `data/synthetic-dataset/`, type **inferred from extension** → **commit**
-- [ ] `.txt` accepted as a document (the starter's "pdf" is a `.txt`), alongside `.pdf`; images `.svg/.jpg/.png` → **commit**
-- [ ] Required fields, attachment existence, supported types; missing/unsupported file → flagged error state, never a crash → **commit**
-- [ ] Tests: valid claim, missing attachment, unsupported type, unknown policy id → **commit**
+- [x] `.txt` accepted as a document (the starter's "pdf" is a `.txt`), alongside `.pdf`; images `.svg/.jpg/.png` → **commit**
+- [x] Required fields, attachment existence, supported types; missing/unsupported file → flagged error state, never a crash → **commit**
+- [x] Tests: valid claim, missing attachment, unsupported type, unknown policy id → **commit**
 
 ## Phase 3 — Held-out set, frozen early (Wed) · **@NassimOUALI** (not the one writing fraud rules)
 
