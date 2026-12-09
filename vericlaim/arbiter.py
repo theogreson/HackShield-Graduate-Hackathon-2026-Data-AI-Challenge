@@ -11,7 +11,8 @@ Rule table (PLAN.md design decision 3, first match wins; coverage before fraud):
     2  incident date outside the policy period     not_covered   automatic     from score  C-01
     3  key evidence missing (estimate / photo)     undetermined  human_review  unknown     C-03
     4  fraud score >= threshold or inconsistent    undetermined  fraud_review  high        C-01 + C-04
-    5  ambiguous, or confidence < threshold         undetermined  human_review  from score  C-03 + issues
+    5  ambiguous, confidence < threshold, or an     undetermined  human_review  from score  C-03 + issues
+       agent could not fully read an attachment
     6  otherwise                                   covered       automatic     low         C-01 + C-05
 
 ``confidence`` = the lowest confidence among the cited evidences (design decision 10),
@@ -62,6 +63,10 @@ FALLBACK_CLAUSE = {"coverage": "C-01", "exclusion": "C-02", "evidence_requiremen
                    "fraud_review": "C-04", "deductible": "C-05"}
 # Pipeline stages whose errors mean the store itself cannot be trusted (rule 0).
 PIPELINE_STAGES = {"orchestrator", "pipeline"}
+# An agent that could not fully read an attachment: some check may not have run, so no
+# automatic payout (rule 5). Found by probing: an estimate whose date was not extracted
+# skipped the "estimate dated before the incident" check and was paid automatically.
+PARTIAL_READ = {ErrorState.EXTRACTION_FAILED, ErrorState.LOW_QUALITY}
 
 
 def _clause(store: EvidenceStore, topic: str) -> str:
@@ -210,6 +215,9 @@ def arbitrate(store: EvidenceStore) -> Decision:
         doubts.append("the policy deductible is unknown, so the eligible amount cannot be computed")
     if not photos:
         doubts.append("no photo shows the damage")
+    if partial := [e for e in store.error_states if e.state in PARTIAL_READ]:
+        doubts.append("an attachment could not be fully read, so not every check could run ("
+                      + "; ".join(f"{e.stage}: {e.message.rstrip('.')}" for e in partial) + ")")
     if doubts:
         issue_ids = [i for d in store.consistency.issue_details for i in d.evidence_ids]
         weak_ids = [c for c in covered_cites if c.startswith("ev-") and store.get(c).confidence < CONFIDENCE_THRESHOLD]
