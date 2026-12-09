@@ -22,7 +22,8 @@ TESTS = {
         "tests/test_sample_store.py", "tests/test_zones.py"],
     2: ["tests/test_ingest.py", "tests/test_ingest_errors.py"],
     3: ["tests/test_eval_sets.py"],
-    4: ["tests/test_form_agent.py", "tests/test_policy_agent.py", "tests/test_doc_agent.py"],
+    4: ["tests/test_form_agent.py", "tests/test_policy_agent.py", "tests/test_doc_agent.py",
+        "tests/test_image_agent.py"],
     5: ["tests/test_contract_rag.py"],
 }
 
@@ -138,14 +139,13 @@ def _show_store(store) -> None:
 
 
 def demo_4() -> None:
-    from vericlaim.agents import doc_agent, form_agent, policy_agent
+    from vericlaim.agents import doc_agent, form_agent, image_agent, policy_agent
     from vericlaim.ingest import load_claims
 
-    title("Phase 4 demo: form, policy and document agents")
-    print("(the image agent is @theogreson's part and is not included yet)")
+    title("Phase 4 demo: form, policy, document and image agents")
     for result in load_claims(ROOT / "data/synthetic-dataset"):
         store = result.new_store()
-        for agent in (form_agent, policy_agent, doc_agent):
+        for agent in (form_agent, policy_agent, doc_agent, image_agent):
             agent.run(result.claim, store)
         print(f"{result.claim.claim_id}:")
         _show_store(store)
