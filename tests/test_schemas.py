@@ -62,3 +62,14 @@ def test_store_helpers():
     assert not store.is_complete()
     with pytest.raises(KeyError):
         store.get("ev-missing")
+
+
+def test_error_states_recorded_in_store():
+    from vericlaim.schemas import ErrorState
+
+    store = EvidenceStore(claim_id="CLM-1")
+    store.add_error(ErrorState.INVALID_INPUT, "ingest", "attachment not found", "missing.svg")
+    assert store.error_states[0].state is ErrorState.INVALID_INPUT
+    assert store.to_contract_dict()["error_states"][0]["state"] == "invalid_input"
+    with pytest.raises(ValidationError):
+        store.add_error("crashed", "ingest", "x")

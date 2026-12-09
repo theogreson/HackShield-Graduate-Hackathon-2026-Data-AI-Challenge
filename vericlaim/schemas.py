@@ -58,6 +58,25 @@ class ConsistencyAssessment(_Model):
     issues: list[str] = Field(default_factory=list)
 
 
+class ErrorState(StrEnum):
+    """Observable failure states. None of them may crash the pipeline."""
+
+    INVALID_INPUT = "invalid_input"  # malformed claim, missing/unsupported file
+    LOW_QUALITY = "low_quality"  # file readable but unusable (empty, blank image)
+    EXTRACTION_FAILED = "extraction_failed"  # agent output rejected after one retry
+    CITATION_INVALID = "citation_invalid"  # decision cites an unknown ev-*/C-* id
+    NEEDS_HUMAN_REVIEW = "needs_human_review"  # catch-all escalation
+
+
+class ErrorRecord(_Model):
+    """One recorded error, kept in the store so the blind arbiter can see it."""
+
+    state: ErrorState
+    stage: str = Field(min_length=1)  # e.g. "ingest", "doc_agent", "validator"
+    message: str = Field(min_length=1)
+    source_ref: str | None = None
+
+
 class EvidenceStore(_Model):
     """All evidence for one claim: the arbiter's only input."""
 
@@ -68,6 +87,8 @@ class EvidenceStore(_Model):
     # once the store is complete (see ``is_complete``).
     fraud: FraudAssessment | None = None
     consistency: ConsistencyAssessment | None = None
+    # Extension (allowed by the contract): errors met while building the store.
+    error_states: list[ErrorRecord] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _unique_ids(self) -> EvidenceStore:
@@ -100,6 +121,13 @@ class EvidenceStore(_Model):
             raise ValueError(f"duplicate evidence_id: {evidence.evidence_id}")
         self.evidences.append(evidence)
         return evidence
+
+    def add_error(
+        self, state: ErrorState, stage: str, message: str, source_ref: str | None = None
+    ) -> ErrorRecord:
+        record = ErrorRecord(state=state, stage=stage, message=message, source_ref=source_ref)
+        self.error_states.append(record)
+        return record
 
     def is_complete(self) -> bool:
         return self.fraud is not None and self.consistency is not None
