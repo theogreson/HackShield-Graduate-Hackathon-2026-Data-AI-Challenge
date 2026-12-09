@@ -29,6 +29,7 @@ TESTS = {
     8: ["tests/test_arbiter.py", "tests/test_citations.py", "tests/test_blind_arbiter.py"],
     9: ["tests/test_orchestrator.py", "tests/test_letter.py", "tests/test_e2e.py", "tests/test_perturbations.py",
         "tests/test_results.py"],
+    10: ["tests/test_run_eval.py"],
 }
 
 
@@ -265,7 +266,20 @@ def demo_9() -> None:
           "Run `python -m vericlaim run-synthetic` to write results/ for real.")
 
 
-DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3, 4: demo_4, 5: demo_5, 7: demo_7, 8: demo_8, 9: demo_9}
+def demo_10() -> None:
+    import tempfile
+
+    from eval.run_eval import main
+
+    print("Evaluation on the dev set (the held-out run writes results/metrics.md):")
+    with tempfile.TemporaryDirectory() as out:
+        code = main(["--split", "dev", "--no-perturbations", "--out", out])
+    print(f"exit code {code} (non-zero means a decision cited an id that does not exist). "
+          "Run `python -m eval.run_eval` for the held-out + dev metrics.")
+
+
+DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3, 4: demo_4, 5: demo_5, 7: demo_7, 8: demo_8, 9: demo_9,
+         10: demo_10}
 
 
 def check_environment() -> bool:
