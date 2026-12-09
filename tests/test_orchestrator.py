@@ -3,10 +3,12 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from vericlaim import orchestrator
 from vericlaim.agents.base import AgentResult
 from vericlaim.ingest import load_claims
-from vericlaim.schemas import ErrorState, Evidence, SourceType
+from vericlaim.schemas import Decision, ErrorState, Evidence, SourceType
 
 ROOT = Path(__file__).resolve().parents[1]
 ORDER = ["ingest", "form_agent", "policy_agent", "doc_agent", "image_agent", "contract_rag", "fraud",
@@ -96,5 +98,82 @@ def test_to_dict_is_json_and_has_no_local_path():
     text = json.dumps(result.to_dict())
     assert "C:\\\\" not in text and str(ROOT.as_posix()) not in text
     data = json.loads(text)
-    assert set(data) == {"claim_id", "decision", "letter", "evidence_store", "trace"}
+    assert set(data) == {"claim_id", "decision", "letter", "letter_withheld_citations", "evidence_store", "trace"}
     assert [s["step"] for s in data["trace"]["steps"]] == ORDER
+
+
+def test_to_dict_without_timings_is_stable():
+    a, b = (orchestrator.run(syn("CLM-SYN-001")).to_dict(timings=False) for _ in range(2))
+    assert a == b and "total_seconds" not in a["trace"]
+    assert all("seconds" not in s for s in a["trace"]["steps"])
+
+
+def test_real_oserror_path_is_scrubbed():
+    """An OSError message shows the path through repr(): doubled backslashes on Windows."""
+    missing = ROOT / "data" / "no-such-file.txt"
+
+    def step(claim, store):
+        missing.read_text(encoding="utf-8")
+    result = orchestrator.run(syn("CLM-SYN-001"), steps=steps_with("image_agent", step))
+    trace, err = result.step("image_agent"), result.store.error_states[-1]
+    assert "FileNotFoundError" in trace.message and "no-such-file.txt" in trace.message
+    text = json.dumps(result.to_dict())
+    for leaked in (str(ROOT), ROOT.as_posix(), str(ROOT).replace("\\", "\\\\"), str(Path.home())):
+        assert leaked not in trace.message and leaked not in err.message
+    assert Path.home().name not in text
+
+
+def test_arbiter_that_raises_still_gives_a_rule0_decision():
+    def arbiter(store, attempt):
+        raise RuntimeError("model client exploded")
+    result = orchestrator.run(syn("CLM-SYN-001"), arbiter=arbiter)
+    assert result.decision.rule == 0 and result.decision.route == "human_review"
+    assert result.step("arbiter").status == "crashed" and result.letter
+    assert ErrorState.NEEDS_HUMAN_REVIEW in result.decision.error_states
+
+
+@pytest.mark.parametrize("exc", [UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad"), OSError("gone"),
+                                 ValueError("no clauses")])
+def test_unloadable_contract_gives_a_rule0_decision(monkeypatch, exc):
+    def boom():
+        raise exc
+    monkeypatch.setattr(orchestrator, "contract_clause_ids", boom)
+    result = orchestrator.run(syn("CLM-SYN-001"))
+    assert result.decision.rule == 0 and result.decision.citations[0] == "C-03"
+    assert any("contract clauses could not be loaded" in e.message for e in result.store.error_states)
+
+
+def test_empty_clause_set_does_not_crash():
+    result = orchestrator.run(syn("CLM-SYN-001"), clause_ids=set())
+    assert result.decision.route == "human_review" and result.decision.citations[0] == "C-03"
+
+
+def test_letter_crash_keeps_the_decision(monkeypatch):
+    def boom(decision, store):
+        raise KeyError("template")
+    monkeypatch.setattr(orchestrator, "draft_letter", boom)
+    result = orchestrator.run(syn("CLM-SYN-001"))
+    assert result.decision.decision == "covered" and result.letter == ""
+    assert result.step("letter").status == "crashed"
+
+
+def test_accepted_regeneration_is_ok_not_failed():
+    from vericlaim.arbiter import arbitrate
+
+    def arbiter(store, attempt):
+        d = arbitrate(store)
+        return d if attempt == 2 else Decision.model_validate(d.model_dump() | {"citations": ["ev-invented"]})
+    result = orchestrator.run(syn("CLM-SYN-001"), arbiter=arbiter)
+    trace = result.step("arbiter")
+    assert trace.status == "ok" and trace.attempts == 2 and trace.rejected_outputs == 1
+    assert result.decision.decision == "covered"
+
+
+def test_steps_and_doc_extractor_together_are_refused():
+    with pytest.raises(ValueError):
+        orchestrator.run(syn("CLM-SYN-001"), steps=orchestrator.pipeline_steps(), doc_extractor=lambda *a: {})
+
+
+def test_empty_steps_list_runs_no_agent():
+    result = orchestrator.run(syn("CLM-SYN-001"), steps=[])
+    assert [s.step for s in result.steps] == ["ingest", "arbiter", "letter"]

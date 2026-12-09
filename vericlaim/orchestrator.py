@@ -21,9 +21,9 @@ from typing import Any, Callable
 from vericlaim import consistency, fraud
 from vericlaim.agents import contract_rag, doc_agent, form_agent, image_agent, policy_agent
 from vericlaim.agents.base import AgentResult
-from vericlaim.citations import Arbiter, CitationReport, contract_clause_ids, decide
+from vericlaim.citations import SAFE_CLAUSE, Arbiter, CitationReport, contract_clause_ids, decide, safe_decision
 from vericlaim.ingest import REPO_ROOT, IngestResult, load_claim, load_claims
-from vericlaim.letter import draft_letter
+from vericlaim.letter import draft_letter, withheld_citations
 from vericlaim.schemas import Claim, Decision, ErrorState, EvidenceStore
 
 STAGE = "orchestrator"
@@ -56,26 +56,33 @@ class RunResult:
     def step(self, name: str) -> StepTrace:
         return next(s for s in self.steps if s.step == name)
 
-    def to_dict(self) -> dict[str, Any]:
-        """Everything a reviewer needs, JSON-ready."""
+    def to_dict(self, *, timings: bool = True) -> dict[str, Any]:
+        """Everything a reviewer needs, JSON-ready. ``timings=False`` drops wall-clock
+        times, so committed result files only change when a decision changes."""
+        steps = [asdict(s) | {"seconds": round(s.seconds, 4)} for s in self.steps]
+        if not timings:
+            for s in steps:
+                del s["seconds"]
+        trace: dict[str, Any] = {"total_seconds": round(self.seconds, 4)} if timings else {}
+        trace |= {"steps": steps, "citation_validation": asdict(self.citation_report)}
         return {
             "claim_id": self.claim_id,
             "decision": self.decision.model_dump(mode="json"),
             "letter": self.letter,
+            "letter_withheld_citations": withheld_citations(self.decision),
             "evidence_store": self.store.to_contract_dict(),
-            "trace": {
-                "total_seconds": round(self.seconds, 4),
-                "steps": [asdict(s) | {"seconds": round(s.seconds, 4)} for s in self.steps],
-                "citation_validation": asdict(self.citation_report),
-            },
+            "trace": trace,
         }
 
 
 def _scrub(text: str) -> str:
-    """Exception messages may hold absolute paths: keep them out of results (decision 11)."""
-    for root, repl in ((str(REPO_ROOT), "."), (REPO_ROOT.as_posix(), "."), (str(Path.home()), "~"),
-                       (Path.home().as_posix(), "~")):
-        text = text.replace(root, repl)
+    """Exception messages may hold absolute paths: keep them out of results (decision 11).
+    OSError messages show the filename through repr(), so on Windows every backslash is
+    doubled: scrub that form too. The repo root goes first, as it sits inside home."""
+    for base, repl in ((REPO_ROOT, "."), (Path.home(), "~")):
+        native = str(base)
+        for form in (native.replace("\\", "\\\\"), native, base.as_posix()):
+            text = text.replace(form, repl)
     return text
 
 
@@ -132,7 +139,9 @@ def run(
     traces = [StepTrace("ingest", "failed" if ingested.claim is None else "ok", ingest_seconds,
                         message=f"{len(ingested.errors)} input error(s)" if ingested.errors else None)]
 
-    for name, fn, needs_claim in steps or pipeline_steps(doc_extractor):
+    if steps is not None and doc_extractor is not None:
+        raise ValueError("pass either steps or doc_extractor, not both: custom steps ignore doc_extractor")
+    for name, fn, needs_claim in steps if steps is not None else pipeline_steps(doc_extractor):
         if needs_claim and ingested.claim is None:
             traces.append(StepTrace(name, "skipped", 0.0, attempts=0, message="no readable claim"))
             continue
@@ -141,16 +150,38 @@ def run(
     t0 = time.perf_counter()
     try:
         ids = clause_ids if clause_ids is not None else contract_clause_ids()
-    except OSError:
-        ids = {"C-03"}  # contract unreadable: only the safe fallback can be cited
-    decision, report = decide(store, arbiter, ids)
-    traces.append(StepTrace("arbiter", "ok" if report.valid_first_time else "failed", time.perf_counter() - t0,
+    except Exception as exc:  # unreadable, not UTF-8, unparsable...
+        message = _scrub(f"{type(exc).__name__}: {exc}")
+        log.warning("orchestrator: contract clauses could not be loaded: %s", message)
+        store.add_error(ErrorState.EXTRACTION_FAILED, STAGE, f"contract clauses could not be loaded: {message}")
+        ids = set()
+    if not ids:
+        ids = {SAFE_CLAUSE}  # no usable contract: only the safe fallback clause can be cited
+    try:
+        decision, report = decide(store, arbiter, ids)
+        status = "failed" if report.fell_back else "ok"
+        message = None
+    except Exception as exc:  # an arbiter bug must still end in a decision
+        message = _scrub(f"{type(exc).__name__}: {exc}")
+        log.warning("orchestrator: arbiter raised: %s", message)
+        store.add_error(ErrorState.NEEDS_HUMAN_REVIEW, STAGE, f"arbiter failed: {message}")
+        report = CitationReport(fell_back=True, rejections=[f"arbiter raised: {message}"])
+        decision = safe_decision(store, ids, report.rejections)
+        status = "crashed"
+    traces.append(StepTrace("arbiter", status, time.perf_counter() - t0,
                             attempts=1 + report.regenerations, rejected_outputs=report.rejected_outputs,
-                            regenerations=report.regenerations))
+                            regenerations=report.regenerations, message=message))
 
     t0 = time.perf_counter()
-    letter = draft_letter(decision, store)
-    traces.append(StepTrace("letter", "ok", time.perf_counter() - t0))
+    try:
+        letter = draft_letter(decision, store)
+        traces.append(StepTrace("letter", "ok", time.perf_counter() - t0))
+    except Exception as exc:  # no letter is better than no decision
+        message = _scrub(f"{type(exc).__name__}: {exc}")
+        log.warning("orchestrator: letter raised: %s", message)
+        store.add_error(ErrorState.NEEDS_HUMAN_REVIEW, STAGE, f"letter failed: {message}")
+        letter = ""
+        traces.append(StepTrace("letter", "crashed", time.perf_counter() - t0, message=message))
 
     total = ingest_seconds + time.perf_counter() - start
     return RunResult(store.claim_id, store, decision, letter, traces, report, total)
