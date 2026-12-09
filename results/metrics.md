@@ -86,20 +86,20 @@ Rejected agent outputs: doc_agent 4. Regenerations: doc_agent 2.
 
 ### Operations (local CPU, this run)
 
-Latency per claim: mean 94.7 ms, p95 210.1 ms, max 252.6 ms (3.79 s for the 40 claims). Pipeline crashes: 0. Cost: 0 model API calls, 0 tokens, 0 EUR; deterministic local pipeline: no model API is called; cost is local CPU time only.
+Latency per claim: mean 94.8 ms, p95 195 ms, max 200.4 ms (3.79 s for the 40 claims). Pipeline crashes: 0. Cost: 0 model API calls, 0 tokens, 0 EUR; deterministic local pipeline: no model API is called; cost is local CPU time only.
 
 | Step | Mean (ms) | p95 (ms) | Runs: ok / failed / crashed / skipped | Failure rate |
 | :--- | ---: | ---: | :--- | ---: |
-| ingest | 1.66 | — (batch average) | 40 / 0 / 0 / 0 | 0.0 % |
-| form_agent | 0.27 | 0.58 | 40 / 0 / 0 / 0 | 0.0 % |
-| policy_agent | 0.09 | 0.25 | 40 / 0 / 0 / 0 | 0.0 % |
-| doc_agent | 1.32 | 1.04 | 36 / 4 / 0 / 0 | 10.0 % |
-| image_agent | 90.14 | 199.29 | 38 / 2 / 0 / 0 | 5.0 % |
-| contract_rag | 0.87 | 1.8 | 40 / 0 / 0 / 0 | 0.0 % |
-| fraud | 0.1 | 0.23 | 40 / 0 / 0 / 0 | 0.0 % |
-| consistency | 0.1 | 0.12 | 40 / 0 / 0 / 0 | 0.0 % |
-| arbiter | 0.11 | 0.21 | 40 / 0 / 0 / 0 | 0.0 % |
-| letter | 0.02 | 0.03 | 40 / 0 / 0 / 0 | 0.0 % |
+| ingest | 0.98 | — (batch average) | 40 / 0 / 0 / 0 | 0.0 % |
+| form_agent | 0.32 | 0.4 | 40 / 0 / 0 / 0 | 0.0 % |
+| policy_agent | 0.04 | 0.11 | 40 / 0 / 0 / 0 | 0.0 % |
+| doc_agent | 1.97 | 4.48 | 36 / 4 / 0 / 0 | 10.0 % |
+| image_agent | 90.27 | 182.28 | 38 / 2 / 0 / 0 | 5.0 % |
+| contract_rag | 0.94 | 1.96 | 40 / 0 / 0 / 0 | 0.0 % |
+| fraud | 0.1 | 0.18 | 40 / 0 / 0 / 0 | 0.0 % |
+| consistency | 0.07 | 0.11 | 40 / 0 / 0 / 0 | 0.0 % |
+| arbiter | 0.1 | 0.16 | 40 / 0 / 0 / 0 | 0.0 % |
+| letter | 0.02 | 0.02 | 40 / 0 / 0 / 0 | 0.0 % |
 
 A step is `failed` when it ran but its input was unusable (missing, corrupt or garbled file): on degraded templates that is the designed behavior, recorded as an error state, not a crash.
 
@@ -187,19 +187,19 @@ Rejected agent outputs: doc_agent 2. Regenerations: doc_agent 1.
 
 ### Operations (local CPU, this run)
 
-Latency per claim: mean 95.9 ms, p95 241.1 ms, max 263.2 ms (1.92 s for the 20 claims). Pipeline crashes: 0. Cost: 0 model API calls, 0 tokens, 0 EUR; deterministic local pipeline: no model API is called; cost is local CPU time only.
+Latency per claim: mean 92.8 ms, p95 181.7 ms, max 204.7 ms (1.86 s for the 20 claims). Pipeline crashes: 0. Cost: 0 model API calls, 0 tokens, 0 EUR; deterministic local pipeline: no model API is called; cost is local CPU time only.
 
 | Step | Mean (ms) | p95 (ms) | Runs: ok / failed / crashed / skipped | Failure rate |
 | :--- | ---: | ---: | :--- | ---: |
-| ingest | 1.32 | — (batch average) | 20 / 0 / 0 / 0 | 0.0 % |
-| form_agent | 0.34 | 0.78 | 20 / 0 / 0 / 0 | 0.0 % |
+| ingest | 1.69 | — (batch average) | 20 / 0 / 0 / 0 | 0.0 % |
+| form_agent | 0.28 | 0.54 | 20 / 0 / 0 / 0 | 0.0 % |
 | policy_agent | 0.04 | 0.05 | 20 / 0 / 0 / 0 | 0.0 % |
-| doc_agent | 0.7 | 0.65 | 18 / 2 / 0 / 0 | 10.0 % |
-| image_agent | 92.27 | 238.09 | 19 / 1 / 0 / 0 | 5.0 % |
-| contract_rag | 0.79 | 1.1 | 20 / 0 / 0 / 0 | 0.0 % |
-| fraud | 0.1 | 0.17 | 20 / 0 / 0 / 0 | 0.0 % |
-| consistency | 0.08 | 0.17 | 20 / 0 / 0 / 0 | 0.0 % |
-| arbiter | 0.17 | 0.14 | 20 / 0 / 0 / 0 | 0.0 % |
+| doc_agent | 0.76 | 1.93 | 18 / 2 / 0 / 0 | 10.0 % |
+| image_agent | 88.8 | 178.22 | 19 / 1 / 0 / 0 | 5.0 % |
+| contract_rag | 0.9 | 1.64 | 20 / 0 / 0 / 0 | 0.0 % |
+| fraud | 0.09 | 0.16 | 20 / 0 / 0 / 0 | 0.0 % |
+| consistency | 0.07 | 0.12 | 20 / 0 / 0 / 0 | 0.0 % |
+| arbiter | 0.12 | 0.27 | 20 / 0 / 0 / 0 | 0.0 % |
 | letter | 0.02 | 0.03 | 20 / 0 / 0 / 0 | 0.0 % |
 
 A step is `failed` when it ran but its input was unusable (missing, corrupt or garbled file): on degraded templates that is the designed behavior, recorded as an error state, not a crash.

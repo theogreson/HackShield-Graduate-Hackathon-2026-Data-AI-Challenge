@@ -2,16 +2,16 @@
 
 ## A remettre
 
-- [ ] depot lisible avec instructions d'installation ;
-- [ ] prototype executable sur au moins un dossier complet ;
-- [ ] schema ou contrat de l'EvidenceStore ;
-- [ ] au moins une decision avec citations verifiables ;
-- [ ] score de fraude et explication des signaux ;
-- [ ] cas d'erreur ou de revue humaine ;
-- [ ] evaluation avec protocole et chiffres ;
-- [ ] limites, cout, latence et risques ;
-- [ ] presentation de 5 a 8 minutes ;
-- [ ] aucune donnee personnelle ni secret dans le depot.
+- [x] depot lisible avec instructions d'installation ; [README.md](README.md#vericlaim--team-2bsy)
+- [x] prototype executable sur au moins un dossier complet ; `python -m vericlaim run data/sample-claim`
+- [x] schema ou contrat de l'EvidenceStore ; [vericlaim/schemas.py](vericlaim/schemas.py), still valid against [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json)
+- [x] au moins une decision avec citations verifiables ; [results/example-decision.json](results/example-decision.json)
+- [x] score de fraude et explication des signaux ; `fraud_score` and `fraud_signals` in the decision, `evidence_store.fraud.signal_details` in every `results/CLM-*.json`
+- [x] cas d'erreur ou de revue humaine ; `python -m vericlaim demo --case missing-file`, [results/metrics.md](results/metrics.md) (perturbations)
+- [x] evaluation avec protocole et chiffres ; [eval/README.md](eval/README.md), [results/metrics.md](results/metrics.md), report sections 7–11
+- [x] limites, cout, latence et risques ; [README.md](README.md#latency-cost-limits-and-risks), report section 12
+- [x] presentation de 5 a 8 minutes ; [docs/demo-script.md](docs/demo-script.md)
+- [x] aucune donnee personnelle ni secret dans le depot.
 
 ## Format de demonstration
 
@@ -21,6 +21,9 @@
 4. Afficher la decision, les citations et le score de fraude.
 5. Executer un cas degrade et expliquer le comportement attendu.
 
+`python -m vericlaim demo --pause` follows these five steps for the normal, suspect and missing-file
+cases.
+
 ## Questions de soutenance
 
 - Quelle partie est deterministe et quelle partie est probabiliste ?
@@ -28,3 +31,58 @@
 - Comment detectez-vous une citation inventee ?
 - Quels cas doivent obligatoirement etre transmis a un humain ?
 - Qu'avez-vous mesure, et quelles erreurs restent non mesurees ?
+
+## Our answers (team 2bsy)
+
+**1. Deterministic or probabilistic?** Everything is deterministic: regular expressions, a pixel
+analysis of the SVG photos, BM25 retrieval over the contract clauses, fixed fraud weights and a rule
+table. No model is sampled and no LLM is called, so the same claim always gives the same decision. The
+confidences are fixed per kind of extraction and compared with a 0.6 threshold. They are not
+calibrated probabilities.
+
+**2. How is the arbiter kept away from raw files?** `arbitrate(store)` in
+[vericlaim/arbiter.py](vericlaim/arbiter.py) takes only the EvidenceStore. It gets no path and no
+file. [tests/test_blind_arbiter.py](tests/test_blind_arbiter.py) checks this three ways:
+- the arbiter's signature takes only the store;
+- every file read is blocked while it runs;
+- it gives the same decision after the claim's raw files are deleted.
+
+**3. How is an invented citation caught?** Every decision goes through `decide` in
+[vericlaim/citations.py](vericlaim/citations.py). Each citation must be an evidence id that exists in
+the store or a clause id that exists in the contract. A decision with an unknown citation is rejected
+and regenerated once. If it fails again, it is replaced by a safe human-review decision citing C-03,
+and a `citation_invalid` error state is recorded. On the 40 held-out cases, 0 of 203 citations were
+invalid.
+
+**4. Which cases must go to a person?** The arbiter sends a claim to human review, never to an
+automatic payout or refusal, when:
+- rule 0: the store can't support a decision (a crashed or unfinished step, a missing incident date,
+  a policy that isn't found, or coverage that can't be checked);
+- rule 3: key evidence is missing (no photo, no estimate, no amount);
+- rule 4: the fraud score is at or above the 0.5 threshold, or the documents contradict each other
+  (this goes to fraud review);
+- rule 5: the case is ambiguous, a confidence is below 0.6, or an attachment was only partly read;
+- the citation validator: a decision still has an invented citation after one regeneration.
+
+The letter to the customer never mentions fraud.
+
+**5. What did we measure, and what isn't measured?** These numbers are in
+[results/metrics.md](results/metrics.md) and the report:
+- on 40 held-out and 20 dev synthetic cases: decision, route, fraud and amount accuracy;
+- citation validity, and the human-review rate;
+- fraud precision, recall and F1;
+- errors per pipeline stage, and latency per stage;
+- 7 degraded scenarios.
+
+The 10 boundary probes in [eval/probes.py](eval/probes.py) show where the rules break:
+- a false positive, from a one-day date typo;
+- threshold edges;
+- capability gaps that fail safe.
+
+What isn't measured:
+- **Real-world accuracy.** All cases are synthetic, and the labels come from the same rule table as the
+  arbiter, so the 100 % shows the rules are implemented as written.
+- **Real photos.** These go to human review.
+- **Estimates that don't use "label: value" lines.**
+- **The fraud base rate and how well the confidences are calibrated.**
+- **How a human reviewer handles the cases we send them.**

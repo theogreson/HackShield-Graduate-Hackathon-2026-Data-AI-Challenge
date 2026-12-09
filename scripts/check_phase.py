@@ -31,6 +31,7 @@ TESTS = {
         "tests/test_results.py"],
     10: ["tests/test_run_eval.py"],
     11: ["tests/test_demo.py"],
+    12: ["tests/test_probes.py", "tests/test_report.py"],
 }
 
 
@@ -287,8 +288,16 @@ def demo_11() -> None:
     print("Full walk-through: `python -m vericlaim demo --pause`; script: docs/demo-script.md")
 
 
+def demo_12() -> None:
+    from eval.probes import main
+
+    print("Boundary probes on CLM-SYN-001 (the report's examples section):")
+    main()
+    print("Rebuild the PDF report: `python docs/report/build.py` (needs XeLaTeX; --tex-only for the tables).")
+
+
 DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3, 4: demo_4, 5: demo_5, 7: demo_7, 8: demo_8, 9: demo_9,
-         10: demo_10, 11: demo_11}
+         10: demo_10, 11: demo_11, 12: demo_12}
 
 
 def check_environment() -> bool:

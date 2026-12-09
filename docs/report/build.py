@@ -1,0 +1,303 @@
+"""Build the PDF report: numbers come from the code and the result files, never typed by hand.
+
+    python docs/report/build.py            # regenerate docs/report/generated/*.tex, then build report.pdf
+    python docs/report/build.py --tex-only # only the generated tables (no LaTeX run)
+
+Inputs:
+- ``results/metrics.json`` (run ``python -m eval.run_eval`` first),
+- the 4 required cases, run live on ``data/synthetic-dataset``,
+- the boundary probes (``eval/probes.py``), run live on temporary copies,
+- ``results/example-decision.json``.
+
+Needs XeLaTeX (MiKTeX or TeX Live) with pgfplots, booktabs, tabularx, listings.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import random
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+GEN = HERE / "generated"
+sys.path.insert(0, str(ROOT))
+
+from vericlaim.ingest import REPO_ROOT  # noqa: E402
+
+_TEX = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#", "_": r"\_", "{": r"\{",
+        "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}", "→": r"$\rightarrow$", "≥": r"$\geq$",
+        "×": r"$\times$", "—": "---", "–": "--"}
+
+
+YES, NO = "yes", r"\textbf{no}"
+
+
+def tex(text: object) -> str:
+    return "".join(_TEX.get(ch, ch) for ch in str(text))
+
+
+def code(text: object) -> str:
+    return r"\texttt{" + tex(text) + "}"
+
+
+def pct(x: float | None) -> str:
+    return "--" if x is None else f"{x * 100:.0f}\\,\\%" if x in (0, 1) else f"{x * 100:.1f}\\,\\%"
+
+
+def write(name: str, body: str) -> None:
+    (GEN / name).write_text(body.rstrip() + "\n", encoding="utf-8", newline="\n")
+
+
+# --- numbers used in the text ---------------------------------------------------------
+
+
+def numbers(m: dict) -> None:
+    h, d = m["splits"]["heldout"], m["splits"]["dev"]
+    hd, hf, ho = h["decision"], h["fraud"], h["operations"]
+    hv = hf["high_vs_not_high"]
+    macros = {
+        "HOcases": hd["cases"], "DEVcases": d["decision"]["cases"],
+        "HOallfour": pct(hd["all_four_fields"]), "DEVallfour": pct(d["decision"]["all_four_fields"]),
+        "HOinvalid": hd["decisions_with_invalid_citation"], "HOcitations": hd["citations_total"],
+        "HOresolving": pct(hd["citations_resolving"]), "HOreview": pct(hd["human_review_rate"]),
+        "HOreviewexp": pct(hd["human_review_rate_expected"]),
+        "HOfraudP": f"{hv['precision']:.2f}", "HOfraudR": f"{hv['recall']:.2f}", "HOfraudF": f"{hv['f1']:.2f}",
+        "HOfraudTP": hv["tp"], "HOfraudFP": hv["fp"], "HOfraudFN": hv["fn"], "Threshold": f"{hf['threshold']:g}",
+        "HOmeanms": f"{ho['latency_ms']['mean']:.0f}", "HOpms": f"{ho['latency_ms']['p95']:.0f}",
+        "HOmaxms": f"{ho['latency_ms']['max']:.0f}", "HOcrashes": ho["crashes"],
+        "HOimagems": f"{ho['per_step_ms']['image_agent']['mean']:.0f}",
+        "HOimageshare": f"{100 * ho['per_step_ms']['image_agent']['mean'] / ho['latency_ms']['mean']:.0f}\\,\\%",
+        "Perturbations": len(m["perturbations"]),
+        "PerturbationsOK": sum(p["ok"] for p in m["perturbations"]),
+    }
+    write("numbers.tex", "\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in macros.items()))
+
+
+# --- tables ---------------------------------------------------------------------------
+
+
+def required_cases() -> None:
+    from vericlaim import orchestrator
+    from vericlaim.results import compare
+
+    expected = json.loads((REPO_ROOT / "data/synthetic-dataset/expected-results.json").read_text(encoding="utf-8"))
+    by_id = {r.claim_id: r for r in orchestrator.run_path(REPO_ROOT / "data/synthetic-dataset")}
+    rows = []
+    for e in expected:
+        d = by_id[e["claim_id"]].decision
+        ok = all(compare(d, e).values())
+        amount = f"{d.eligible_amount_eur:g}" if d.eligible_amount_eur is not None else "--"
+        rows.append(f"{code(e['claim_id'])} & {tex(e['coverage_decision'])} / {tex(e['route'])} / {tex(e['fraud_risk'])}"
+                    f" & {tex(d.decision)} / {tex(d.route)} / {tex(d.fraud_risk)} & {d.rule} & {amount}"
+                    f" & {tex(', '.join(e['required_citations']))} & {YES if ok else NO} \\\\")
+    write("required-cases.tex", "\n".join([
+        r"\begin{tabularx}{\textwidth}{@{}l L L c r l c@{}}", r"\toprule",
+        r"Case & Expected (decision / route / risk) & Obtained & Rule & EUR & Must cite & Match \\", r"\midrule",
+        *rows, r"\bottomrule", r"\end{tabularx}"]))
+
+
+def perturbations(m: dict) -> None:
+    rows = [f"{code(p['name'])} & {tex(p['what'])} & {tex(p['obtained'])} & {p['rule']} & "
+            f"{tex(', '.join(p['errors']) or '--')} & {YES if p['ok'] else NO} \\\\"
+            for p in m["perturbations"]]
+    write("perturbations.tex", "\n".join([
+        r"\begin{tabularx}{\textwidth}{@{}l L L c L c@{}}", r"\toprule",
+        r"Scenario & What is broken & Obtained & Rule & Error states & OK \\", r"\midrule",
+        *rows, r"\bottomrule", r"\end{tabularx}"]))
+
+
+def probes() -> None:
+    from eval.probes import run_all
+
+    rows = []
+    for p, r in run_all():
+        d = r.decision
+        rows.append(f"{code(p.name)} & {tex(p.change)} & {tex(p.handler_view)} & {tex(d.route)} (rule {d.rule}) & "
+                    f"\\textit{{{tex(p.verdict)}}} \\\\")
+        rows.append(f"\\multicolumn{{5}}{{@{{}}p{{\\dimexpr\\textwidth\\relax}}@{{}}}}{{\\footnotesize\\color{{inksecondary}}"
+                    f"{tex(p.comment)}}} \\\\[3pt]")
+    write("probes.tex", "\n".join([
+        r"\begin{xltabular}{\textwidth}{@{}l L L l l@{}}", r"\toprule",
+        r"Probe & Change to \texttt{CLM-SYN-001} & A handler expects & Pipeline & Verdict \\", r"\midrule",
+        r"\endhead", *rows, r"\bottomrule", r"\end{xltabular}"]))
+
+
+def decision_tables(m: dict) -> None:
+    rows = []
+    for split, name in (("heldout", "Held-out"), ("dev", "Dev")):
+        d = m["splits"][split]["decision"]
+        a = d["accuracy"]
+        rows.append(f"{name} & {d['cases']} & {pct(d['all_four_fields'])} & {pct(a['coverage_decision'])} & "
+                    f"{pct(a['route'])} & {pct(a['fraud_risk'])} & {pct(a['required_citations'])} & "
+                    f"{pct(d['human_review_rate'])} & {d['decisions_with_invalid_citation']} \\\\")
+    write("decision.tex", "\n".join([
+        r"\begin{tabularx}{\textwidth}{@{}l r L L L L L L r@{}}", r"\toprule",
+        r"Split & n & All 4 fields & Decision & Route & Fraud risk & Clauses cited & Sent to a person & Invalid citations \\",
+        r"\midrule", *rows, r"\bottomrule", r"\end{tabularx}"]))
+
+    h = m["splits"]["heldout"]["decision"]
+    rows = [f"{code(route)} & {r['expected']} & {r['predicted']} & {r['precision']:.2f} & {r['recall']:.2f} \\\\"
+            for route, r in h["per_route"].items()]
+    write("routes.tex", "\n".join([
+        r"\begin{tabular}{@{}l r r r r@{}}", r"\toprule",
+        r"Route & Expected & Predicted & Precision & Recall \\", r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"]))
+
+    exp, got = h["rules"]["expected"], h["rules"]["obtained"]
+    names = {"0": "pipeline / input error", "1": "excluded or not in policy", "2": "outside policy period",
+             "3": "key evidence missing", "4": "fraud signals / contradictions", "5": "ambiguous / low confidence",
+             "6": "covered"}
+    rows = [f"{k} & {names[k]} & {exp.get(k, 0)} & {got.get(k, 0)} \\\\" for k in sorted(names)]
+    write("rules.tex", "\n".join([
+        r"\begin{tabular}{@{}c l r r@{}}", r"\toprule", r"Rule & Meaning & Label & Obtained \\", r"\midrule",
+        *rows, r"\bottomrule", r"\end{tabular}"]))
+
+
+def fraud_tables(m: dict) -> None:
+    f = m["splits"]["heldout"]["fraud"]
+    labels = ("low", "high", "unknown")
+    rows = [f"\\textbf{{{e}}} & " + " & ".join(str(f["confusion"][e][o]) for o in labels) + r" \\" for e in labels]
+    write("fraud-confusion.tex", "\n".join([
+        r"\begin{tabular}{@{}l r r r@{}}", r"\toprule", r"Expected \textbackslash{} obtained & low & high & unknown \\",
+        r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"]))
+    rows = [f"{k} & {s['n']} & {s['min']:g} & {s['mean']:g} & {s['max']:g} \\\\"
+            for k, s in f["score_by_expected_risk"].items()]
+    write("fraud-scores-table.tex", "\n".join([
+        r"\begin{tabular}{@{}l r r r r@{}}", r"\toprule", r"Expected risk & n & min & mean & max \\", r"\midrule",
+        *rows, r"\bottomrule", r"\end{tabular}"]))
+    weak = f["below_threshold_with_signals"]
+    write("fraud-weak.tex", "\n".join(
+        [r"\begin{itemize}[nosep]"]
+        + [f"\\item {code(w['claim_id'])} ({tex(w['template'])}): score {w['score']:g}, "
+           f"{tex(', '.join(w['signals']))}; expected {w['expected']}, obtained {w['obtained']}." for w in weak]
+        + [r"\end{itemize}"]))
+
+    # strip plot: one dot per held-out case, x = expected risk group, deterministic jitter
+    groups = {"low": 1, "high": 2, "unknown": 3}
+    rng = random.Random(7)
+    coords = []
+    for score, risk, claim_id in f["scores"]:
+        coords.append(f"({groups[risk] + rng.uniform(-0.22, 0.22):.3f},{score:g})")
+    write("fraud-scores-plot.tex", "\n".join([
+        r"\begin{tikzpicture}",
+        r"\begin{axis}[width=0.55\textwidth, height=5.2cm, ymin=-0.05, ymax=1.08, xmin=0.4, xmax=3.6,",
+        r"  xtick={1,2,3}, xticklabels={low, high, unknown}, xlabel={expected risk (label)},",
+        r"  ylabel={fraud score}, ytick={0,0.25,0.5,0.75,1}, axis lines*=left, tick style={draw=none},",
+        r"  ymajorgrids, grid style={gridline, line width=0.4pt}, axis line style={baseline},",
+        r"  label style={inksecondary, font=\footnotesize}, tick label style={inksecondary, font=\footnotesize}]",
+        r"\addplot[draw=inksecondary, dashed, line width=0.8pt, forget plot] coordinates {(0.4,0.5) (3.6,0.5)};",
+        r"\node[anchor=south east, font=\scriptsize, inksecondary] at (axis cs:3.58,0.5) {review threshold "
+        + f"{f['threshold']:g}" + r"};",
+        r"\addplot[only marks, mark=*, mark size=2.3pt, mark options={fill=series1, draw=white, line width=0.6pt},"
+        r" fill opacity=0.85] coordinates {" + " ".join(coords) + "};",
+        r"\end{axis}", r"\end{tikzpicture}"]))
+
+
+def ms(x: float) -> str:
+    return "<0.1" if x < 0.05 else f"{x:.1f}"
+
+
+def latency(m: dict) -> None:
+    o = m["splits"]["heldout"]["operations"]["per_step_ms"]
+    steps = list(o)[::-1]  # top to bottom = pipeline order
+    key = {s: s.replace("_", "") for s in steps}  # pgfplots symbolic coords cannot hold "_"
+    ys = ",".join(key[s] for s in steps)
+    means = " ".join(f"({o[s]['mean']:g},{key[s]})" for s in steps)
+    p95s = " ".join(f"({o[s]['p95']:g},{key[s]})" for s in steps if o[s]["p95"] is not None)
+    labels = "\n".join(
+        f"\\node[anchor=west, font=\\scriptsize, ink] at (axis cs:{max(o[s]['mean'], o[s]['p95'] or 0):g},{key[s]}) "
+        f"{{\\,{ms(o[s]['mean'])}" + (f" / {ms(o[s]['p95'])}" if o[s]["p95"] is not None else "") + " ms};"
+        for s in steps)
+    write("latency-plot.tex", "\n".join([
+        r"\begin{tikzpicture}",
+        r"\begin{axis}[width=0.78\textwidth, height=6.4cm, xbar, bar width=6pt, xmin=0, xmax=265,",
+        f"  symbolic y coords={{{ys}}}, ytick=data, yticklabels={{{','.join(tex(s) for s in steps)}}},",
+        r"  y tick label style={font=\footnotesize\ttfamily, ink},",
+        r"  xlabel={milliseconds per claim (held-out, local CPU)}, axis lines*=left, tick style={draw=none},",
+        r"  xmajorgrids, grid style={gridline, line width=0.4pt}, axis line style={baseline}, enlarge y limits=0.08,",
+        r"  label style={inksecondary, font=\footnotesize}, x tick label style={inksecondary, font=\footnotesize},",
+        r"  ]",
+        r"\addplot[draw=none, fill=series1, area legend] coordinates {" + means + "};",
+        r"\addplot[only marks, mark=diamond*, mark size=3pt, mark options={fill=series2, draw=white, line width=0.5pt}]"
+        r" coordinates {" + p95s + "};",
+        labels,
+        r"\end{axis}", r"\end{tikzpicture}"]))
+
+
+def extraction(m: dict) -> None:
+    e = m["splits"]["heldout"]["extraction"]
+    rows = [f"{tex(r['agent'])} & {code(r['field'])} & {r['n']} & {pct(r['exact_match'])} & {r['not_extracted']} \\\\"
+            for r in e["fields"]]
+    write("extraction.tex", "\n".join([
+        r"\begin{tabular}{@{}l l r r r@{}}", r"\toprule", r"Agent & Field & n & Exact match & Not extracted \\",
+        r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"]))
+    errs = e["error_states_by_stage"]
+    rows = [f"{tex(r['stage'])} & {code(r['state'])} & {r['count']} \\\\" for r in errs]
+    write("error-states.tex", "\n".join([
+        r"\begin{tabular}{@{}l l r@{}}", r"\toprule", r"Stage & Error state & Count \\", r"\midrule",
+        *rows, r"\bottomrule", r"\end{tabular}"]))
+    rej = ", ".join(f"{k} {v}" for k, v in e["rejected_outputs"].items()) or "none"
+    reg = ", ".join(f"{k} {v}" for k, v in e["regenerations"].items()) or "none"
+    write("rejections.tex", f"Rejected agent outputs: {tex(rej)}. Regenerations: {tex(reg)}.")
+
+
+def example_decision() -> None:
+    data = json.loads((REPO_ROOT / "results/example-decision.json").read_text(encoding="utf-8"))
+    keep = ("claim_id", "decision", "route", "fraud_score", "fraud_risk", "fraud_signals", "eligible_amount_eur",
+            "citations", "confidence", "needs_human_review", "rule", "error_states", "explanation")
+    write("example-decision.json", json.dumps({k: data[k] for k in keep if k in data}, indent=2, ensure_ascii=True))
+
+
+# --- build ----------------------------------------------------------------------------
+
+
+def generate() -> None:
+    logging.basicConfig(level=logging.ERROR)
+    logging.getLogger("pypdf").setLevel(logging.CRITICAL)
+    GEN.mkdir(exist_ok=True)
+    m = json.loads((REPO_ROOT / "results/metrics.json").read_text(encoding="utf-8"))
+    if set(m["splits"]) != {"heldout", "dev"} or "perturbations" not in m:
+        raise SystemExit("results/metrics.json is not a full run: run `python -m eval.run_eval` first")
+    numbers(m)
+    required_cases()
+    perturbations(m)
+    probes()
+    decision_tables(m)
+    fraud_tables(m)
+    latency(m)
+    extraction(m)
+    example_decision()
+
+
+def build_pdf() -> int:
+    engine = shutil.which("xelatex")
+    if engine is None:
+        print("xelatex not found: install MiKTeX or TeX Live, or use --tex-only", file=sys.stderr)
+        return 2
+    for _ in range(2):  # second pass resolves references
+        run = subprocess.run([engine, "-interaction=nonstopmode", "-halt-on-error", "report.tex"], cwd=HERE,
+                             capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if run.returncode:
+            print(run.stdout[-3000:], file=sys.stderr)
+            return run.returncode
+    for ext in (".aux", ".log", ".out", ".toc"):
+        (HERE / f"report{ext}").unlink(missing_ok=True)
+    print(f"Wrote {(HERE / 'report.pdf').relative_to(ROOT).as_posix()}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--tex-only", action="store_true")
+    args = parser.parse_args(argv)
+    generate()
+    return 0 if args.tex_only else build_pdf()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

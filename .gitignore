@@ -18,3 +18,9 @@ data/vehide/*
 results/runs/
 models/*.pt
 demo-backup.txt
+# LaTeX build files
+docs/report/*.aux
+docs/report/*.log
+docs/report/*.out
+docs/report/*.toc
+docs/report/*.xdv

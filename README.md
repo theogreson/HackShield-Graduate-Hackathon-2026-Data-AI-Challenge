@@ -1,5 +1,7 @@
 # VeriClaim Hackathon
 
+> **Team 2bsy submission:** see [VeriClaim — team 2bsy](#vericlaim--team-2bsy) below and the report, [docs/report/report.pdf](docs/report/report.pdf). The text above that section is the organizers' starter kit.
+
 VeriClaim est un prototype de tri et d'arbitrage de sinistres d'assurance. Le systeme recoit un dossier de sinistre automobile et produit une decision traceable, un score de risque de fraude et un projet de lettre.
 
 Ce depot est le kit de depart des equipes. Il contient le sujet, le perimetre recommande, les contrats d'echange, un dossier de demonstration et la grille d'evaluation.
@@ -73,9 +75,27 @@ Une implementation locale est acceptable. Les services suivants sont facultatifs
 ## Licence des donnees
 
 Chaque equipe doit verifier la licence des jeux de donnees externes utilises et l'indiquer dans sa presentation. Le dossier `data/sample-claim` est synthetique et fourni uniquement pour la demonstration.
-## How to run (team 2bsy)
+## VeriClaim — team 2bsy
 
-Requires Python 3.11+ (tested on 3.11, 3.12 and 3.13). No API key and no native libraries are needed.
+Our submission is a deterministic multi-agent pipeline that turns a car claim (form, repair estimate,
+photos, policy) into a decision a claims handler can check line by line. It outputs a coverage
+decision and a route, an explainable fraud score, the citations (evidence ids and contract clauses)
+and a draft letter. The arbiter is **blind**: its only input is the EvidenceStore. Anything the evidence
+cannot settle goes to a person.
+
+| Read | For |
+| :--- | :--- |
+| [docs/report/report.pdf](docs/report/report.pdf) | the report: architecture, protocol, results, examples, fraud, limits |
+| [results/metrics.md](results/metrics.md) | every metric, held-out and dev |
+| [results/synthetic-test-results.md](results/synthetic-test-results.md) | the 4 required cases and 7 perturbations |
+| [results/example-decision.json](results/example-decision.json) | one decision file (`CLM-SYN-001`) |
+| [SUBMISSION.md](SUBMISSION.md) | the checklist, with our answers to the defense questions |
+| [docs/demo-script.md](docs/demo-script.md) | the 5–8 minute demo |
+| [PLAN.md](PLAN.md) | design decisions and the phase-by-phase plan |
+
+### Install and run
+
+Requires Python 3.11+ (tested on 3.11, 3.12 and 3.13). No API key and no native library is needed.
 
 ```bash
 python -m venv .venv
@@ -84,38 +104,87 @@ pip install -r requirements.txt
 pytest
 ```
 
-On Windows, run `python` (the venv's interpreter) and **not** `python3`, which starts the system Python from the Microsoft Store without our packages.
-
-To check one phase of [PLAN.md](PLAN.md) (its tests, then a short readable demo):
+On Windows, run `python` (the venv's interpreter) and **not** `python3`, which starts the system Python
+from the Microsoft Store without our packages.
 
 ```bash
-python scripts/check_phase.py 2      # one phase
-python scripts/check_phase.py all    # every phase built so far
-```
-
-Run the system:
-
-```powershell
+python -m vericlaim demo                          # readable walk-through: normal, suspect and missing-file cases
 python -m vericlaim run data/sample-claim         # one claim -> results/CLM-DEMO-001.json
 python -m vericlaim run data/synthetic-dataset    # every claim of a dataset
-python -m vericlaim run-synthetic                 # the 4 required cases + perturbations
-python -m vericlaim demo                          # readable walk-through of the 3 demo cases
+python -m vericlaim run-synthetic                 # the 4 required cases + perturbations (exit code 1 on a mismatch)
 ```
 
-Each `results/<claim_id>.json` holds the decision, the draft letter, the evidence store and a per-step trace.
-`run-synthetic` also writes `results/example-decision.json` and
-[results/synthetic-test-results.md](results/synthetic-test-results.md) (expected vs obtained, perturbations,
-latency) and exits non-zero if any case does not match. Add `-v` to see rejected outputs and retries.
+Each `results/<claim_id>.json` holds the decision, the draft letter, the evidence store and a per-step
+trace. Add `-v` to see rejected outputs and retries.
 
 `demo` prints, per claim, the pipeline steps, every agent's evidences with their ids (`*` = cited by the
 decision), the error states, the consistency issues and fraud signals with the evidence they compare, and
-the decision with each citation resolved to what it says. It writes nothing. Without a path it plays the
-three demo cases: normal (`CLM-SYN-001`), suspect (`CLM-SYN-003`) and a missing repair estimate (on a
-temporary copy). Options: `--case normal|suspect|missing-file`, `--claim <id>` with a dataset path,
-`--letter`, `--full` (every retrieved clause), `--pause` (Enter between cases), `--no-color`. The 5–8 minute
-presentation is in [docs/demo-script.md](docs/demo-script.md).
+the decision with each citation resolved to what it says. It writes nothing. Options:
+`--case normal|suspect|missing-file`, `--claim <id>` with a dataset path, `--letter`, `--full` (every
+retrieved clause), `--pause` (Enter between cases), `--no-color`.
 
-Dev and held-out metrics: `python -m eval.run_eval` → [results/metrics.md](results/metrics.md).
+### Reproduce every number
+
+```bash
+python -m vericlaim run-synthetic     # results/synthetic-test-results.md, example-decision.json, CLM-*.json
+python -m eval.run_eval               # results/metrics.md + metrics.json (held-out headline, dev separately)
+python -m eval.probes                 # the 10 boundary probes quoted in the report
+python docs/report/build.py           # regenerates the report's tables and charts, then the PDF (needs XeLaTeX)
+python scripts/check_phase.py all     # every phase: its tests, then a short readable demo
+```
+
+The held-out set (`eval/heldout/`, 40 cases) was frozen before any decision rule existed; a test fails if
+one of its files changes. We tuned only on `eval/dev/` (20 cases). See [eval/README.md](eval/README.md).
+
+### Architecture
+
+```text
+claim ─> ingestion ─┬─> form agent ─────┐
+                    ├─> policy agent ───┤
+                    ├─> document agent ─┼─> EvidenceStore <─> contract RAG, fraud score, consistency auditor
+                    └─> image agent ────┘          │
+                                                   v
+                     blind arbiter (reads only the store) ─> citation validator ─> decision, route, letter
+                          ^                                        │
+                          └──────── rejected: regenerate once ─────┘
+```
+
+The coordinator is code (`vericlaim/orchestrator.py`): a fixed order, every step timed, a crashed step
+retried once and then recorded as an error state in the store. The arbiter (`vericlaim/arbiter.py`)
+applies a fixed rule table (first match wins, coverage before fraud): 0 input or pipeline error,
+1 excluded, 2 outside the policy period, 3 key evidence missing, 4 fraud signals or contradictions,
+5 ambiguous, low confidence or an attachment only partly read, 6 covered. The validator
+(`vericlaim/citations.py`) rejects any citation that is not in the store or the contract.
+
+**Deterministic and probabilistic parts.** Everything is deterministic: regular expressions, a pixel
+analysis of the SVG photos, BM25 retrieval with negation-aware exclusion checks, fixed fraud weights and
+a rule table. The same input always gives the same decision. No model is sampled and no LLM is called.
+Confidences are fixed per kind of extraction and compared with a threshold (0.6); they are not
+calibrated probabilities.
+
+### Data and licences
+
+- `data/sample-claim/` and `data/synthetic-dataset/`: the organizers' synthetic demo data.
+- `eval/dev/` and `eval/heldout/`: synthetic cases we generated (`eval/generate_cases.py`, 20 templates).
+- VehiDE (Apache 2.0) was **not used**: the image model was a stretch goal we did not reach.
+- No personal data anywhere: every name, policy and amount is invented.
+- Libraries: Pydantic (MIT), rank-bm25 (Apache 2.0), pypdf (BSD-3), NumPy (BSD-3), Pillow (MIT-CMU),
+  svglib (LGPL-3.0), ReportLab and rlPyCairo (BSD), pycairo (LGPL-2.1 or MPL-1.1), jsonschema (MIT),
+  pytest (MIT).
+
+### Latency, cost, limits and risks
+
+- **Latency**: under 100 ms per claim on average and about 200 ms at p95 on one local CPU; the SVG
+  rasterization in the image agent is about 95 % of it ([results/metrics.md](results/metrics.md)).
+- **Cost**: no model API is called, so 0 tokens and 0 EUR per claim; only local CPU time.
+- **Limits**: the image agent reads only the synthetic rendering style (a real photo goes to human
+  review); the estimate extractor needs "label: value" lines in French or English; the fraud weights
+  and thresholds are fixed a priori with no base rate; the evaluation is circular (labels and arbiter
+  share one rule table), so the headline 100 % shows the rules are implemented as written, not
+  real-world performance. The boundary probes (`eval/probes.py`) show the real failure modes.
+- **Risks**: an automatic payout that should have been checked is the costly error, so every uncertain
+  case goes to a person, including any claim with an attachment read only in part. A fraud signal is
+  never presented as proof: the letter never mentions fraud.
 
 ## Team workflow (team 2bsy)
 

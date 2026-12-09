@@ -462,51 +462,51 @@
       },
       "operations": {
         "latency_ms": {
-          "mean": 94.7,
-          "p95": 210.1,
-          "max": 252.6,
-          "total": 3789.3
+          "mean": 94.8,
+          "p95": 195.0,
+          "max": 200.4,
+          "total": 3794.0
         },
         "per_step_ms": {
           "ingest": {
-            "mean": 1.66,
+            "mean": 0.98,
             "p95": null
           },
           "form_agent": {
-            "mean": 0.27,
-            "p95": 0.58
+            "mean": 0.32,
+            "p95": 0.4
           },
           "policy_agent": {
-            "mean": 0.09,
-            "p95": 0.25
+            "mean": 0.04,
+            "p95": 0.11
           },
           "doc_agent": {
-            "mean": 1.32,
-            "p95": 1.04
+            "mean": 1.97,
+            "p95": 4.48
           },
           "image_agent": {
-            "mean": 90.14,
-            "p95": 199.29
+            "mean": 90.27,
+            "p95": 182.28
           },
           "contract_rag": {
-            "mean": 0.87,
-            "p95": 1.8
+            "mean": 0.94,
+            "p95": 1.96
           },
           "fraud": {
             "mean": 0.1,
-            "p95": 0.23
+            "p95": 0.18
           },
           "consistency": {
-            "mean": 0.1,
-            "p95": 0.12
+            "mean": 0.07,
+            "p95": 0.11
           },
           "arbiter": {
-            "mean": 0.11,
-            "p95": 0.21
+            "mean": 0.1,
+            "p95": 0.16
           },
           "letter": {
             "mean": 0.02,
-            "p95": 0.03
+            "p95": 0.02
           }
         },
         "step_status": {
@@ -573,7 +573,7 @@
           "rule_obtained": 4,
           "route": "fraud_review",
           "fraud_score": 1.0,
-          "ms": 158.1
+          "ms": 164.3
         },
         {
           "claim_id": "CLM-HO-002",
@@ -583,7 +583,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.5,
-          "ms": 3.7
+          "ms": 3.0
         },
         {
           "claim_id": "CLM-HO-003",
@@ -593,7 +593,7 @@
           "rule_obtained": 4,
           "route": "fraud_review",
           "fraud_score": 0.5,
-          "ms": 125.4
+          "ms": 101.8
         },
         {
           "claim_id": "CLM-HO-004",
@@ -603,7 +603,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 3.1
+          "ms": 2.5
         },
         {
           "claim_id": "CLM-HO-005",
@@ -613,7 +613,7 @@
           "rule_obtained": 6,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 100.4
+          "ms": 80.9
         },
         {
           "claim_id": "CLM-HO-006",
@@ -623,7 +623,7 @@
           "rule_obtained": 1,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 3.5
+          "ms": 2.5
         },
         {
           "claim_id": "CLM-HO-007",
@@ -633,7 +633,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 101.6
+          "ms": 103.7
         },
         {
           "claim_id": "CLM-HO-008",
@@ -643,7 +643,7 @@
           "rule_obtained": 5,
           "route": "human_review",
           "fraud_score": 0.2,
-          "ms": 47.9
+          "ms": 88.4
         },
         {
           "claim_id": "CLM-HO-009",
@@ -653,7 +653,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 186.1
+          "ms": 200.0
         },
         {
           "claim_id": "CLM-HO-010",
@@ -663,7 +663,7 @@
           "rule_obtained": 2,
           "route": "automatic",
           "fraud_score": 0.5,
-          "ms": 149.2
+          "ms": 138.0
         },
         {
           "claim_id": "CLM-HO-011",
@@ -673,7 +673,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 76.5
+          "ms": 110.6
         },
         {
           "claim_id": "CLM-HO-012",
@@ -683,7 +683,7 @@
           "rule_obtained": 1,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 2.6
+          "ms": 5.2
         },
         {
           "claim_id": "CLM-HO-013",
@@ -693,7 +693,7 @@
           "rule_obtained": 0,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 47.3
+          "ms": 100.8
         },
         {
           "claim_id": "CLM-HO-014",
@@ -703,7 +703,7 @@
           "rule_obtained": 4,
           "route": "fraud_review",
           "fraud_score": 0.5,
-          "ms": 55.2
+          "ms": 133.3
         },
         {
           "claim_id": "CLM-HO-015",
@@ -713,7 +713,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.5,
-          "ms": 2.7
+          "ms": 3.7
         },
         {
           "claim_id": "CLM-HO-016",
@@ -723,7 +723,7 @@
           "rule_obtained": 2,
           "route": "automatic",
           "fraud_score": 0.5,
-          "ms": 91.0
+          "ms": 110.3
         },
         {
           "claim_id": "CLM-HO-017",
@@ -733,7 +733,7 @@
           "rule_obtained": 1,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 4.4
+          "ms": 2.6
         },
         {
           "claim_id": "CLM-HO-018",
@@ -743,7 +743,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 3.7
+          "ms": 2.8
         },
         {
           "claim_id": "CLM-HO-019",
@@ -753,7 +753,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 202.1
+          "ms": 153.8
         },
         {
           "claim_id": "CLM-HO-020",
@@ -763,7 +763,7 @@
           "rule_obtained": 6,
           "route": "automatic",
           "fraud_score": 0.1,
-          "ms": 71.3
+          "ms": 84.9
         },
         {
           "claim_id": "CLM-HO-021",
@@ -773,7 +773,7 @@
           "rule_obtained": 6,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 47.9
+          "ms": 96.0
         },
         {
           "claim_id": "CLM-HO-022",
@@ -783,7 +783,7 @@
           "rule_obtained": 4,
           "route": "fraud_review",
           "fraud_score": 0.5,
-          "ms": 66.9
+          "ms": 94.8
         },
         {
           "claim_id": "CLM-HO-023",
@@ -793,7 +793,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 210.1
+          "ms": 195.0
         },
         {
           "claim_id": "CLM-HO-024",
@@ -803,7 +803,7 @@
           "rule_obtained": 2,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 80.7
+          "ms": 76.9
         },
         {
           "claim_id": "CLM-HO-025",
@@ -813,7 +813,7 @@
           "rule_obtained": 4,
           "route": "fraud_review",
           "fraud_score": 0.5,
-          "ms": 212.3
+          "ms": 154.6
         },
         {
           "claim_id": "CLM-HO-026",
@@ -823,7 +823,7 @@
           "rule_obtained": 5,
           "route": "human_review",
           "fraud_score": 0.2,
-          "ms": 124.3
+          "ms": 154.8
         },
         {
           "claim_id": "CLM-HO-027",
@@ -833,7 +833,7 @@
           "rule_obtained": 0,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 163.9
+          "ms": 185.0
         },
         {
           "claim_id": "CLM-HO-028",
@@ -843,7 +843,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 252.6
+          "ms": 200.4
         },
         {
           "claim_id": "CLM-HO-029",
@@ -853,7 +853,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 104.1
+          "ms": 83.7
         },
         {
           "claim_id": "CLM-HO-030",
@@ -863,7 +863,7 @@
           "rule_obtained": 6,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 179.9
+          "ms": 144.6
         },
         {
           "claim_id": "CLM-HO-031",
@@ -873,7 +873,7 @@
           "rule_obtained": 1,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 3.3
+          "ms": 2.5
         },
         {
           "claim_id": "CLM-HO-032",
@@ -883,7 +883,7 @@
           "rule_obtained": 4,
           "route": "fraud_review",
           "fraud_score": 0.5,
-          "ms": 98.2
+          "ms": 72.1
         },
         {
           "claim_id": "CLM-HO-033",
@@ -893,7 +893,7 @@
           "rule_obtained": 4,
           "route": "fraud_review",
           "fraud_score": 1.0,
-          "ms": 78.9
+          "ms": 81.4
         },
         {
           "claim_id": "CLM-HO-034",
@@ -903,7 +903,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 3.3
+          "ms": 2.7
         },
         {
           "claim_id": "CLM-HO-035",
@@ -913,7 +913,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 3.3
+          "ms": 3.5
         },
         {
           "claim_id": "CLM-HO-036",
@@ -923,7 +923,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 151.7
+          "ms": 149.4
         },
         {
           "claim_id": "CLM-HO-037",
@@ -933,7 +933,7 @@
           "rule_obtained": 6,
           "route": "automatic",
           "fraud_score": 0.1,
-          "ms": 85.8
+          "ms": 68.6
         },
         {
           "claim_id": "CLM-HO-038",
@@ -943,7 +943,7 @@
           "rule_obtained": 4,
           "route": "fraud_review",
           "fraud_score": 0.5,
-          "ms": 195.9
+          "ms": 178.2
         },
         {
           "claim_id": "CLM-HO-039",
@@ -953,7 +953,7 @@
           "rule_obtained": 6,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 156.3
+          "ms": 140.5
         },
         {
           "claim_id": "CLM-HO-040",
@@ -963,7 +963,7 @@
           "rule_obtained": 2,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 133.7
+          "ms": 116.3
         }
       ]
     },
@@ -1309,47 +1309,47 @@
       },
       "operations": {
         "latency_ms": {
-          "mean": 95.9,
-          "p95": 241.1,
-          "max": 263.2,
-          "total": 1917.4
+          "mean": 92.8,
+          "p95": 181.7,
+          "max": 204.7,
+          "total": 1856.2
         },
         "per_step_ms": {
           "ingest": {
-            "mean": 1.32,
+            "mean": 1.69,
             "p95": null
           },
           "form_agent": {
-            "mean": 0.34,
-            "p95": 0.78
+            "mean": 0.28,
+            "p95": 0.54
           },
           "policy_agent": {
             "mean": 0.04,
             "p95": 0.05
           },
           "doc_agent": {
-            "mean": 0.7,
-            "p95": 0.65
+            "mean": 0.76,
+            "p95": 1.93
           },
           "image_agent": {
-            "mean": 92.27,
-            "p95": 238.09
+            "mean": 88.8,
+            "p95": 178.22
           },
           "contract_rag": {
-            "mean": 0.79,
-            "p95": 1.1
+            "mean": 0.9,
+            "p95": 1.64
           },
           "fraud": {
-            "mean": 0.1,
-            "p95": 0.17
+            "mean": 0.09,
+            "p95": 0.16
           },
           "consistency": {
-            "mean": 0.08,
-            "p95": 0.17
+            "mean": 0.07,
+            "p95": 0.12
           },
           "arbiter": {
-            "mean": 0.17,
-            "p95": 0.14
+            "mean": 0.12,
+            "p95": 0.27
           },
           "letter": {
             "mean": 0.02,
@@ -1420,7 +1420,7 @@
           "rule_obtained": 1,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 2.8
+          "ms": 3.7
         },
         {
           "claim_id": "CLM-DEV-002",
@@ -1430,7 +1430,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.5,
-          "ms": 3.1
+          "ms": 3.7
         },
         {
           "claim_id": "CLM-DEV-003",
@@ -1440,7 +1440,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 76.9
+          "ms": 86.2
         },
         {
           "claim_id": "CLM-DEV-004",
@@ -1450,7 +1450,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 116.3
+          "ms": 91.2
         },
         {
           "claim_id": "CLM-DEV-005",
@@ -1460,7 +1460,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 3.3
+          "ms": 4.5
         },
         {
           "claim_id": "CLM-DEV-006",
@@ -1470,7 +1470,7 @@
           "rule_obtained": 6,
           "route": "automatic",
           "fraud_score": 0.1,
-          "ms": 182.4
+          "ms": 157.0
         },
         {
           "claim_id": "CLM-DEV-007",
@@ -1480,7 +1480,7 @@
           "rule_obtained": 6,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 84.2
+          "ms": 106.0
         },
         {
           "claim_id": "CLM-DEV-008",
@@ -1490,7 +1490,7 @@
           "rule_obtained": 2,
           "route": "automatic",
           "fraud_score": 0.5,
-          "ms": 93.8
+          "ms": 181.7
         },
         {
           "claim_id": "CLM-DEV-009",
@@ -1500,7 +1500,7 @@
           "rule_obtained": 4,
           "route": "fraud_review",
           "fraud_score": 1.0,
-          "ms": 99.8
+          "ms": 87.9
         },
         {
           "claim_id": "CLM-DEV-010",
@@ -1510,7 +1510,7 @@
           "rule_obtained": 5,
           "route": "human_review",
           "fraud_score": 0.2,
-          "ms": 94.3
+          "ms": 78.3
         },
         {
           "claim_id": "CLM-DEV-011",
@@ -1520,7 +1520,7 @@
           "rule_obtained": 0,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 241.1
+          "ms": 177.3
         },
         {
           "claim_id": "CLM-DEV-012",
@@ -1530,7 +1530,7 @@
           "rule_obtained": 1,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 2.6
+          "ms": 3.2
         },
         {
           "claim_id": "CLM-DEV-013",
@@ -1540,7 +1540,7 @@
           "rule_obtained": 6,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 94.0
+          "ms": 116.3
         },
         {
           "claim_id": "CLM-DEV-014",
@@ -1550,7 +1550,7 @@
           "rule_obtained": 4,
           "route": "fraud_review",
           "fraud_score": 0.5,
-          "ms": 263.2
+          "ms": 204.7
         },
         {
           "claim_id": "CLM-DEV-015",
@@ -1560,7 +1560,7 @@
           "rule_obtained": 2,
           "route": "automatic",
           "fraud_score": 0.0,
-          "ms": 145.3
+          "ms": 108.0
         },
         {
           "claim_id": "CLM-DEV-016",
@@ -1570,7 +1570,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 145.0
+          "ms": 133.3
         },
         {
           "claim_id": "CLM-DEV-017",
@@ -1580,7 +1580,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 101.3
+          "ms": 101.2
         },
         {
           "claim_id": "CLM-DEV-018",
@@ -1590,7 +1590,7 @@
           "rule_obtained": 4,
           "route": "fraud_review",
           "fraud_score": 0.5,
-          "ms": 74.9
+          "ms": 105.1
         },
         {
           "claim_id": "CLM-DEV-019",
@@ -1600,7 +1600,7 @@
           "rule_obtained": 4,
           "route": "fraud_review",
           "fraud_score": 0.5,
-          "ms": 89.0
+          "ms": 100.3
         },
         {
           "claim_id": "CLM-DEV-020",
@@ -1610,7 +1610,7 @@
           "rule_obtained": 3,
           "route": "human_review",
           "fraud_score": 0.0,
-          "ms": 4.2
+          "ms": 6.8
         }
       ]
     }

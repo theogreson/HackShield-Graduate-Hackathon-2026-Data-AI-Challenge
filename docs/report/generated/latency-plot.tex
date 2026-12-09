@@ -1,0 +1,22 @@
+\begin{tikzpicture}
+\begin{axis}[width=0.78\textwidth, height=6.4cm, xbar, bar width=6pt, xmin=0, xmax=265,
+  symbolic y coords={letter,arbiter,consistency,fraud,contractrag,imageagent,docagent,policyagent,formagent,ingest}, ytick=data, yticklabels={letter,arbiter,consistency,fraud,contract\_rag,image\_agent,doc\_agent,policy\_agent,form\_agent,ingest},
+  y tick label style={font=\footnotesize\ttfamily, ink},
+  xlabel={milliseconds per claim (held-out, local CPU)}, axis lines*=left, tick style={draw=none},
+  xmajorgrids, grid style={gridline, line width=0.4pt}, axis line style={baseline}, enlarge y limits=0.08,
+  label style={inksecondary, font=\footnotesize}, x tick label style={inksecondary, font=\footnotesize},
+  ]
+\addplot[draw=none, fill=series1, area legend] coordinates {(0.02,letter) (0.1,arbiter) (0.07,consistency) (0.1,fraud) (0.94,contractrag) (90.27,imageagent) (1.97,docagent) (0.04,policyagent) (0.32,formagent) (0.98,ingest)};
+\addplot[only marks, mark=diamond*, mark size=3pt, mark options={fill=series2, draw=white, line width=0.5pt}] coordinates {(0.02,letter) (0.16,arbiter) (0.11,consistency) (0.18,fraud) (1.96,contractrag) (182.28,imageagent) (4.48,docagent) (0.11,policyagent) (0.4,formagent)};
+\node[anchor=west, font=\scriptsize, ink] at (axis cs:0.02,letter) {\,<0.1 / <0.1 ms};
+\node[anchor=west, font=\scriptsize, ink] at (axis cs:0.16,arbiter) {\,0.1 / 0.2 ms};
+\node[anchor=west, font=\scriptsize, ink] at (axis cs:0.11,consistency) {\,0.1 / 0.1 ms};
+\node[anchor=west, font=\scriptsize, ink] at (axis cs:0.18,fraud) {\,0.1 / 0.2 ms};
+\node[anchor=west, font=\scriptsize, ink] at (axis cs:1.96,contractrag) {\,0.9 / 2.0 ms};
+\node[anchor=west, font=\scriptsize, ink] at (axis cs:182.28,imageagent) {\,90.3 / 182.3 ms};
+\node[anchor=west, font=\scriptsize, ink] at (axis cs:4.48,docagent) {\,2.0 / 4.5 ms};
+\node[anchor=west, font=\scriptsize, ink] at (axis cs:0.11,policyagent) {\,<0.1 / 0.1 ms};
+\node[anchor=west, font=\scriptsize, ink] at (axis cs:0.4,formagent) {\,0.3 / 0.4 ms};
+\node[anchor=west, font=\scriptsize, ink] at (axis cs:0.98,ingest) {\,1.0 ms};
+\end{axis}
+\end{tikzpicture}

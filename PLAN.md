@@ -272,9 +272,9 @@ Notes from the first held-out run (2026-12-09, `python -m eval.run_eval`):
 
 ## Phase 12 — Documentation, report, submission (Thu evening)
 
-- [ ] README: install, run, architecture, deterministic vs probabilistic parts, datasets + licenses (VehiDE Apache 2.0), how to reproduce the metrics → **commit**
-- [ ] Limits, risks, latency, cost; answers to the defense questions in `SUBMISSION.md` → **commit**
-- [ ] **PDF report** (`docs/report/`), required sections:
+- [x] README: install, run, architecture, deterministic vs probabilistic parts, datasets + licenses (VehiDE Apache 2.0), how to reproduce the metrics → **commit**
+- [x] Limits, risks, latency, cost; answers to the defense questions in `SUBMISSION.md` → **commit**
+- [x] **PDF report** (`docs/report/`), required sections:
   1. Table: team name **2bsy**, members, emails
   2. Project description
   3. Architecture and workflow
@@ -288,8 +288,8 @@ Notes from the first held-out run (2026-12-09, `python -m eval.run_eval`):
   11. Decision accuracy and human-review rate
   12. Processing time, estimated cost, limitations
   13. Challenges and future improvements
-  → **commit**
-- [ ] Tick the `SUBMISSION.md` checklist; secrets/PII scan of the repo → **commit**
+  → **commit** · `python docs/report/build.py` (numbers from `results/metrics.json`; boundary probes `python -m eval.probes`)
+- [x] Tick the `SUBMISSION.md` checklist; secrets/PII scan of the repo → **commit**
 - [ ] **Final submission:** `git push origin BRANCH_2bsy` by **Thu 22:00**, then open the fork on GitHub and verify the latest commit and the PDF are there.
 
 ---
