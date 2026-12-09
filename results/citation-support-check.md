@@ -22,3 +22,5 @@ A citation is counted as supporting when it states a fact the conclusion depends
 3. **Cosmetic:** the rule 5 explanation ends with a double full stop ("…shows minor damage..") because the consistency issue already ends with one.
 
 None of these changes a decision, a route or a fraud risk. They concern how well the citations explain the decision.
+
+**Status (after the check):** all three are fixed in `vericlaim/arbiter.py`. Rule 2 with a high risk now also cites the signals' evidence (`CLM-HO-010` gains `ev-pdf-estimate-date`); its confidence stays that of the not-covered basis. Rule 0 reports confidence 0.0, like the validator's fallback. Rule 5 reports the confidence it computed instead of the 1.0 from the incident date, and its explanation ends with a single full stop. `ev-form-incident-date` is still cited in rules 0 and 5 as context. The counts in the table above are the check as it was done, before the fix.
