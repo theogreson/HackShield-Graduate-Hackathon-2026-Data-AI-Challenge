@@ -1,12 +1,8 @@
-"""Entry point for `python -m vericlaim`. The CLI is built in Phase 9."""
+"""Entry point for `python -m vericlaim`."""
 
 import sys
 
-
-def main() -> int:
-    print("vericlaim: CLI not implemented yet (Phase 9).", file=sys.stderr)
-    return 1
-
+from vericlaim.cli import main
 
 if __name__ == "__main__":
     sys.exit(main())
