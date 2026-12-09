@@ -1,0 +1,6 @@
+DOCUMENT SYNTHETIQUE - DEVIS DE REPARATION
+Reference: DEV-HO-009
+Vehicule: modele fictif VC-09
+Zone: portiere arriere droite et aile arriere droite
+Montant total TTC: 1690 EUR
+Date du devis: 2026-10-16

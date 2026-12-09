@@ -1,0 +1,516 @@
+[
+  {
+    "claim_id": "CLM-DEV-001",
+    "template": "excluded_with_contradiction",
+    "perturbation": null,
+    "truth": {
+      "estimate": {
+        "amount_eur": 3930,
+        "date": "2026-11-24",
+        "zones": []
+      }
+    },
+    "notes": "Excluded type wins over fraud signals: no payout is at stake (rule 1 before rule 4)."
+  },
+  {
+    "claim_id": "CLM-DEV-002",
+    "template": "fraud_signal_but_missing_image",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "front_right_door",
+        "severity_words": "Collision damage",
+        "hedged": false
+      },
+      "estimate": {
+        "amount_eur": 1850,
+        "date": "2026-11-09",
+        "zones": [
+          "front_right_door",
+          "front_right_fender"
+        ]
+      }
+    },
+    "notes": "Estimate dated before the incident, but no photo: missing evidence (rule 3) comes before fraud (rule 4)."
+  },
+  {
+    "claim_id": "CLM-DEV-003",
+    "template": "missing_estimate",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "trunk",
+        "severity_words": "Minor scrape",
+        "hedged": false
+      },
+      "images": {
+        "photo-1-rear.svg": {
+          "view": "rear",
+          "zone": "trunk",
+          "severity": "minor"
+        }
+      }
+    },
+    "notes": "No repair estimate (like CLM-SYN-002)."
+  },
+  {
+    "claim_id": "CLM-DEV-004",
+    "template": "missing_file_referenced",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "rear_right_door",
+        "severity_words": "Collision damage",
+        "hedged": false
+      },
+      "images": {
+        "photo-1-side_right.svg": {
+          "view": "side_right",
+          "zone": "rear_right_door",
+          "severity": "moderate"
+        }
+      },
+      "estimate": {
+        "amount_eur": 3000,
+        "date": "2026-09-11",
+        "zones": [
+          "rear_right_door"
+        ]
+      },
+      "missing_files": [
+        "repair-estimate.txt"
+      ]
+    },
+    "notes": "Estimate listed in the claim but absent on disk: ingest flags it, evidence is missing."
+  },
+  {
+    "claim_id": "CLM-DEV-005",
+    "template": "missing_image",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "front_left_door",
+        "severity_words": "Collision damage",
+        "hedged": false
+      },
+      "estimate": {
+        "amount_eur": 3030,
+        "date": "2026-11-16",
+        "zones": [
+          "front_left_door"
+        ]
+      }
+    },
+    "notes": "No damage photo."
+  },
+  {
+    "claim_id": "CLM-DEV-006",
+    "template": "hedged_wording_only",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "front_right_fender",
+        "severity_words": "Heavy damage",
+        "hedged": true
+      },
+      "images": {
+        "photo-1-side_right.svg": {
+          "view": "side_right",
+          "zone": "front_right_fender",
+          "severity": "major"
+        },
+        "photo-2-front.svg": {
+          "view": "front",
+          "zone": null,
+          "severity": "none"
+        }
+      },
+      "estimate": {
+        "amount_eur": 5390,
+        "date": "2026-11-02",
+        "zones": [
+          "front_right_fender"
+        ]
+      }
+    },
+    "notes": "Only a weak signal ('alleged'): must not trigger a review on its own."
+  },
+  {
+    "claim_id": "CLM-DEV-007",
+    "template": "clean_small_difference",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "rear_right_fender",
+        "severity_words": "Dent",
+        "hedged": false
+      },
+      "images": {
+        "photo-1-side_right.svg": {
+          "view": "side_right",
+          "zone": "rear_right_fender",
+          "severity": "moderate"
+        }
+      },
+      "estimate": {
+        "amount_eur": 1640,
+        "date": "2026-10-28",
+        "zones": [
+          "rear_right_fender"
+        ]
+      }
+    },
+    "notes": "Declared amount within +-8% of the estimate: normal rounding, not a fraud signal."
+  },
+  {
+    "claim_id": "CLM-DEV-008",
+    "template": "outside_period_with_fraud_signal",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "front_left_fender",
+        "severity_words": "Light scratch",
+        "hedged": false
+      },
+      "images": {
+        "photo-1-side_left.svg": {
+          "view": "side_left",
+          "zone": "front_left_fender",
+          "severity": "minor"
+        }
+      },
+      "estimate": {
+        "amount_eur": 620,
+        "date": "2026-10-30",
+        "zones": [
+          "front_left_fender"
+        ]
+      }
+    },
+    "notes": "Outside the period (rule 2) wins over the fraud signal (rule 4); fraud_risk still reported high."
+  },
+  {
+    "claim_id": "CLM-DEV-009",
+    "template": "multi_signal",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "rear_left_door",
+        "severity_words": "Major damage",
+        "hedged": true
+      },
+      "images": {
+        "photo-1-side_left.svg": {
+          "view": "side_left",
+          "zone": "rear_left_door",
+          "severity": "moderate"
+        }
+      },
+      "estimate": {
+        "amount_eur": 2780,
+        "date": "2026-10-08",
+        "zones": [
+          "rear_left_door",
+          "rear_left_fender"
+        ]
+      }
+    },
+    "notes": "Like CLM-SYN-003: inflated amount, estimate before incident, 'major' vs moderate photo, hedged wording."
+  },
+  {
+    "claim_id": "CLM-DEV-010",
+    "template": "severity_mismatch_only",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "front_bumper",
+        "severity_words": "Heavy damage",
+        "hedged": false
+      },
+      "images": {
+        "photo-1-front.svg": {
+          "view": "front",
+          "zone": "front_bumper",
+          "severity": "minor"
+        }
+      },
+      "estimate": {
+        "amount_eur": 740,
+        "date": "2026-09-10",
+        "zones": [
+          "front_bumper"
+        ]
+      }
+    },
+    "notes": "'Major' wording but a minor photo and a small estimate; zone, dates and amount agree. Ambiguous, not a material contradiction: human review, not fraud review."
+  },
+  {
+    "claim_id": "CLM-DEV-011",
+    "template": "unknown_policy",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "front_right_fender",
+        "severity_words": "Dent",
+        "hedged": false
+      },
+      "images": {
+        "photo-1-side_right.svg": {
+          "view": "side_right",
+          "zone": "front_right_fender",
+          "severity": "moderate"
+        },
+        "photo-2-side_left.svg": {
+          "view": "side_left",
+          "zone": null,
+          "severity": "none"
+        }
+      },
+      "estimate": {
+        "amount_eur": 1680,
+        "date": "2026-10-12",
+        "zones": [
+          "front_right_fender",
+          "front_right_door"
+        ]
+      },
+      "unknown_policy": true
+    },
+    "notes": "Claim cites a policy id absent from policies.json: coverage cannot be checked (rule 0)."
+  },
+  {
+    "claim_id": "CLM-DEV-012",
+    "template": "excluded_mechanical",
+    "perturbation": null,
+    "truth": {
+      "estimate": {
+        "amount_eur": 4830,
+        "date": "2026-11-15",
+        "zones": []
+      }
+    },
+    "notes": "Mechanical failure: excluded (C-02)."
+  },
+  {
+    "claim_id": "CLM-DEV-013",
+    "template": "clean_collision",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "front_bumper",
+        "severity_words": "Dent",
+        "hedged": false
+      },
+      "images": {
+        "photo-1-front.svg": {
+          "view": "front",
+          "zone": "front_bumper",
+          "severity": "moderate"
+        }
+      },
+      "estimate": {
+        "amount_eur": 2990,
+        "date": "2026-10-28",
+        "zones": [
+          "front_bumper",
+          "hood"
+        ]
+      }
+    },
+    "notes": "Complete and consistent collision claim."
+  },
+  {
+    "claim_id": "CLM-DEV-014",
+    "template": "amount_inflation",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "rear_left_door",
+        "severity_words": "Dent",
+        "hedged": false
+      },
+      "images": {
+        "photo-1-side_left.svg": {
+          "view": "side_left",
+          "zone": "rear_left_door",
+          "severity": "moderate"
+        },
+        "photo-2-rear.svg": {
+          "view": "rear",
+          "zone": null,
+          "severity": "none"
+        }
+      },
+      "estimate": {
+        "amount_eur": 2740,
+        "date": "2026-11-11",
+        "zones": [
+          "rear_left_door"
+        ]
+      }
+    },
+    "notes": "Declared amount 2.5-5.5x the repair estimate."
+  },
+  {
+    "claim_id": "CLM-DEV-015",
+    "template": "outside_policy_period",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "rear_bumper",
+        "severity_words": "Major damage",
+        "hedged": false
+      },
+      "images": {
+        "photo-1-rear.svg": {
+          "view": "rear",
+          "zone": "rear_bumper",
+          "severity": "major"
+        }
+      },
+      "estimate": {
+        "amount_eur": 6600,
+        "date": "2026-11-16",
+        "zones": [
+          "rear_bumper",
+          "trunk"
+        ]
+      }
+    },
+    "notes": "Incident date outside the policy period."
+  },
+  {
+    "claim_id": "CLM-DEV-016",
+    "template": "malformed_doc_output",
+    "perturbation": {
+      "type": "malformed_agent_output",
+      "agent": "doc_agent",
+      "times": 2
+    },
+    "truth": {
+      "declared": {
+        "zone": "front_right_fender",
+        "severity_words": "Major damage",
+        "hedged": false
+      },
+      "images": {
+        "photo-1-side_right.svg": {
+          "view": "side_right",
+          "zone": "front_right_fender",
+          "severity": "major"
+        }
+      },
+      "estimate": {
+        "amount_eur": 8060,
+        "date": "2026-09-26",
+        "zones": [
+          "front_right_fender",
+          "front_right_door"
+        ]
+      }
+    },
+    "notes": "The eval harness makes the document agent return invalid output twice (first try + the one regeneration): extraction_failed, amount missing."
+  },
+  {
+    "claim_id": "CLM-DEV-017",
+    "template": "unreadable_estimate",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "front_right_door",
+        "severity_words": "Minor scrape",
+        "hedged": false
+      },
+      "images": {
+        "photo-1-side_right.svg": {
+          "view": "side_right",
+          "zone": "front_right_door",
+          "severity": "minor"
+        }
+      },
+      "unreadable": {
+        "file": "repair-estimate.pdf",
+        "kind": "corrupt_pdf"
+      }
+    },
+    "notes": "Estimate present but unreadable: low_quality, evidence missing."
+  },
+  {
+    "claim_id": "CLM-DEV-018",
+    "template": "zone_mismatch",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "front_right_door",
+        "severity_words": "Severe impact",
+        "hedged": false
+      },
+      "images": {
+        "photo-1-rear.svg": {
+          "view": "rear",
+          "zone": "trunk",
+          "severity": "major"
+        }
+      },
+      "estimate": {
+        "amount_eur": 5700,
+        "date": "2026-10-27",
+        "zones": [
+          "front_right_door"
+        ]
+      }
+    },
+    "notes": "Declared and estimated zone are on a different part of the car than the photographed damage."
+  },
+  {
+    "claim_id": "CLM-DEV-019",
+    "template": "estimate_before_incident",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "front_bumper",
+        "severity_words": "Dent",
+        "hedged": false
+      },
+      "images": {
+        "photo-1-front.svg": {
+          "view": "front",
+          "zone": "front_bumper",
+          "severity": "moderate"
+        }
+      },
+      "estimate": {
+        "amount_eur": 2890,
+        "date": "2026-10-31",
+        "zones": [
+          "front_bumper"
+        ]
+      }
+    },
+    "notes": "Repair estimate dated before the incident."
+  },
+  {
+    "claim_id": "CLM-DEV-020",
+    "template": "unreadable_image",
+    "perturbation": null,
+    "truth": {
+      "declared": {
+        "zone": "front_right_door",
+        "severity_words": "Impact",
+        "hedged": false
+      },
+      "estimate": {
+        "amount_eur": 2330,
+        "date": "2026-10-24",
+        "zones": [
+          "front_right_door"
+        ]
+      },
+      "unreadable": {
+        "file": "all photos",
+        "kind": "truncated_svg"
+      }
+    },
+    "notes": "Every photo is a truncated SVG: low_quality, no damage evidence."
+  }
+]

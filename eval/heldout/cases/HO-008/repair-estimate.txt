@@ -1,0 +1,6 @@
+DOCUMENT SYNTHETIQUE - DEVIS DE REPARATION
+Reference: DEV-HO-008
+Vehicule: modele fictif VC-24
+Zone: pare-chocs avant
+Montant total TTC: 560 EUR
+Date du devis: 27/10/2026

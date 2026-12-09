@@ -84,6 +84,13 @@ pip install -r requirements.txt
 pytest
 ```
 
+To check one phase of [PLAN.md](PLAN.md) (its tests, then a short readable demo):
+
+```bash
+python scripts/check_phase.py 2      # one phase
+python scripts/check_phase.py all    # every phase built so far
+```
+
 The CLI (`python -m vericlaim run data/sample-claim`, `run-synthetic`, `eval`) is added in Phase 9 of [PLAN.md](PLAN.md).
 
 ## Team workflow (team 2bsy)

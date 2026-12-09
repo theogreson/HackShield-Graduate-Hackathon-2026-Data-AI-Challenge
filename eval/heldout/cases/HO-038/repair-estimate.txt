@@ -1,0 +1,6 @@
+DOCUMENT SYNTHETIQUE - DEVIS DE REPARATION
+Reference: DEV-HO-038
+Vehicule: modele fictif VC-26
+Zone: capot
+Montant total TTC: 2170 EUR
+Date du devis: 2026-10-06

@@ -1,0 +1,6 @@
+DOCUMENT SYNTHETIQUE - DEVIS DE REPARATION
+Reference: DEV-DEV-007
+Vehicule: modele fictif VC-07
+Zone: aile arriere droite
+Montant total TTC: 1640 EUR
+Date du devis: 2026-10-28

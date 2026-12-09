@@ -1,0 +1,448 @@
+[
+  {
+    "claim_id": "CLM-HO-001",
+    "coverage_decision": "undetermined",
+    "route": "fraud_review",
+    "fraud_risk": "high",
+    "required_citations": [
+      "C-01",
+      "C-04"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 4
+  },
+  {
+    "claim_id": "CLM-HO-002",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [
+      "C-03"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 3
+  },
+  {
+    "claim_id": "CLM-HO-003",
+    "coverage_decision": "undetermined",
+    "route": "fraud_review",
+    "fraud_risk": "high",
+    "required_citations": [
+      "C-01",
+      "C-04"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 4
+  },
+  {
+    "claim_id": "CLM-HO-004",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [
+      "C-03"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 3
+  },
+  {
+    "claim_id": "CLM-HO-005",
+    "coverage_decision": "covered",
+    "route": "automatic",
+    "fraud_risk": "low",
+    "required_citations": [
+      "C-01",
+      "C-05"
+    ],
+    "eligible_amount_eur": 1630,
+    "rule": 6
+  },
+  {
+    "claim_id": "CLM-HO-006",
+    "coverage_decision": "not_covered",
+    "route": "automatic",
+    "fraud_risk": "low",
+    "required_citations": [
+      "C-02"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 1
+  },
+  {
+    "claim_id": "CLM-HO-007",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [
+      "C-03"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 3
+  },
+  {
+    "claim_id": "CLM-HO-008",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "low",
+    "required_citations": [],
+    "eligible_amount_eur": null,
+    "rule": 5
+  },
+  {
+    "claim_id": "CLM-HO-009",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [
+      "C-03"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 3
+  },
+  {
+    "claim_id": "CLM-HO-010",
+    "coverage_decision": "not_covered",
+    "route": "automatic",
+    "fraud_risk": "high",
+    "required_citations": [
+      "C-01"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 2
+  },
+  {
+    "claim_id": "CLM-HO-011",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [
+      "C-03"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 3
+  },
+  {
+    "claim_id": "CLM-HO-012",
+    "coverage_decision": "not_covered",
+    "route": "automatic",
+    "fraud_risk": "low",
+    "required_citations": [
+      "C-02"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 1
+  },
+  {
+    "claim_id": "CLM-HO-013",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [],
+    "eligible_amount_eur": null,
+    "rule": 0
+  },
+  {
+    "claim_id": "CLM-HO-014",
+    "coverage_decision": "undetermined",
+    "route": "fraud_review",
+    "fraud_risk": "high",
+    "required_citations": [
+      "C-01",
+      "C-04"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 4
+  },
+  {
+    "claim_id": "CLM-HO-015",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [
+      "C-03"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 3
+  },
+  {
+    "claim_id": "CLM-HO-016",
+    "coverage_decision": "not_covered",
+    "route": "automatic",
+    "fraud_risk": "high",
+    "required_citations": [
+      "C-01"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 2
+  },
+  {
+    "claim_id": "CLM-HO-017",
+    "coverage_decision": "not_covered",
+    "route": "automatic",
+    "fraud_risk": "low",
+    "required_citations": [
+      "C-02"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 1
+  },
+  {
+    "claim_id": "CLM-HO-018",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [
+      "C-03"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 3
+  },
+  {
+    "claim_id": "CLM-HO-019",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [
+      "C-03"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 3
+  },
+  {
+    "claim_id": "CLM-HO-020",
+    "coverage_decision": "covered",
+    "route": "automatic",
+    "fraud_risk": "low",
+    "required_citations": [
+      "C-01",
+      "C-05"
+    ],
+    "eligible_amount_eur": 2950,
+    "rule": 6
+  },
+  {
+    "claim_id": "CLM-HO-021",
+    "coverage_decision": "covered",
+    "route": "automatic",
+    "fraud_risk": "low",
+    "required_citations": [
+      "C-01",
+      "C-05"
+    ],
+    "eligible_amount_eur": 6700,
+    "rule": 6
+  },
+  {
+    "claim_id": "CLM-HO-022",
+    "coverage_decision": "undetermined",
+    "route": "fraud_review",
+    "fraud_risk": "high",
+    "required_citations": [
+      "C-01",
+      "C-04"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 4
+  },
+  {
+    "claim_id": "CLM-HO-023",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [
+      "C-03"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 3
+  },
+  {
+    "claim_id": "CLM-HO-024",
+    "coverage_decision": "not_covered",
+    "route": "automatic",
+    "fraud_risk": "low",
+    "required_citations": [
+      "C-01"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 2
+  },
+  {
+    "claim_id": "CLM-HO-025",
+    "coverage_decision": "undetermined",
+    "route": "fraud_review",
+    "fraud_risk": "high",
+    "required_citations": [
+      "C-01",
+      "C-04"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 4
+  },
+  {
+    "claim_id": "CLM-HO-026",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "low",
+    "required_citations": [],
+    "eligible_amount_eur": null,
+    "rule": 5
+  },
+  {
+    "claim_id": "CLM-HO-027",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [],
+    "eligible_amount_eur": null,
+    "rule": 0
+  },
+  {
+    "claim_id": "CLM-HO-028",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [
+      "C-03"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 3
+  },
+  {
+    "claim_id": "CLM-HO-029",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [
+      "C-03"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 3
+  },
+  {
+    "claim_id": "CLM-HO-030",
+    "coverage_decision": "covered",
+    "route": "automatic",
+    "fraud_risk": "low",
+    "required_citations": [
+      "C-01",
+      "C-05"
+    ],
+    "eligible_amount_eur": 140,
+    "rule": 6
+  },
+  {
+    "claim_id": "CLM-HO-031",
+    "coverage_decision": "not_covered",
+    "route": "automatic",
+    "fraud_risk": "low",
+    "required_citations": [
+      "C-02"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 1
+  },
+  {
+    "claim_id": "CLM-HO-032",
+    "coverage_decision": "undetermined",
+    "route": "fraud_review",
+    "fraud_risk": "high",
+    "required_citations": [
+      "C-01",
+      "C-04"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 4
+  },
+  {
+    "claim_id": "CLM-HO-033",
+    "coverage_decision": "undetermined",
+    "route": "fraud_review",
+    "fraud_risk": "high",
+    "required_citations": [
+      "C-01",
+      "C-04"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 4
+  },
+  {
+    "claim_id": "CLM-HO-034",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [
+      "C-03"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 3
+  },
+  {
+    "claim_id": "CLM-HO-035",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [
+      "C-03"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 3
+  },
+  {
+    "claim_id": "CLM-HO-036",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_risk": "unknown",
+    "required_citations": [
+      "C-03"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 3
+  },
+  {
+    "claim_id": "CLM-HO-037",
+    "coverage_decision": "covered",
+    "route": "automatic",
+    "fraud_risk": "low",
+    "required_citations": [
+      "C-01",
+      "C-05"
+    ],
+    "eligible_amount_eur": 7470,
+    "rule": 6
+  },
+  {
+    "claim_id": "CLM-HO-038",
+    "coverage_decision": "undetermined",
+    "route": "fraud_review",
+    "fraud_risk": "high",
+    "required_citations": [
+      "C-01",
+      "C-04"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 4
+  },
+  {
+    "claim_id": "CLM-HO-039",
+    "coverage_decision": "covered",
+    "route": "automatic",
+    "fraud_risk": "low",
+    "required_citations": [
+      "C-01",
+      "C-05"
+    ],
+    "eligible_amount_eur": 2340,
+    "rule": 6
+  },
+  {
+    "claim_id": "CLM-HO-040",
+    "coverage_decision": "not_covered",
+    "route": "automatic",
+    "fraud_risk": "low",
+    "required_citations": [
+      "C-01"
+    ],
+    "eligible_amount_eur": null,
+    "rule": 2
+  }
+]

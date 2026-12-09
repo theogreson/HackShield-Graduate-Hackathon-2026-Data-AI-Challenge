@@ -1,0 +1,6 @@
+DOCUMENT SYNTHETIQUE - DEVIS DE REPARATION
+Reference: DEV-DEV-009
+Vehicule: modele fictif VC-04
+Zone: portiere arriere gauche et aile arriere gauche
+Montant total TTC: 2 780,00 EUR
+Date du devis: 08/10/2026

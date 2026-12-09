@@ -1,0 +1,6 @@
+DOCUMENT SYNTHETIQUE - DEVIS DE REPARATION
+Reference: DEV-DEV-015
+Vehicule: modele fictif VC-24
+Zone: pare-chocs arriere et coffre
+Montant total TTC: 6600.00 EUR
+Date du devis: 2026-11-16
