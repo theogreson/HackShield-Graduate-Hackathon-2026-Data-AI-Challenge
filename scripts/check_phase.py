@@ -166,7 +166,25 @@ def demo_4() -> None:
 DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3, 4: demo_4}
 
 
+def check_environment() -> bool:
+    """Stop early, with a clear message, when run outside the project's venv."""
+    import importlib.util
+
+    needed = ["pytest", "pydantic", "pypdf", "svglib", "reportlab", "jsonschema", "numpy"]
+    missing = [name for name in needed if importlib.util.find_spec(name) is None]
+    if not missing:
+        return True
+    print(f"This Python ({sys.executable}) is missing: {', '.join(missing)}.")
+    print("Run the script with the project's venv Python. On Windows use `python`, not `python3`:")
+    print("    .venv\\Scripts\\activate")
+    print("    python scripts/check_phase.py all")
+    print("Or install the dependencies: pip install -r requirements.txt")
+    return False
+
+
 def main(argv: list[str]) -> int:
+    if not check_environment():
+        return 2
     if len(argv) != 1 or (argv[0] != "all" and not (argv[0].isdigit() and int(argv[0]) in TESTS)):
         print(__doc__)
         print(f"Phases available: {sorted(TESTS)}")
