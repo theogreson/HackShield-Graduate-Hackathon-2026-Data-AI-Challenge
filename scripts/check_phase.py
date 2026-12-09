@@ -22,6 +22,7 @@ TESTS = {
         "tests/test_sample_store.py", "tests/test_zones.py"],
     2: ["tests/test_ingest.py", "tests/test_ingest_errors.py"],
     3: ["tests/test_eval_sets.py"],
+    4: ["tests/test_form_agent.py", "tests/test_policy_agent.py", "tests/test_doc_agent.py"],
 }
 
 
@@ -128,7 +129,41 @@ def demo_3() -> None:
     print(f"  files: eval/dev/cases/{case['claim_id'][4:]}/  (open the .svg in a browser)")
 
 
-DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3}
+def _show_store(store) -> None:
+    for ev in store.evidences:
+        print(f"  {ev.evidence_id:<28} {ev.source_type:<8} conf={ev.confidence:<4} {ev.attributes}")
+    for err in store.error_states:
+        print(f"  ERROR {err.state} ({err.stage}): {err.message}")
+
+
+def demo_4() -> None:
+    from vericlaim.agents import doc_agent, form_agent, policy_agent
+    from vericlaim.ingest import load_claims
+
+    title("Phase 4 demo: form, policy and document agents")
+    print("(the image agent is @theogreson's part and is not included yet)")
+    for result in load_claims(ROOT / "data/synthetic-dataset"):
+        store = result.new_store()
+        for agent in (form_agent, policy_agent, doc_agent):
+            agent.run(result.claim, store)
+        print(f"{result.claim.claim_id}:")
+        _show_store(store)
+
+    print("Degraded inputs (dev set): unreadable estimate, then malformed agent output twice:")
+    meta = json.loads((ROOT / "eval/dev/cases-meta.json").read_text(encoding="utf-8"))
+    by_template = {m["template"]: m["claim_id"] for m in meta}
+    results = {r.claim.claim_id: r for r in load_claims(ROOT / "eval/dev")}
+    for template, extractor in [("unreadable_estimate", doc_agent.regex_extract),
+                                ("malformed_doc_output", lambda text, attempt: {"amount_eur": "garbage"})]:
+        result = results[by_template[template]]
+        store = result.new_store()
+        res = doc_agent.run(result.claim, store, extractor=extractor)
+        print(f"{result.claim.claim_id} ({template}): rejected={res.rejected_outputs} "
+              f"regenerations={res.regenerations} failed={res.failed}")
+        _show_store(store)
+
+
+DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3, 4: demo_4}
 
 
 def main(argv: list[str]) -> int:
