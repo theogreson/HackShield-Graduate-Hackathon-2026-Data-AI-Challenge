@@ -74,8 +74,9 @@ def read_text(path: Path) -> str:
 # --- regex extraction -------------------------------------------------------------
 
 _AMOUNT = re.compile(r"(?im)^\s*((?:montant|total|amount|net a payer)[^:\n]*)\s*:\s*([0-9][0-9   .,]*)\s*(?:eur|€)?")
-_DATE = re.compile(r"(?im)^\s*(date[^:\n]*)\s*:\s*(\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})")
-_ZONE = re.compile(r"(?im)^\s*(zones?|pieces?|pièces?|damaged? parts?|parts?)\s*:\s*(.+?)\s*$")
+# The label may put "date" anywhere: "Date du devis", "Estimate date", "Date of estimate".
+_DATE = re.compile(r"(?im)^\s*([^:\n]*\bdate\b[^:\n]*)\s*:\s*(\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})")
+_ZONE = re.compile(r"(?im)^\s*(zones?|pieces?|pièces?|damaged? parts?|parts?|(?:damaged? )?areas?)\s*:\s*(.+?)\s*$")
 _REF = re.compile(r"(?im)^\s*(r[ée]f[ée]rence|ref)\s*:\s*(\S+)")
 
 
