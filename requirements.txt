@@ -10,6 +10,9 @@ svglib>=2.5,<3
 reportlab>=5.1,<6
 rlPyCairo>=0.4,<1
 
+# Validation against contracts/evidence-store.schema.json
+jsonschema>=4.26,<5
+
 # Tests
 pytest>=9.2,<10
 
