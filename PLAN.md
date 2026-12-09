@@ -266,8 +266,8 @@ Notes from the first held-out run (2026-12-09, `python -m eval.run_eval`):
 
 ## Phase 11 — Demo (Thu afternoon)
 
-- [ ] **CLI demo (P1, required)**: readable console output per claim (specialist outputs → EvidenceStore ids → decision, citations, fraud signals) → **commit**
-- [ ] Demo script (5–8 min): normal case (SYN-001), suspect case (SYN-003), degraded case (missing file) → **commit**
+- [x] **CLI demo (P1, required)**: readable console output per claim (specialist outputs → EvidenceStore ids → decision, citations, fraud signals) → **commit** · `python -m vericlaim demo`
+- [x] Demo script (5–8 min): normal case (SYN-001), suspect case (SYN-003), degraded case (missing file) → **commit** · [docs/demo-script.md](docs/demo-script.md)
 - [ ] *Stretch:* Streamlit app: pick or upload a claim → specialist outputs → EvidenceStore with ids → decision, citations (clickable to evidence/clause), fraud signals → human-review queue → metrics page → **commit**
 
 ## Phase 12 — Documentation, report, submission (Thu evening)
