@@ -2,7 +2,7 @@
 pydantic>=2.14,<3
 rank-bm25==0.2.2
 pypdf>=7.3,<8
-numpy>=2.5,<3
+numpy>=2.0,<3  # 2.5+ needs Python 3.12; 2.0-2.4 keep Python 3.11 working
 pillow>=13,<14
 
 # SVG rasterization (pure pip on Windows/Linux/macOS, no native Cairo DLL needed)
