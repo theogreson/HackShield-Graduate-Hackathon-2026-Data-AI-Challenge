@@ -1,0 +1,13 @@
+\begin{tabularx}{\textwidth}{@{}l L L c L c@{}}
+\toprule
+Scenario & What is broken & Obtained & Rule & Error states & OK \\
+\midrule
+\texttt{missing\_document} & repair estimate file deleted & undetermined / human\_review & 3 & invalid\_input, needs\_human\_review & yes \\
+\texttt{contradictory\_date} & incident moved after the estimate date & undetermined / fraud\_review & 4 & needs\_human\_review & yes \\
+\texttt{unreadable\_image} & damage photo truncated & undetermined / human\_review & 3 & low\_quality, needs\_human\_review & yes \\
+\texttt{malformed\_agent\_output} & document agent output invalid twice & undetermined / human\_review & 3 & extraction\_failed, needs\_human\_review & yes \\
+\texttt{invented\_citation\_once} & arbiter cites a non-existent evidence once & covered / automatic & 6 & -- & yes \\
+\texttt{invented\_citation\_twice} & arbiter cites a non-existent evidence twice & undetermined / human\_review & 0 & citation\_invalid, needs\_human\_review & yes \\
+\texttt{model\_unavailable} & image agent raises on every call & undetermined / human\_review & 0 & extraction\_failed, needs\_human\_review & yes \\
+\bottomrule
+\end{tabularx}

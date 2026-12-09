@@ -1,0 +1,524 @@
+% VeriClaim report, team 2bsy. Build: python docs/report/build.py (regenerates generated/*.tex, then XeLaTeX).
+\documentclass[10.5pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{Latin Modern Mono}[Scale=0.95]
+\usepackage[a4paper,margin=2.1cm,top=2.2cm,bottom=2.4cm]{geometry}
+\usepackage{xcolor,booktabs,tabularx,array,enumitem,float,caption,listings,titlesec,fancyhdr}
+\usepackage{pgfplots,tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xltabular}
+\def\UrlBreaks{\do\_\do\-\do\/\do\.}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\emergencystretch=2em
+
+% chart palette (validated: dataviz default palette, light surface)
+\definecolor{series1}{HTML}{257DE0}
+\definecolor{series2}{HTML}{F47230}
+\definecolor{ink}{HTML}{191919}
+\definecolor{inksecondary}{HTML}{666666}
+\definecolor{gridline}{HTML}{E7E7E7}
+\definecolor{baseline}{HTML}{C2C2C2}
+\definecolor{boxfill}{HTML}{F3F7FD}
+\definecolor{reviewfill}{HTML}{FDF3EE}
+
+\input{generated/numbers.tex}
+\newcommand{\id}[1]{\nolinkurl{#1}} % monospace, may break at - _ / . (no spaces)
+\newcommand{\cmd}[1]{\texttt{\detokenize{#1}}}     % a command line, spaces kept
+\newcommand{\email}{\textit{<email>}} % fill in before the final push
+
+\titleformat{\section}{\sffamily\Large\bfseries\color{ink}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{ink}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.6em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{itemsep=0.15em, topsep=0.3em}
+\captionsetup{font={small,sf}, labelfont=bf, justification=raggedright, singlelinecheck=false}
+\lstset{basicstyle=\ttfamily\footnotesize, columns=fullflexible, frame=single, rulecolor=\color{baseline},
+        breaklines=true, xleftmargin=4pt, xrightmargin=4pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{inksecondary} VeriClaim --- team 2bsy}
+\fancyhead[R]{\sffamily\footnotesize\color{inksecondary} AXA HackShield Graduate Hackathon 2026}
+\fancyfoot[C]{\sffamily\footnotesize\color{inksecondary}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\begin{document}
+
+\begin{titlepage}
+\vspace*{3cm}
+{\sffamily\color{inksecondary}\large AXA HackShield Graduate Hackathon 2026 --- Data \& AI challenge\par}
+\vspace{0.8cm}
+{\sffamily\bfseries\fontsize{34}{40}\selectfont VeriClaim\par}
+\vspace{0.3cm}
+{\sffamily\Large Traceable claim triage with a blind arbiter\par}
+\vspace{1.2cm}
+{\large Team \textbf{2bsy}\par}
+\vspace{0.3cm}
+{\color{inksecondary} December 2026\par}
+\vfill
+{\small\color{inksecondary}
+Every figure in this report is generated from the code and its result files by
+\id{docs/report/build.py}; none is typed by hand. The test cases are synthetic: they measure
+whether the rules and the error handling behave as designed, not real-world insurance or
+fraud-detection performance (section~\ref{sec:results}).\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ---------------------------------------------------------------------------------------
+\section{Team}
+
+\begin{table}[H]
+\begin{tabularx}{\textwidth}{@{}l l X l@{}}
+\toprule
+Team & Member & Role & Email \\
+\midrule
+\textbf{2bsy} & Samna Wadia (\id{@theogreson}) & AI, RAG and ML: image agent, contract RAG, fraud score, evaluation & \email \\
+              & Nassim Ouali (\id{@NassimOUALI}) & Software development: schemas, ingestion, agents, blind arbiter, orchestrator, CLI & \email \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------------------------
+\section{Project description}
+
+VeriClaim takes a car-insurance claim (a form, a repair estimate, damage photos and the policy)
+and returns a decision a claims handler can check line by line:
+
+\begin{itemize}
+\item a \textbf{coverage decision} (\id{covered}, \id{not_covered} or \id{undetermined}) and a
+      \textbf{route} (\id{automatic}, \id{human_review} or \id{fraud_review});
+\item an \textbf{explainable fraud score} in $[0,1]$ with a risk category (\id{low}, \id{high},
+      \id{unknown}) and the signals behind it, each tied to the evidence it compares;
+\item the eligible amount, a confidence, the \textbf{citations} (evidence ids and contract clause
+      ids), and a draft letter.
+\end{itemize}
+
+We aimed at the brief's \textbf{intermediate level}: two modalities (document and image) plus the
+form and the policy, a shared EvidenceStore, a contract RAG with checked citations, an explainable
+fraud score, and human review. On top of that we made the arbiter \textbf{truly blind}: its only
+input is the EvidenceStore, which a test checks by forbidding file access while it runs.
+
+Our guiding rule, from the brief, was that a complete and measured chain beats shallow coverage.
+The pipeline is fully deterministic and runs locally in under \HOpms\,ms per claim at p95, with no
+API key. Anything the evidence cannot settle goes to a person. The stretch goals (a VehiDE image
+model, a review UI, a local LLM) were not built; section~\ref{sec:limits} says what that costs.
+
+% ---------------------------------------------------------------------------------------
+\section{Architecture and workflow}
+\label{sec:arch}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize, node distance=4mm and 5mm,
+  box/.style={draw=baseline, fill=boxfill, rounded corners=2pt, align=center, minimum height=8mm, inner sep=3pt},
+  store/.style={draw=series1, line width=0.9pt, fill=white, rounded corners=2pt, align=center, minimum height=9mm},
+  arr/.style={-{Stealth[length=2mm]}, draw=inksecondary, line width=0.6pt}]
+\node[box] (ingest) {Ingestion\\validation};
+\node[box, right=8mm of ingest, yshift=11mm] (form) {Form agent};
+\node[box, below=1.5mm of form] (policy) {Policy agent};
+\node[box, below=1.5mm of policy] (doc) {Document agent\\(\texttt{.txt}/\texttt{.pdf})};
+\node[box, below=1.5mm of doc] (img) {Image agent\\(pixels)};
+\node[store, right=9mm of policy, yshift=-6mm, minimum width=24mm] (store) {\textbf{EvidenceStore}\\\scriptsize ids, confidence,\\\scriptsize error states};
+\node[box, right=9mm of store, yshift=13mm] (rag) {Contract RAG\\(BM25 + checks)};
+\node[box, below=1.5mm of rag] (fraud) {Fraud score};
+\node[box, below=1.5mm of fraud] (cons) {Consistency\\auditor};
+\node[box, below=10mm of store, fill=reviewfill] (arb) {\textbf{Blind arbiter}\\reads only the store};
+\node[box, right=6mm of arb] (val) {Citation\\validator};
+\node[box, right=6mm of val] (out) {Decision, route,\\draft letter};
+\foreach \a in {form,policy,doc,img} \draw[arr] (ingest.east) -- (\a.west);
+\foreach \a in {form,policy,doc,img} \draw[arr] (\a.east) -- (store.west);
+\foreach \a in {rag,fraud,cons} \draw[arr, <->] (store.east) -- (\a.west);
+\draw[arr] (store.south) -- (arb.north);
+\draw[arr] (arb) -- (val);
+\draw[arr] (val) -- (out);
+\draw[arr, dashed] (val.south) to[out=-120,in=-60,looseness=1.1] node[below, font=\scriptsize, inksecondary]{rejected: regenerate once} (arb.south);
+\node[draw=baseline, dashed, rounded corners=3pt, fit=(ingest)(form)(img)(rag)(cons)(out), inner sep=6pt,
+      label={[font=\scriptsize\sffamily, inksecondary]above:deterministic orchestrator: fixed order, timing, one retry per crashed step}] {};
+\end{tikzpicture}
+\caption{The pipeline. Every specialist writes evidences with an id into one store; the fraud and
+consistency stages write their results into the store too. The arbiter's only input is the store.}
+\end{figure}
+
+\textbf{Orchestrator.} The coordinator is code, not a model: it runs the same ten steps in the same
+order for every claim (\id{vericlaim/orchestrator.py}). Each step is timed. A step that raises is
+retried once; if it raises again, whatever it wrote is rolled back and an error state is recorded.
+The graph always runs to the end and always produces a decision, even for an unreadable claim.
+
+\textbf{EvidenceStore.} Every finding is an \id{Evidence}: an id (\id{ev-form-incident-date},
+\id{ev-pdf-estimate-amount}, \ldots), a source type, a source reference (a repo-relative path and
+the field or line it comes from), a readable claim, a confidence and typed attributes. Pipeline
+errors go into the store as \id{error_states}, so the arbiter can see them without a side channel.
+The store still validates against the starter's \id{contracts/evidence-store.schema.json}.
+
+\textbf{Blind arbiter.} \id{arbitrate(store)} applies a fixed rule table, first match wins, with
+coverage checked before fraud:
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}c X l l l@{}}
+\toprule
+Rule & Condition & Decision & Route & Cites \\
+\midrule
+0 & unreadable input or a pipeline error & undetermined & human review & C-03 \\
+1 & incident type excluded or not in the policy & not\_covered & automatic & coverage clause (C-02) \\
+2 & incident outside the policy period & not\_covered & automatic & C-01 \\
+3 & key evidence missing (policy, estimate amount, photo) & undetermined & human review & C-03 \\
+4 & fraud score $\geq$ \Threshold{} or inconsistent evidence & undetermined & fraud review & C-01 + C-04 \\
+5 & ambiguous evidence, low confidence, unknown deductible, or an attachment only partly read & undetermined & human review & C-03 + issues \\
+6 & otherwise: covered, amount = estimate $-$ deductible & covered & automatic & C-01 + C-05 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Citation validator.} A decision is accepted only if every \id{ev-} id exists in the store
+and every clause id exists in the contract. A rejected output is logged, regenerated once, and if
+it is still invalid, replaced by a safe human-review decision (rule 0, \id{citation_invalid}).
+
+\textbf{Deterministic and probabilistic parts.} Everything at run time is deterministic: regular
+expressions, a pixel analysis, BM25 retrieval, fixed weights and a rule table. The same input
+always gives the same decision. No model is sampled. The confidences are fixed per kind of
+extraction (for example 0.95 for a labelled estimate total, 0.5 for an unverifiable period check);
+they are reported, and rule 5 compares them with a threshold of 0.6, but they are not calibrated
+probabilities.
+
+% ---------------------------------------------------------------------------------------
+\section{Datasets and sources}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l X l@{}}
+\toprule
+Source & Use & Licence / status \\
+\midrule
+\id{data/sample-claim/} & the organizers' demo claim: form, estimate, three SVG photos, expected store & synthetic, provided for the hackathon \\
+\id{data/synthetic-dataset/} & the organizers' 4 required cases, policies, contract and expected results & synthetic, provided for the hackathon \\
+\id{eval/dev/} (\DEVcases{} cases) & our tuning set: one case per template & generated by us, synthetic \\
+\id{eval/heldout/} (\HOcases{} cases) & our test set: two cases per template, \textbf{frozen} before any decision rule existed & generated by us, synthetic \\
+VehiDE & recommended image dataset; \textbf{not used} (Phase 6 was a stretch goal) & Apache 2.0 per its page \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Our evaluation sets.} \id{eval/generate_cases.py} writes cases from 20 templates (clean
+collisions, exclusions, out-of-period claims, missing or unreadable files, an amount overclaim, a
+backdated estimate, a zone contradiction, weak-signal-only cases, a malformed agent output, \ldots).
+Labels come from the rule table above, not from running our code. The held-out set was frozen
+before Phases 4--8 were written: \id{MANIFEST.sha256} holds the hash of every file and a test
+fails if one changes. Photos are 1200$\times$700 SVGs drawn like the organizers'; half carry a
+caption naming the zone and half carry none, so text cannot replace the pixel analysis. No
+personal data is used anywhere: every name, policy and amount is invented.
+
+\textbf{Software.} Python 3.11+ with Pydantic (MIT), rank-bm25 (Apache 2.0), pypdf (BSD-3), NumPy
+(BSD-3), Pillow (MIT-CMU), svglib (LGPL-3.0), ReportLab and rlPyCairo (BSD), pycairo (LGPL-2.1 or
+MPL-1.1), jsonschema (MIT) and pytest (MIT). Everything installs with \id{pip}; no API key and no
+native library is needed.
+
+% ---------------------------------------------------------------------------------------
+\section{Models, algorithms and technologies}
+
+No trained model and no LLM run in the pipeline. Each specialist is a small, testable algorithm:
+
+\begin{description}[style=nextline, leftmargin=1.2em, font=\sffamily\bfseries]
+\item[Form agent] reads the incident date, type, description and declared amount, and maps the
+  damage words to a canonical zone list through a French/English vocabulary (\id{vericlaim/zones.py}:
+  ``portière avant gauche'' and ``front left door'' both give \id{front_left_door}). Hedged wording
+  (``alleged'') is recorded.
+\item[Policy agent] turns the policy record into coverage, period and deductible evidences.
+\item[Document agent] extracts the total, date and damaged zone of a repair estimate (\id{.txt}, or
+  \id{.pdf} through pypdf) with labelled regular expressions. Its output is validated with a
+  Pydantic schema; an invalid output is rejected, regenerated once, then recorded as
+  \id{extraction_failed}. An empty or corrupt file gives \id{low_quality}.
+\item[Image agent v1] rasterizes each SVG with its text removed and reads the pixels: the view from
+  left--right symmetry and a match against the organizers' side view, the damage from the red
+  marking's bounding box, the zone from the box centre on the car layout, and the severity from
+  its area relative to the organizers' one labelled ``moderate'' example (band 0.4--2.5$\times$,
+  fixed a priori). A caption is kept only as a weak hint and never decides. Real photos are
+  refused with \id{extraction_failed}.
+\item[Contract RAG] splits the contract into its five clauses and retrieves them with BM25 per topic
+  (coverage, exclusion, evidence requirement, fraud review, deductible). It then checks coverage and
+  the policy period. Exclusions are negation-aware: in ``mechanical failure \emph{without} an insured
+  collision is excluded'', a collision claim is not excluded although BM25 ranks C-02 first.
+\item[Fraud score] is a bounded weighted sum over one shared list of findings, with weights fixed a
+  priori from clause C-04 (not fitted): 0.5 for a material contradiction (declared amount
+  $\geq$ 1.5$\times$ the estimate, estimate dated before the incident, disjoint damage zones), 0.2
+  for a weak one (amount gap of 15--50\,\%, overstated severity, damage not visible, policy started
+  $\leq$ 30 days before), 0.1 for hedged wording. Score $=\min(1,\sum w)$; risk is \id{high} at
+  $\geq$ \Threshold{}, \id{unknown} when key evidence is missing (nothing to compare), else \id{low}.
+\item[Consistency auditor] uses the same findings, so the score and the consistency status cannot
+  disagree: \id{consistent}, \id{ambiguous} or \id{inconsistent}, each issue with its evidence ids.
+\item[Letter] is a template that only restates the decision. A fraud review is described to the
+  customer as ``additional checks'', and the fraud clause is never shown to them.
+\end{description}
+
+The CLI (\cmd{python -m vericlaim run | run-synthetic | demo}) writes one JSON per claim with the
+decision, the letter, the whole store and a per-step trace.
+
+% ---------------------------------------------------------------------------------------
+\section{Modifications to the starter project}
+
+\begin{itemize}
+\item \textbf{Added}: the \id{vericlaim/} package, \id{eval/} (generator, frozen sets, metrics,
+  probes), \id{tests/}, \id{results/}, \id{scripts/check_phase.py}, \id{docs/}, \id{PLAN.md},
+  \id{requirements.txt} and \id{pyproject.toml}.
+\item \textbf{Changed}: \id{README.md} (our sections are added; the organizers' text is kept) and
+  \id{.gitignore}. The organizers' contracts and data are untouched.
+\item \textbf{EvidenceStore extensions}, all additional properties that the starter schema allows,
+  so the store still validates against it (a test checks this): \id{error_states}, \id{fraud.risk},
+  \id{fraud.signal_details} (id, weight, reason, evidence ids) and \id{consistency.issue_details}.
+  The starter's string lists \id{fraud.signals} and \id{consistency.issues} are kept, as the
+  readable reasons.
+\item \textbf{Decision fields}: we use the names of \id{RESULTS_EXPECTATIONS.md}, plus
+  \id{fraud_risk}, \id{rule} and \id{error_states}. Our \id{decision} field is what
+  \id{expected-results.json} calls \id{coverage_decision}; the evaluation maps it and a test checks
+  the mapping.
+\end{itemize}
+
+% ---------------------------------------------------------------------------------------
+\section{Test cases and experimental protocol}
+
+\begin{enumerate}
+\item \textbf{The 4 required cases} of \id{data/synthetic-dataset/}, end to end through the CLI,
+  compared with \id{expected-results.json} on the decision, the route, the fraud risk and the
+  required clauses (\cmd{python -m vericlaim run-synthetic}).
+\item \textbf{\Perturbations{} perturbations} of \id{CLM-SYN-001}, each breaking one thing on a
+  temporary copy: a missing document, a contradictory date, an unreadable image, a malformed agent
+  output, an invented citation (once, and twice), and an image model that is unavailable.
+\item \textbf{Dev and held-out sets.} We tuned only on dev (\DEVcases{} cases). The held-out set
+  (\HOcases{} cases) is run only by \cmd{python -m eval.run_eval}, and its scores are never used as a
+  test target. Tests assert only invariants on it (no crash, no invalid citation).
+\item \textbf{Boundary probes} (\id{eval/probes.py}): ten hand-made changes to \id{CLM-SYN-001}
+  judged against what a claims handler would expect rather than against our rule table. This is
+  where real failure modes show up (section~\ref{sec:examples}).
+\item \textbf{A manual check} of whether citations support their conclusion, on the first held-out
+  case of each rule (7 decisions, 35 citations, \id{results/citation-support-check.md}).
+\item \textbf{The test suite}: 451 tests (\id{pytest}), including the blind-arbiter test, and
+  \id{scripts/check_phase.py} to rerun any phase with a readable demo.
+\end{enumerate}
+
+Metrics follow \id{RESULTS_EXPECTATIONS.md}: accuracy per field, precision and recall per route,
+the human-review rate, citations that resolve, fraud precision/recall/F1 on \id{high} versus not
+\id{high} (\id{unknown} reported separately), exact match per extracted field against the
+generator's ground truth, and latency, failure rate and cost per agent.
+
+% ---------------------------------------------------------------------------------------
+\section{Results and metric evaluation}
+\label{sec:results}
+
+\noindent\fcolorbox{baseline}{boxfill}{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule}{\small
+\textbf{Validity statement.} These cases are synthetic and were generated by our team. The labels
+come from the same rule table the arbiter implements, and the held-out set uses the same 20
+templates as dev. A perfect score therefore shows that \textbf{the rules are implemented as written
+and that degraded inputs are handled as designed}. It says nothing about real-world insurance or
+fraud-detection performance; the template mix is not a real fraud base rate. The image metrics
+are partly circular: the generator draws damage as red boxes of three sizes and the image agent
+reads severity from the box area. The boundary probes (section~\ref{sec:examples}) are our attempt
+to find failures the labels cannot.}}
+
+\subsection{The 4 required cases}
+{\small\input{generated/required-cases.tex}}
+
+\subsection{Decision and routing}
+{\small\input{generated/decision.tex}}
+
+\medskip
+{\small
+\textbf{Routes, held-out}\par\smallskip
+\input{generated/routes.tex}
+
+\bigskip
+\textbf{Arbiter rules fired, held-out}\par\smallskip
+\input{generated/rules.tex}\par}
+
+All \HOcitations{} held-out citations resolve to an evidence or a clause (\HOresolving{}); the
+number of decisions with an invalid citation is \HOinvalid. The manual check found that 33 of the
+35 sampled citations support their conclusion; the two that do not are the incident date cited as
+context in rules 0 and 5. It also found three arbiter weaknesses, since fixed (citation-check file).
+
+\subsection{Extraction and evidence}
+{\small
+\input{generated/extraction.tex}
+
+\bigskip
+\textbf{Error states recorded, held-out}\par\smallskip
+\input{generated/error-states.tex}\par}
+
+\smallskip
+\input{generated/rejections.tex}{} Estimates that are missing, corrupt or deliberately garbled are
+not counted as extraction misses; they are counted as error states.
+
+\subsection{Perturbations}
+{\small\input{generated/perturbations.tex}}
+
+% ---------------------------------------------------------------------------------------
+\section{Examples: correct predictions, errors and false positives}
+\label{sec:examples}
+
+\subsection{Correct predictions}
+
+\begin{itemize}
+\item \id{CLM-SYN-001}, a clean collision: covered and paid automatically, 1850 EUR estimate minus
+  the 300 EUR deductible = 1550 EUR, citing C-01, C-05 and the evidences below.
+\item \id{CLM-SYN-003}, a suspect claim: three contradictions (declared amount 5.3$\times$ the
+  estimate, estimate dated a week before the incident, ``major'' damage against a moderate photo)
+  give a score of 1, so fraud review under C-01 and C-04. It is not refused and nobody is accused.
+\item \id{CLM-SYN-004}, mechanical failure on a liability-only policy: not covered, citing the
+  exclusion clause C-02.
+\end{itemize}
+
+The decision file for \id{CLM-SYN-001} (\id{results/example-decision.json}, abridged):
+\lstinputlisting{generated/example-decision.json}
+
+\subsection{Errors and false positives: boundary probes}
+
+The held-out set gives no wrong decision, so we built probes where a claims handler's judgement,
+not our rule table, is the reference. They are pinned by \id{tests/test_probes.py}; the table below
+lists all ten.
+
+\textbf{A real error, found and fixed.} With an English-labelled estimate (``Estimate date:''), the
+document agent did not find the date and recorded \id{extraction_failed}, yet the arbiter still paid
+1550 EUR automatically, \emph{even when the estimate was dated before the incident}: the date check
+never ran. Our held-out set missed it because every generated estimate uses French labels. We fixed
+both sides: the date label is now found anywhere in the line, and any attachment read only in part
+now blocks an automatic payout (rule 5). No label changed on the required, dev or held-out cases.
+
+\textbf{A false positive by design.} A one-day date typo (estimate dated the day before the
+incident) is treated like a backdated claim and sent to fraud review. It is safe, since a person
+decides and nothing is refused, but it would cost fraud-team time in production. A tolerance of a
+few days, or a separate ``ask the customer'' route, would fix it.
+
+\textbf{Errors found earlier, by code review.} The fraud-review letter first showed the customer
+the title of clause C-04 (``Fraud review''); error messages could carry local Windows paths into
+the published results; and a contract file with no clauses crashed the run instead of routing to
+human review. Each was fixed with a test.
+
+{\small\input{generated/probes.tex}}
+
+
+
+% ---------------------------------------------------------------------------------------
+\section{Fraud-detection performance}
+
+On the held-out set, \id{high} versus not \id{high}: precision \HOfraudP, recall \HOfraudR, F1
+\HOfraudF{} (\HOfraudTP{} true positives, \HOfraudFP{} false positives, \HOfraudFN{} false
+negatives). As section~\ref{sec:results} explains, this measures that the signals fire on the
+templates built to trigger them, not real fraud detection.
+
+\begin{figure}[H]
+\begin{minipage}[c]{0.55\textwidth}
+\input{generated/fraud-scores-plot.tex}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.43\textwidth}
+\small
+\textbf{Confusion matrix}\par\smallskip
+\input{generated/fraud-confusion.tex}
+
+\bigskip
+\textbf{Scores by expected risk}\par\smallskip
+\input{generated/fraud-scores-table.tex}
+\end{minipage}
+\caption{Fraud score of each held-out case, grouped by its expected risk (one dot per case,
+spread sideways so equal scores stay visible). An \id{unknown} case can still carry a signal
+(score up to 0.5): the score is reported to the reviewer, but with key evidence missing it is not
+used to decide.}
+\end{figure}
+
+\textbf{Weak signals stay below the threshold}, as intended: one weak signal never triggers a fraud
+review.
+\input{generated/fraud-weak.tex}
+
+\textbf{What the score does not do.} The weights encode C-04's notion of a material contradiction;
+they were not learned and have no base rate behind them. The cliff at 1.5$\times$ the estimate
+(probe \id{inflated_x1.45}) and the one-day typo (probe \id{date_typo_one_day}) show where fixed
+thresholds are blunt. A fraud review is always a request for a person, never an accusation: the
+decision text says ``a fraud signal is not proof of fraud'', and the letter never mentions fraud.
+
+% ---------------------------------------------------------------------------------------
+\section{Decision accuracy and human-review rate}
+
+Decision, route, fraud risk and required clauses are all correct on \HOallfour{} of the held-out
+cases, and the arbiter fires the labelled rule on every one. \HOreview{} of the held-out claims go
+to a person (\HOreviewexp{} expected). That rate reflects the template mix, in which most templates
+are degraded or suspect on purpose; it is not a forecast for real traffic.
+
+A claim \textbf{always} goes to a person when the input is unreadable or a step crashed (rule 0),
+key evidence is missing (rule 3), the fraud score reaches the threshold or the evidence contradicts
+itself (rule 4), the evidence is ambiguous, a confidence is below 0.6, the deductible is unknown,
+or an attachment was read only in part (rule 5), and whenever the citation validator rejects the
+decision twice. Only rules 1, 2 and 6 are automatic, and all three cite the evidence they rest on.
+
+% ---------------------------------------------------------------------------------------
+\section{Processing time, estimated cost and limitations}
+\label{sec:limits}
+
+\begin{figure}[H]
+\centering
+\input{generated/latency-plot.tex}
+\caption{Time per pipeline step on the held-out set: bars show the mean, diamonds the p95, and each
+label reads mean / p95. The image
+agent's SVG rasterization is \HOimageshare{} of the time. Ingestion is a batch average (the split is
+loaded at once), so it has no p95.}
+\end{figure}
+
+\textbf{Latency.} Mean \HOmeanms\,ms per claim, p95 \HOpms\,ms, max \HOmaxms\,ms, on one local CPU,
+with \HOcrashes{} crashes.
+\textbf{Cost.} No model API is called: 0 tokens and 0 EUR per claim, only local CPU time. A VehiDE
+detector or an LLM would add both; the orchestrator already records time per step to measure it.
+
+\textbf{Limitations.}
+\begin{itemize}
+\item \textbf{Synthetic images only.} The image agent reads the synthetic rendering style; a real
+  photo gives \id{extraction_failed} and human review. Real photos need the VehiDE model we did not
+  build, which also limits the multimodal part of this work.
+\item \textbf{Rigid document formats.} The estimate extractor needs ``label: value'' lines in French
+  or English. Anything else is safe (human review), but it is not read.
+\item \textbf{Fixed thresholds and weights}, set a priori from the contract, with no base rate: see
+  the probes for their blunt edges.
+\item \textbf{Circular evaluation.} Our labels and the arbiter share one rule table, so the
+  headline numbers cannot show a design error; only the probes and code review can.
+\item \textbf{Uncalibrated confidence.} Confidence is the lowest fixed confidence among the cited
+  evidences, not a probability.
+\item \textbf{Out of scope}: audio declarations, home or health claims, claim history, and the
+  zero-shot routing between lines of business described in the project sheet.
+\end{itemize}
+
+\textbf{Risks.} Paying a claim that should have been checked is the costly error. The fail-safe
+rule added after the probe (no automatic payout when any attachment was only partly read) and the
+citation validator both push uncertain claims to a person, at the price of more reviews. Fraud
+signals could be misused as accusations; the letter and the explanations are written so they never
+are. All data is synthetic, so no personal data is processed or stored.
+
+% ---------------------------------------------------------------------------------------
+\section{Challenges and future improvements}
+
+\textbf{Challenges.}
+\begin{itemize}
+\item \textbf{Keeping the arbiter blind} meant moving everything it needs into the store, including
+  pipeline errors and the fraud and consistency results, without breaking the starter's schema.
+\item \textbf{Negation in contracts}: a keyword or BM25 match alone would have excluded every
+  collision claim because clause C-02 mentions ``collision''.
+\item \textbf{Honest evaluation with no external labels}: we froze the held-out set before writing
+  the rules, kept its scores out of the tests, and added probes judged against a handler's view.
+\item \textbf{Two languages}: claims in English, estimates and photo captions in French, unified by
+  one canonical zone vocabulary.
+\end{itemize}
+
+\textbf{Future improvements}, in order of value:
+\begin{enumerate}
+\item A VehiDE (YOLOv8) damage detector for real photos, measured with mAP on VehiDE's validation
+  split: the only externally labelled measure available.
+\item A stress set built from the probe ideas (threshold edges, other document layouts, typos), with
+  labels written by someone who did not write the rules.
+\item A date tolerance and an ``ask the customer'' route for small inconsistencies, to cut the false
+  positives that a one-day typo causes.
+\item An optional LLM for unusual document layouts and for the letter, behind the same citation
+  validator, with the deterministic path as the fallback.
+\item A review UI for claims handlers: the CLI demo already shows every element it would need.
+\end{enumerate}
+
+\end{document}

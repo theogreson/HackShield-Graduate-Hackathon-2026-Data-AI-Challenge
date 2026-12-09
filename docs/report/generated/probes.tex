@@ -1,0 +1,27 @@
+\begin{xltabular}{\textwidth}{@{}l L L l l@{}}
+\toprule
+Probe & Change to \texttt{CLM-SYN-001} & A handler expects & Pipeline & Verdict \\
+\midrule
+\endhead
+\texttt{inflated\_x1.45} & declared amount 2680 EUR vs estimate 1850 EUR (x1.45) & suspicious, worth a look & human\_review (rule 5) & \textit{boundary} \\
+\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}One weak signal (amount\_gap, +0.2) stays below the 0.5 threshold: human review, not fraud review. At x1.50 it becomes a material contradiction. The cliff is a fixed design choice, not fitted.} \\[3pt]
+\texttt{inflated\_x1.50} & declared amount 2775 EUR (x1.50) & fraud review & fraud\_review (rule 4) & \textit{correct} \\
+\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}amount\_overclaim (+0.5) reaches the threshold on its own.} \\[3pt]
+\texttt{date\_typo\_one\_day} & incident moved to 2026-11-19, one day after the estimate (2026-11-18) & probably a typo: ask the customer & fraud\_review (rule 4) & \textit{false positive} \\
+\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}estimate\_before\_incident (+0.5) does not care about the size of the gap, so a one-day typo is treated like a backdated claim. Safe (a person decides, nothing is refused), but it costs a fraud-team review.} \\[3pt]
+\texttt{zone\_contradiction} & description says 'Rear bumper hit while parking.', photo shows the left side & fraud review & fraud\_review (rule 4) & \textit{correct} \\
+\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}zone\_mismatch (+0.5): disjoint body regions.} \\[3pt]
+\texttt{french\_description} & description in French: 'Choc lateral sur la portiere avant gauche' & covered & automatic (rule 6) & \textit{correct} \\
+\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}The bilingual zone vocabulary maps the French words to front\_left\_door.} \\[3pt]
+\texttt{english\_estimate} & estimate rewritten with English labels ('Estimate date:', 'Area:') & covered & automatic (rule 6) & \textit{bug found and fixed} \\
+\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}Before the fix the date was not extracted and the claim was still paid automatically. Now the labels are read.} \\[3pt]
+\texttt{backdated\_english\_estimate} & English estimate dated 2026-11-01, before the incident & fraud review & fraud\_review (rule 4) & \textit{bug found and fixed} \\
+\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}Before the fix: covered, automatic, 1550 EUR paid. The date was lost, so the estimate-before-incident check never ran, and the arbiter ignored the recorded extraction\_failed. Now: fraud review.} \\[3pt]
+\texttt{estimate\_free\_text\_date} & English estimate with the date in words ('Issued on 1st November 2026') & human review & human\_review (rule 5) & \textit{capability gap, safe} \\
+\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}The date cannot be read. Since the fix, any attachment read only in part blocks an automatic payout (rule 5).} \\[3pt]
+\texttt{total\_without\_colon} & estimate total written 'TOTAL 1850 EUR' (no colon) & covered & human\_review (rule 3) & \textit{capability gap, safe} \\
+\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}The regex extractor needs 'label: value'. No amount means key evidence is missing (rule 3), so the claim goes to a person instead of being guessed.} \\[3pt]
+\texttt{real\_photo} & the damage photo replaced by a real-camera JPEG & covered, if the photo shows the damage & human\_review (rule 3) & \textit{capability gap, safe} \\
+\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}The image agent v1 reads only the synthetic renderings; a JPEG gives extraction\_failed and no usable photo (rule 3). Real photos need the VehiDE model (Phase 6, not done).} \\[3pt]
+\bottomrule
+\end{xltabular}
