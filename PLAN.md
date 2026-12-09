@@ -61,7 +61,7 @@ The window closes **"December 11 at midnight"**. 48 h from the Dec 9 00:00 openi
    | # | Condition | decision | route | fraud_risk | Cite |
    | - | :--- | :--- | :--- | :--- | :--- |
    | 0 | Unrecoverable input / pipeline error | `undetermined` | `human_review` | `unknown` | **C-03** + error state |
-   | 1 | Incident type excluded or not in policy coverage | `not_covered` | `automatic` | `low` | **C-02** (+ coverage evidence) |
+   | 1 | Incident type excluded or not in policy coverage | `not_covered` | `automatic` | `low` | the coverage check's clause: **C-02** when excluded (+ coverage evidence) |
    | 2 | Incident date outside policy period | `not_covered` | `automatic` | from score | **C-01** |
    | 3 | Key evidence missing (no estimate or no damage evidence) | `undetermined` | `human_review` | `unknown` | **C-03** |
    | 4 | `fraud_score ≥ threshold` or consistency = `inconsistent` | `undetermined` | `fraud_review` | `high` | **C-01 + C-04** |
@@ -221,11 +221,21 @@ Trade-off we accept: multimodality is worth **20 pts**. Without a real vision mo
 
 ## Phase 8 — Blind arbiter + citation validator (Thu morning)
 
-- [ ] Arbiter signature is `arbitrate(store: EvidenceStore) -> Decision`: **one input**, with `fraud` and `consistency` already filled in. No paths, no file access, no side inputs. Applies the rule table above → **commit**
-- [ ] Citation validator: every `ev-*` exists in the store, every `C-*` exists in the contract; failure → reject, log, regenerate once, else `citation_invalid` + `human_review` → **commit**
-- [ ] Test: run the arbiter with raw files unavailable → same decision → **commit**
-- [ ] Test: an injected invented citation is rejected → **commit**
+- [x] Arbiter signature is `arbitrate(store: EvidenceStore) -> Decision`: **one input**, with `fraud` and `consistency` already filled in. No paths, no file access, no side inputs. Applies the rule table above → **commit**
+- [x] Citation validator: every `ev-*` exists in the store, every `C-*` exists in the contract; failure → reject, log, regenerate once, else `citation_invalid` + `human_review` → **commit**
+- [x] Test: run the arbiter with raw files unavailable → same decision → **commit**
+- [x] Test: an injected invented citation is rejected → **commit**
 - [ ] Optional LLM explainer constrained to the same citations, checked by the same validator → **commit**
+
+**How it works** (`vericlaim/arbiter.py`, `vericlaim/citations.py`):
+- `arbitrate(store)` applies rules 0–6 in order and records which one fired in `Decision.rule`. Rule 0 also covers an incomplete pipeline (`fraud`/`consistency` missing), an orchestrator error, a missing incident date or policy, and a coverage check that came back `unknown`. A missing or unreadable attachment is rule 3, not rule 0.
+- Clause ids come from the RAG (`clause_for`). Rule 1 cites the clause the coverage check returns (C-02 for an exclusion), and rule 2 cites the period check's clause. The starter ids are used only as a fallback when the RAG could not run.
+- `confidence` = the lowest confidence among the cited evidences. **Rule 5 threshold: 0.6.** Covered dev cases cite evidence at ≥ 0.85; an unverifiable check (`unknown`) is 0.5.
+- **The sample claim goes to human review (rule 5)**: its policy has no dates, so C-01's period condition cannot be verified (period check `unknown`, 0.5). We think that is the honest outcome; the explanation names the reason.
+- Rule 6 also requires a deductible (else the amount cannot be computed) and at least one photo that shows the damage; otherwise rule 5.
+- `decide(store)` wraps the arbiter: unknown `ev-*` (not in the store), unknown `C-*` (not in the contract), wrong claim id, or malformed/crashing output → rejected and logged → one regeneration → else a human-review decision with `citation_invalid`, recorded in the store. `CitationReport` counts rejections and regenerations.
+- Results: the 4 required cases match `expected-results.json` (incl. required citations; SYN-001 eligible 1550 EUR); dev 20/20 on decision, route, fraud_risk, eligible amount and rule, all 7 rules exercised. Held-out not used.
+- Blind test: the store is serialized, the raw files are deleted, all file access is blocked, and the decision is identical.
 
 ## Phase 9 — Orchestrator, letter, CLI, required tests (Thu morning)
 

@@ -26,6 +26,7 @@ TESTS = {
         "tests/test_image_agent.py"],
     5: ["tests/test_contract_rag.py"],
     7: ["tests/test_fraud_consistency.py"],
+    8: ["tests/test_arbiter.py", "tests/test_citations.py", "tests/test_blind_arbiter.py"],
 }
 
 
@@ -211,7 +212,38 @@ def demo_7() -> None:
             print(f"    issue  {issue}")
 
 
-DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3, 4: demo_4, 5: demo_5, 7: demo_7}
+def demo_8() -> None:
+    from tests.pipeline import build_store
+    from vericlaim.arbiter import arbitrate
+    from vericlaim.citations import decide
+    from vericlaim.ingest import load_claim, load_claims
+
+    title("Phase 8 demo: blind arbiter + citation validator")
+    expected = {e["claim_id"]: e for e in json.loads(
+        (ROOT / "data/synthetic-dataset/expected-results.json").read_text(encoding="utf-8"))}
+    for result in load_claims(ROOT / "data/synthetic-dataset"):
+        decision, report = decide(build_store(result))
+        e = expected[decision.claim_id]
+        ok = (decision.decision == e["coverage_decision"] and decision.route == e["route"]
+              and decision.fraud_risk == e["fraud_risk"] and set(e["required_citations"]) <= set(decision.citations))
+        print(f"{decision.claim_id}: rule {decision.rule} -> {decision.decision} / {decision.route} / "
+              f"fraud_risk={decision.fraud_risk} amount={decision.eligible_amount_eur} "
+              f"confidence={decision.confidence}  {'OK vs expected' if ok else '!! DIFFERS from expected'}")
+        print(f"    citations: {decision.citations}")
+        print(f"    {decision.explanation}")
+    sample = arbitrate(build_store(load_claim(ROOT / "data/sample-claim")))
+    print(f"Sample claim: rule {sample.rule} -> {sample.route}: {sample.explanation}")
+
+    print("Invented citation, twice (validator rejects, regenerates once, then escalates):")
+    store = build_store(next(r for r in load_claims(ROOT / "data/synthetic-dataset")
+                             if r.claim.claim_id == "CLM-SYN-001"))
+    liar = lambda s, attempt: arbitrate(s).model_copy(update={"citations": ["C-01", "ev-invented"]})
+    decision, report = decide(store, liar)
+    print(f"    rejected={report.rejected_outputs} regenerations={report.regenerations} -> {decision.route}, "
+          f"errors={[str(x) for x in decision.error_states]}")
+
+
+DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3, 4: demo_4, 5: demo_5, 7: demo_7, 8: demo_8}
 
 
 def check_environment() -> bool:
