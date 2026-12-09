@@ -29,7 +29,7 @@ Same format as `data/synthetic-dataset/`, so `vericlaim.ingest.load_claims("eval
 | `claims.json` | Claims. Attachments are relative to the split folder (`cases/HO-001/photo-1-front.svg`). |
 | `policies.json` | One policy per case (`POL-<case>`), with varied dates, coverage and deductible. |
 | `expected-results.json` | Labels in the `expected-results.json` format, plus `eligible_amount_eur` and the arbiter `rule` number. |
-| `cases-meta.json` | Template name, perturbation, notes, and the **ground truth of every extracted field** (estimate amount, date and zones; each photo's view, zone and severity). Used for the extraction metrics. Agents must never read it. |
+| `cases-meta.json` | Template name, perturbation, notes, and the **ground truth of every extracted field** (estimate amount, date and zones; each photo's view, zone and severity). Used for the extraction metrics: skip `truth.estimate` when `truth.missing_files` lists the estimate (the file was never written). Agents must never read it. |
 | `cases/<case>/` | Synthetic SVG photos and repair estimates (`.txt`, sometimes an empty file or a corrupt `.pdf`). |
 
 Case ids are shuffled, so an id does not reveal the template.
