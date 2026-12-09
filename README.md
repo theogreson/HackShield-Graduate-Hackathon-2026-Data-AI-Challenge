@@ -85,3 +85,46 @@ pytest
 ```
 
 The CLI (`python -m vericlaim run data/sample-claim`, `run-synthetic`, `eval`) is added in Phase 9 of [PLAN.md](PLAN.md).
+
+## Team workflow (team 2bsy)
+
+| Who | GitHub | Owns |
+| :--- | :--- | :--- |
+| Nassim Ouali | @NassimOUALI | Software dev: ingestion, form/policy/document agents, held-out set, arbiter + citation validator, orchestrator, CLI, demo |
+| Samna Wadia | @theogreson | AI / RAG / ML: contract RAG, image agent + VehiDE, fraud score + consistency, LLM explainer, evaluation |
+
+Full split and phases: [PLAN.md](PLAN.md).
+
+**Rule: one branch per feature.** Nobody commits directly on `BRANCH_2bsy` (the team's main branch on the `private` remote). Each feature lives on its own branch, conflicts are fixed on that branch, and only tested work is merged.
+
+```bash
+# 1. Start from an up-to-date team branch
+git checkout BRANCH_2bsy
+git pull private BRANCH_2bsy
+
+# 2. Create the feature branch: feat/<phase>-<topic>, fix/<topic>, docs/<topic>, eval/<topic>
+git checkout -b feat/p2-ingestion
+
+# 3. Work in small commits (one per PLAN.md checkbox) and push the branch
+git add <files>
+git commit -m "feat: load synthetic claims into the Claim model"
+git push -u private feat/p2-ingestion
+
+# 4. Before merging, bring in your teammate's work and fix conflicts HERE, not on BRANCH_2bsy
+git fetch private
+git merge private/BRANCH_2bsy
+#    ...resolve conflicts, then: git add <files> && git commit
+pytest
+git push
+
+# 5. Open a PR into BRANCH_2bsy, merge when pytest is green, then delete the branch
+gh pr create --base BRANCH_2bsy --fill
+git checkout BRANCH_2bsy && git pull private BRANCH_2bsy
+git branch -d feat/p2-ingestion
+```
+
+Rules:
+- Never force-push `BRANCH_2bsy`, and never push to `main`.
+- Keep branches short (a few hours at most) so conflicts stay small. Merge often.
+- If two features touch the same shared file (e.g. `vericlaim/schemas.py`), the first to merge wins and the other merges `BRANCH_2bsy` into their branch before continuing.
+- Never commit `.env`, API keys, VehiDE images, weights over 50 MB or real personal data.
