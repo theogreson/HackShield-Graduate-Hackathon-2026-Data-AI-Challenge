@@ -1,0 +1,6 @@
+DOCUMENT SYNTHETIQUE - DEVIS DE REPARATION
+Reference: DEV-HO-033
+Vehicule: modele fictif VC-14
+Zone: portiere arriere gauche et aile arriere gauche
+Montant total TTC: 3100 EUR
+Date du devis: 07/11/2026

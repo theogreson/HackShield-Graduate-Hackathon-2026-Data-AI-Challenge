@@ -1,0 +1,604 @@
+[
+  {
+    "claim_id": "CLM-HO-001",
+    "policy_id": "POL-HO-001",
+    "incident": {
+      "date": "2026-11-11",
+      "type": "collision",
+      "description": "Heavy damage on the front right fender after an alleged incident."
+    },
+    "estimated_amount_eur": 5890,
+    "attachments": [
+      "cases/HO-001/photo-1-side_right.svg",
+      "cases/HO-001/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-002",
+    "policy_id": "POL-HO-002",
+    "incident": {
+      "date": "2026-11-24",
+      "type": "collision",
+      "description": "Impact on the trunk at low speed."
+    },
+    "estimated_amount_eur": 2220,
+    "attachments": [
+      "cases/HO-002/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-003",
+    "policy_id": "POL-HO-003",
+    "incident": {
+      "date": "2026-09-27",
+      "type": "collision",
+      "description": "Severe impact on the front bumper in traffic."
+    },
+    "estimated_amount_eur": 4880,
+    "attachments": [
+      "cases/HO-003/photo-1-side_left.svg",
+      "cases/HO-003/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-004",
+    "policy_id": "POL-HO-004",
+    "incident": {
+      "date": "2026-11-11",
+      "type": "collision",
+      "description": "Impact on the hood at low speed."
+    },
+    "estimated_amount_eur": 1420,
+    "attachments": [
+      "cases/HO-004/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-005",
+    "policy_id": "POL-HO-005",
+    "incident": {
+      "date": "2026-11-28",
+      "type": "collision",
+      "description": "Dent on the front right door in a car park."
+    },
+    "estimated_amount_eur": 2380,
+    "attachments": [
+      "cases/HO-005/photo-1-side_right.svg",
+      "cases/HO-005/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-006",
+    "policy_id": "POL-HO-006",
+    "incident": {
+      "date": "2026-09-11",
+      "type": "mechanical_failure",
+      "description": "Engine failure without a collision."
+    },
+    "estimated_amount_eur": 6300,
+    "attachments": [
+      "cases/HO-006/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-007",
+    "policy_id": "POL-HO-007",
+    "incident": {
+      "date": "2026-09-19",
+      "type": "collision",
+      "description": "Impact on the rear left fender in traffic."
+    },
+    "estimated_amount_eur": 2310,
+    "attachments": [
+      "cases/HO-007/photo-1-side_left.svg",
+      "cases/HO-007/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-008",
+    "policy_id": "POL-HO-008",
+    "incident": {
+      "date": "2026-10-25",
+      "type": "collision",
+      "description": "Heavy damage on the front bumper in a car park."
+    },
+    "estimated_amount_eur": 560,
+    "attachments": [
+      "cases/HO-008/photo-1-front.svg",
+      "cases/HO-008/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-009",
+    "policy_id": "POL-HO-009",
+    "incident": {
+      "date": "2026-10-10",
+      "type": "collision",
+      "description": "Dent on the rear right door in a car park."
+    },
+    "estimated_amount_eur": 1690,
+    "attachments": [
+      "cases/HO-009/photo-1-side_right.svg",
+      "cases/HO-009/photo-2-side_left.svg",
+      "cases/HO-009/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-010",
+    "policy_id": "POL-HO-010",
+    "incident": {
+      "date": "2026-11-16",
+      "type": "collision",
+      "description": "Severe impact on the front bumper at a roundabout."
+    },
+    "estimated_amount_eur": 6240,
+    "attachments": [
+      "cases/HO-010/photo-1-front.svg",
+      "cases/HO-010/photo-2-rear.svg",
+      "cases/HO-010/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-011",
+    "policy_id": "POL-HO-011",
+    "incident": {
+      "date": "2026-11-14",
+      "type": "collision",
+      "description": "Minor scrape on the rear right fender in traffic."
+    },
+    "estimated_amount_eur": 700,
+    "attachments": [
+      "cases/HO-011/photo-1-side_right.svg"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-012",
+    "policy_id": "POL-HO-012",
+    "incident": {
+      "date": "2026-11-06",
+      "type": "mechanical_failure",
+      "description": "Gearbox breakdown on the motorway."
+    },
+    "estimated_amount_eur": 17490,
+    "attachments": [
+      "cases/HO-012/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-013",
+    "policy_id": "POL-HO-013-UNKNOWN",
+    "incident": {
+      "date": "2026-09-06",
+      "type": "collision",
+      "description": "Impact on the front right door in traffic."
+    },
+    "estimated_amount_eur": 1740,
+    "attachments": [
+      "cases/HO-013/photo-1-side_right.svg",
+      "cases/HO-013/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-014",
+    "policy_id": "POL-HO-014",
+    "incident": {
+      "date": "2026-09-26",
+      "type": "collision",
+      "description": "Heavy damage on the front right door at low speed."
+    },
+    "estimated_amount_eur": 5290,
+    "attachments": [
+      "cases/HO-014/photo-1-rear.svg",
+      "cases/HO-014/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-015",
+    "policy_id": "POL-HO-015",
+    "incident": {
+      "date": "2026-11-11",
+      "type": "collision",
+      "description": "Severe impact on the rear right fender in traffic."
+    },
+    "estimated_amount_eur": 5080,
+    "attachments": [
+      "cases/HO-015/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-016",
+    "policy_id": "POL-HO-016",
+    "incident": {
+      "date": "2026-10-09",
+      "type": "collision",
+      "description": "Minor scrape on the rear left door in a car park."
+    },
+    "estimated_amount_eur": 430,
+    "attachments": [
+      "cases/HO-016/photo-1-side_left.svg",
+      "cases/HO-016/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-017",
+    "policy_id": "POL-HO-017",
+    "incident": {
+      "date": "2026-09-07",
+      "type": "mechanical_failure",
+      "description": "Engine failure without a collision."
+    },
+    "estimated_amount_eur": 5140,
+    "attachments": [
+      "cases/HO-017/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-018",
+    "policy_id": "POL-HO-018",
+    "incident": {
+      "date": "2026-11-06",
+      "type": "collision",
+      "description": "Heavy damage on the front left door in traffic."
+    },
+    "estimated_amount_eur": 5560,
+    "attachments": [
+      "cases/HO-018/photo-1-side_left.svg",
+      "cases/HO-018/photo-2-rear.svg",
+      "cases/HO-018/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-019",
+    "policy_id": "POL-HO-019",
+    "incident": {
+      "date": "2026-11-25",
+      "type": "collision",
+      "description": "Heavy damage on the front right fender at low speed."
+    },
+    "estimated_amount_eur": 8480,
+    "attachments": [
+      "cases/HO-019/photo-1-side_right.svg",
+      "cases/HO-019/photo-2-front.svg",
+      "cases/HO-019/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-020",
+    "policy_id": "POL-HO-020",
+    "incident": {
+      "date": "2026-09-07",
+      "type": "collision",
+      "description": "Collision damage on the rear left fender after an alleged incident."
+    },
+    "estimated_amount_eur": 3100,
+    "attachments": [
+      "cases/HO-020/photo-1-side_left.svg",
+      "cases/HO-020/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-021",
+    "policy_id": "POL-HO-021",
+    "incident": {
+      "date": "2026-10-06",
+      "type": "collision",
+      "description": "Severe impact on the hood while parking."
+    },
+    "estimated_amount_eur": 6700,
+    "attachments": [
+      "cases/HO-021/photo-1-front.svg",
+      "cases/HO-021/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-022",
+    "policy_id": "POL-HO-022",
+    "incident": {
+      "date": "2026-10-04",
+      "type": "collision",
+      "description": "Minor scrape on the front left fender at low speed."
+    },
+    "estimated_amount_eur": 460,
+    "attachments": [
+      "cases/HO-022/photo-1-side_left.svg",
+      "cases/HO-022/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-023",
+    "policy_id": "POL-HO-023",
+    "incident": {
+      "date": "2026-10-25",
+      "type": "collision",
+      "description": "Dent on the front right fender at a roundabout."
+    },
+    "estimated_amount_eur": 2260,
+    "attachments": [
+      "cases/HO-023/photo-1-side_right.svg",
+      "cases/HO-023/photo-2-rear.svg",
+      "cases/HO-023/repair-estimate.pdf"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-024",
+    "policy_id": "POL-HO-024",
+    "incident": {
+      "date": "2026-11-18",
+      "type": "collision",
+      "description": "Severe impact on the front bumper at low speed."
+    },
+    "estimated_amount_eur": 7260,
+    "attachments": [
+      "cases/HO-024/photo-1-front.svg",
+      "cases/HO-024/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-025",
+    "policy_id": "POL-HO-025",
+    "incident": {
+      "date": "2026-09-22",
+      "type": "collision",
+      "description": "Collision damage on the trunk in a car park."
+    },
+    "estimated_amount_eur": 7420,
+    "attachments": [
+      "cases/HO-025/photo-1-rear.svg",
+      "cases/HO-025/photo-2-side_right.svg",
+      "cases/HO-025/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-026",
+    "policy_id": "POL-HO-026",
+    "incident": {
+      "date": "2026-09-11",
+      "type": "collision",
+      "description": "Severe impact on the front bumper at a roundabout."
+    },
+    "estimated_amount_eur": 830,
+    "attachments": [
+      "cases/HO-026/photo-1-front.svg",
+      "cases/HO-026/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-027",
+    "policy_id": "POL-HO-027-UNKNOWN",
+    "incident": {
+      "date": "2026-09-17",
+      "type": "collision",
+      "description": "Dent on the rear left fender in traffic."
+    },
+    "estimated_amount_eur": 1960,
+    "attachments": [
+      "cases/HO-027/photo-1-side_left.svg",
+      "cases/HO-027/photo-2-rear.svg",
+      "cases/HO-027/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-028",
+    "policy_id": "POL-HO-028",
+    "incident": {
+      "date": "2026-09-24",
+      "type": "collision",
+      "description": "Severe impact on the trunk at low speed."
+    },
+    "estimated_amount_eur": 6740,
+    "attachments": [
+      "cases/HO-028/photo-1-rear.svg",
+      "cases/HO-028/photo-2-side_right.svg",
+      "cases/HO-028/repair-estimate.pdf"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-029",
+    "policy_id": "POL-HO-029",
+    "incident": {
+      "date": "2026-11-20",
+      "type": "collision",
+      "description": "Dent on the trunk at low speed."
+    },
+    "estimated_amount_eur": 2180,
+    "attachments": [
+      "cases/HO-029/photo-1-rear.svg",
+      "cases/HO-029/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-030",
+    "policy_id": "POL-HO-030",
+    "incident": {
+      "date": "2026-10-11",
+      "type": "collision",
+      "description": "Minor scrape on the hood at low speed."
+    },
+    "estimated_amount_eur": 280,
+    "attachments": [
+      "cases/HO-030/photo-1-front.svg",
+      "cases/HO-030/photo-2-side_left.svg",
+      "cases/HO-030/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-031",
+    "policy_id": "POL-HO-031",
+    "incident": {
+      "date": "2026-10-18",
+      "type": "mechanical_failure",
+      "description": "Engine stopped while driving."
+    },
+    "estimated_amount_eur": 5230,
+    "attachments": [
+      "cases/HO-031/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-032",
+    "policy_id": "POL-HO-032",
+    "incident": {
+      "date": "2026-11-03",
+      "type": "collision",
+      "description": "Collision damage on the rear right door in traffic."
+    },
+    "estimated_amount_eur": 2530,
+    "attachments": [
+      "cases/HO-032/photo-1-side_right.svg",
+      "cases/HO-032/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-033",
+    "policy_id": "POL-HO-033",
+    "incident": {
+      "date": "2026-11-14",
+      "type": "collision",
+      "description": "Heavy damage on the rear left door after an alleged incident."
+    },
+    "estimated_amount_eur": 12610,
+    "attachments": [
+      "cases/HO-033/photo-1-side_left.svg",
+      "cases/HO-033/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-034",
+    "policy_id": "POL-HO-034",
+    "incident": {
+      "date": "2026-11-08",
+      "type": "collision",
+      "description": "Dent on the hood at a roundabout."
+    },
+    "estimated_amount_eur": 2040,
+    "attachments": [
+      "cases/HO-034/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-035",
+    "policy_id": "POL-HO-035",
+    "incident": {
+      "date": "2026-11-12",
+      "type": "collision",
+      "description": "Minor scrape on the rear right fender at low speed."
+    },
+    "estimated_amount_eur": 840,
+    "attachments": [
+      "cases/HO-035/photo-1-side_right.svg",
+      "cases/HO-035/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-036",
+    "policy_id": "POL-HO-036",
+    "incident": {
+      "date": "2026-09-09",
+      "type": "collision",
+      "description": "Dent on the rear bumper in a car park."
+    },
+    "estimated_amount_eur": 2420,
+    "attachments": [
+      "cases/HO-036/photo-1-rear.svg",
+      "cases/HO-036/photo-2-front.svg"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-037",
+    "policy_id": "POL-HO-037",
+    "incident": {
+      "date": "2026-10-01",
+      "type": "collision",
+      "description": "Heavy damage on the rear bumper after an alleged incident."
+    },
+    "estimated_amount_eur": 7770,
+    "attachments": [
+      "cases/HO-037/photo-1-rear.svg",
+      "cases/HO-037/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-038",
+    "policy_id": "POL-HO-038",
+    "incident": {
+      "date": "2026-10-05",
+      "type": "collision",
+      "description": "Collision damage on the hood at low speed."
+    },
+    "estimated_amount_eur": 7990,
+    "attachments": [
+      "cases/HO-038/photo-1-front.svg",
+      "cases/HO-038/photo-2-side_right.svg",
+      "cases/HO-038/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-039",
+    "policy_id": "POL-HO-039",
+    "incident": {
+      "date": "2026-09-23",
+      "type": "collision",
+      "description": "Collision damage on the rear bumper in traffic."
+    },
+    "estimated_amount_eur": 3190,
+    "attachments": [
+      "cases/HO-039/photo-1-rear.svg",
+      "cases/HO-039/photo-2-front.svg",
+      "cases/HO-039/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "CLM-HO-040",
+    "policy_id": "POL-HO-040",
+    "incident": {
+      "date": "2026-10-20",
+      "type": "collision",
+      "description": "Impact on the front right door in traffic."
+    },
+    "estimated_amount_eur": 2070,
+    "attachments": [
+      "cases/HO-040/photo-1-side_right.svg",
+      "cases/HO-040/repair-estimate.txt"
+    ],
+    "reported_by": "policyholder"
+  }
+]
