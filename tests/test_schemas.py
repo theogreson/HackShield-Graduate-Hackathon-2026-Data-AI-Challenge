@@ -73,3 +73,55 @@ def test_error_states_recorded_in_store():
     assert store.to_contract_dict()["error_states"][0]["state"] == "invalid_input"
     with pytest.raises(ValidationError):
         store.add_error("crashed", "ingest", "x")
+
+
+def _extended_store(**overrides):
+    from vericlaim.schemas import (
+        ConsistencyAssessment,
+        ConsistencyIssue,
+        ConsistencyStatus,
+        FraudAssessment,
+        FraudRisk,
+        FraudSignal,
+    )
+
+    evs = [
+        make_ev(),
+        make_ev("ev-pdf-estimate-date", source_type="pdf", attributes={"estimate_date": "2026-11-18"}),
+    ]
+    sig = FraudSignal(
+        id="estimate_before_incident",
+        weight=0.4,
+        reason="The repair estimate is dated before the declared incident.",
+        evidence_ids=["ev-form-incident-date", "ev-pdf-estimate-date"],
+    )
+    issue = ConsistencyIssue(reason=sig.reason, evidence_ids=sig.evidence_ids)
+    data = dict(
+        claim_id="CLM-SYN-003",
+        evidences=evs,
+        fraud=FraudAssessment.from_signals(0.7, FraudRisk.HIGH, [sig]),
+        consistency=ConsistencyAssessment.from_issues(ConsistencyStatus.INCONSISTENT, [issue]),
+    )
+    data.update(overrides)
+    return EvidenceStore(**data)
+
+
+def test_extended_fraud_and_consistency():
+    store = _extended_store()
+    assert store.is_complete()
+    assert store.fraud.signals == [store.fraud.signal_details[0].reason]
+    assert store.consistency.issues == [store.consistency.issue_details[0].reason]
+
+
+def test_signal_citing_unknown_evidence_rejected():
+    with pytest.raises(ValidationError, match="unknown evidence ids"):
+        _extended_store(evidences=[make_ev()])  # ev-pdf-estimate-date is gone
+
+
+def test_signal_needs_evidence_and_bounded_weight():
+    from vericlaim.schemas import FraudSignal
+
+    with pytest.raises(ValidationError):
+        FraudSignal(id="x", weight=0.2, reason="r", evidence_ids=[])
+    with pytest.raises(ValidationError):
+        FraudSignal(id="x", weight=1.5, reason="r", evidence_ids=["ev-a"])

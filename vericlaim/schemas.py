@@ -47,18 +47,57 @@ class ConsistencyStatus(StrEnum):
     INCONSISTENT = "inconsistent"
 
 
+class FraudRisk(StrEnum):
+    LOW = "low"
+    HIGH = "high"
+    UNKNOWN = "unknown"  # key evidence missing: nothing to compare against
+
+
+EvidenceId = Annotated[str, Field(pattern=EVIDENCE_ID_PATTERN)]
+
+
+class FraudSignal(_Model):
+    """One explainable fraud signal. A signal is never proof of fraud (C-04)."""
+
+    id: str = Field(pattern=r"^[a-z0-9_-]+$")  # e.g. "amount_mismatch"
+    weight: float = Field(ge=0, le=1)  # contribution to the score
+    reason: str = Field(min_length=1)  # readable, shown to the reviewer
+    evidence_ids: list[EvidenceId] = Field(min_length=1)
+
+
+class ConsistencyIssue(_Model):
+    reason: str = Field(min_length=1)
+    evidence_ids: list[EvidenceId] = Field(min_length=1)
+
+
 class FraudAssessment(_Model):
-    """The store's ``fraud`` field."""
+    """The store's ``fraud`` field.
+
+    ``score`` and ``signals`` are the starter contract. ``risk`` and
+    ``signal_details`` are our extension (design decision 8); ``signals`` holds
+    the readable reasons of ``signal_details``.
+    """
 
     score: float = Field(ge=0, le=1)
     signals: list[str] = Field(default_factory=list)
+    risk: FraudRisk = FraudRisk.UNKNOWN
+    signal_details: list[FraudSignal] = Field(default_factory=list)
+
+    @classmethod
+    def from_signals(cls, score: float, risk: FraudRisk, details: list[FraudSignal]) -> FraudAssessment:
+        return cls(score=score, risk=risk, signals=[d.reason for d in details], signal_details=details)
 
 
 class ConsistencyAssessment(_Model):
-    """The store's ``consistency`` field."""
+    """The store's ``consistency`` field (``issue_details`` is our extension)."""
 
     status: ConsistencyStatus
     issues: list[str] = Field(default_factory=list)
+    issue_details: list[ConsistencyIssue] = Field(default_factory=list)
+
+    @classmethod
+    def from_issues(cls, status: ConsistencyStatus, details: list[ConsistencyIssue]) -> ConsistencyAssessment:
+        return cls(status=status, issues=[d.reason for d in details], issue_details=details)
 
 
 class ErrorState(StrEnum):
@@ -100,6 +139,20 @@ class EvidenceStore(_Model):
             if ev.evidence_id in seen:
                 raise ValueError(f"duplicate evidence_id: {ev.evidence_id}")
             seen.add(ev.evidence_id)
+        return self
+
+    @model_validator(mode="after")
+    def _references_exist(self) -> EvidenceStore:
+        """Fraud signals and consistency issues may only cite evidence in this store."""
+        known = self.ids()
+        refs: list[str] = []
+        if self.fraud:
+            refs += [i for d in self.fraud.signal_details for i in d.evidence_ids]
+        if self.consistency:
+            refs += [i for d in self.consistency.issue_details for i in d.evidence_ids]
+        missing = sorted(set(refs) - known)
+        if missing:
+            raise ValueError(f"fraud/consistency cite unknown evidence ids: {missing}")
         return self
 
     # --- helpers -----------------------------------------------------------
@@ -153,12 +206,6 @@ class Route(StrEnum):
     AUTOMATIC = "automatic"
     HUMAN_REVIEW = "human_review"
     FRAUD_REVIEW = "fraud_review"
-
-
-class FraudRisk(StrEnum):
-    LOW = "low"
-    HIGH = "high"
-    UNKNOWN = "unknown"  # key evidence missing: nothing to compare against
 
 
 class Decision(_Model):
