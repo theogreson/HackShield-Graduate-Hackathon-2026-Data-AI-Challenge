@@ -3,6 +3,7 @@
     python -m vericlaim run data/sample-claim            # one claim folder or claim JSON
     python -m vericlaim run data/synthetic-dataset       # every claim of a dataset
     python -m vericlaim run-synthetic                    # the 4 required cases + perturbations + report
+    python -m vericlaim demo                             # readable walk-through of the 3 demo cases
 
 Results go to ``results/`` (``--out`` to change it): ``<claim_id>.json`` per claim
 (decision, letter, evidence store, trace). ``run-synthetic`` also writes
@@ -87,6 +88,28 @@ def cmd_run_synthetic(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def cmd_demo(args: argparse.Namespace) -> int:
+    from vericlaim import orchestrator
+    from vericlaim.demo import DEMO_CASES, render, use_color
+
+    color = use_color() and not args.no_color
+    if args.path:
+        results = [(None, r) for r in orchestrator.run_path(args.path)]
+        if args.claim:
+            results = [(t, r) for t, r in results if r.claim_id in args.claim]
+            if not results:
+                print(f"no claim {', '.join(args.claim)} in {args.path}", file=sys.stderr)
+                return 2
+    else:
+        cases = [c for c in DEMO_CASES if not args.case or c.key in args.case]
+        results = [(c.title, c.run()) for c in cases]
+    for i, (title, result) in enumerate(results):
+        if i and args.pause:
+            input("-- press Enter for the next case --")
+        print(render(result, title=title, letter=args.letter, color=color, full=args.full))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m vericlaim", description=__doc__.split("\n\n")[0])
     parser.add_argument("-v", "--verbose", action="store_true", help="show warnings (rejected outputs, retries)")
@@ -101,6 +124,17 @@ def main(argv: list[str] | None = None) -> int:
     p_syn.add_argument("--dataset", default=str(DEFAULT_DATASET))
     p_syn.add_argument("--out", default=str(DEFAULT_OUT))
     p_syn.set_defaults(func=cmd_run_synthetic)
+
+    p_demo = sub.add_parser("demo", help="readable walk-through: agents -> evidence ids -> decision (writes nothing)")
+    p_demo.add_argument("path", nargs="?", help="claim folder, claim JSON or dataset (default: the 3 demo cases)")
+    p_demo.add_argument("--claim", action="append", help="with a dataset path: only this claim id (repeatable)")
+    p_demo.add_argument("--case", action="append", choices=("normal", "suspect", "missing-file"),
+                        help="without a path: only this demo case (repeatable)")
+    p_demo.add_argument("--letter", action="store_true", help="also print the draft letter")
+    p_demo.add_argument("--full", action="store_true", help="show every retrieved clause in full")
+    p_demo.add_argument("--pause", action="store_true", help="wait for Enter between cases (live demo)")
+    p_demo.add_argument("--no-color", action="store_true")
+    p_demo.set_defaults(func=cmd_demo)
 
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.WARNING if args.verbose else logging.ERROR, format="%(message)s")
