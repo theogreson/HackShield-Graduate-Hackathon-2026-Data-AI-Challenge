@@ -84,6 +84,8 @@ pip install -r requirements.txt
 pytest
 ```
 
+On Windows, run `python` (the venv's interpreter) and **not** `python3`, which starts the system Python from the Microsoft Store without our packages.
+
 To check one phase of [PLAN.md](PLAN.md) (its tests, then a short readable demo):
 
 ```bash
