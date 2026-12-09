@@ -131,3 +131,14 @@ def test_zone_without_body_part(tmp_path):
     store, _ = run(claim_with(tmp_path, "devis.txt", ESTIMATE.replace("aile avant gauche et portiere avant gauche", "moteur")))
     zone = store.get("ev-pdf-estimate-zone")
     assert zone.attributes["zones"] == [] and zone.confidence < 0.9
+
+
+@pytest.mark.parametrize("label", ["Date du devis", "Estimate date", "Date of estimate", "Date"])
+def test_date_label_may_put_date_anywhere(label):
+    out = doc_agent.regex_extract(f"Total amount incl. VAT: 1850 EUR\n{label}: 2026-11-18\nArea: front left door\n")
+    assert out["estimate_date"] == "2026-11-18" and out["amount_eur"] == 1850
+    assert out["zone_text"] == "front left door"
+
+
+def test_validated_is_not_a_date_label():
+    assert "estimate_date" not in doc_agent.regex_extract("Validated: 2026-11-18\n")
