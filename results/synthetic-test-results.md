@@ -43,9 +43,9 @@ Each one breaks a single thing in `CLM-SYN-001` (a covered, automatic case) on a
 
 | Case | Total (ms) | Slowest step |
 | :--- | ---: | :--- |
-| `CLM-SYN-001` | 166 | image_agent (159 ms) |
-| `CLM-SYN-002` | 68 | image_agent (65 ms) |
-| `CLM-SYN-003` | 67 | image_agent (64 ms) |
+| `CLM-SYN-001` | 135 | image_agent (130 ms) |
+| `CLM-SYN-002` | 62 | image_agent (60 ms) |
+| `CLM-SYN-003` | 72 | image_agent (70 ms) |
 | `CLM-SYN-004` | 3 | ingest (1 ms) |
 
 **Overall: all checks pass.**
