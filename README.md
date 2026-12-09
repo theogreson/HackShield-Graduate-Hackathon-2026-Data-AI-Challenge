@@ -75,7 +75,7 @@ Une implementation locale est acceptable. Les services suivants sont facultatifs
 Chaque equipe doit verifier la licence des jeux de donnees externes utilises et l'indiquer dans sa presentation. Le dossier `data/sample-claim` est synthetique et fourni uniquement pour la demonstration.
 ## How to run (team 2bsy)
 
-Requires Python 3.11+ (tested on 3.13). No API key and no native libraries are needed.
+Requires Python 3.11+ (tested on 3.11, 3.12 and 3.13). No API key and no native libraries are needed.
 
 ```bash
 python -m venv .venv
