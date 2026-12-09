@@ -152,7 +152,11 @@ Each agent reads only its own files and writes `Evidence` objects with `source_r
 - [x] **Form agent**: incident date, type, description, declared amount → **commit**
 - [x] **Policy agent**: coverage list, effective dates, deductible → `contract` evidences (no `policy` source type exists) → **commit**
 - [x] **Document agent**: amount, date, zone from the estimate (regex first; optional LLM fallback with schema validation, one regeneration, rejected output logged as `extraction_failed`) → **commit**
-- [ ] **Image agent v1 (SVG)** · *@theogreson*: rasterize the SVG and measure the **red damage region** for zone (position on the car) and **severity** (area ratio). The SVGs contain no severity text, and the expected value is `moderate`. `<desc>`/`<title>` text only as a labelled weak hint, never as the sole source → **commit**
+- [x] **Image agent v1 (SVG)** · *@theogreson*: rasterize the SVG and measure the **red damage region** for zone (position on the car) and **severity** (area ratio). The SVGs contain no severity text, and the expected value is `moderate`. `<desc>`/`<title>` text only as a labelled weak hint, never as the sole source → **commit**
+  - Pixels only: text elements are stripped before rendering. View = left-right symmetry (front/rear) vs asymmetry (side), side left/right by matching the organizers' left-side image and its mirror, rear = amber tail-lights. Zone = box centre on the car layout. Severity = red area vs the organizers' labelled "moderate" box (band 0.4x–2.5x, fixed a priori).
+  - Dev images: view, zone and severity 18/18. Held-out not used. ~0.1 s per image.
+  - Writes `ev-image-<file>` with `zones`, `severity`, `damage_found`; the caption, if any, is kept as `hint` with `agrees_with_pixels` (a disagreement lowers confidence, never changes the result).
+  - Limits: synthetic rendering style only; real photos (.jpg/.png) → `extraction_failed` (needs Phase 6). Report must say the dev/held-out images come from the same generator (issue 4).
 - [x] Tests per agent (form, policy, document; image agent tests come with it), including empty/unreadable file → `low_quality` → **commit**
 
 ## Phase 5 — Contract RAG with citations (Wed)
