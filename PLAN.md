@@ -1,6 +1,6 @@
 # VeriClaim — Team 2bsy Plan
 
-**Team:** 2bsy — Samna Wadia, Nassim Ouali
+**Team:** 2bsy — Samna Wadia (**@theogreson**, AI / RAG / ML), Nassim Ouali (**@NassimOUALI**, software dev)
 **Target:** **Intermediate level** (two modalities, EvidenceStore, contract RAG with citations, explainable fraud score, human review) plus a **truly blind arbiter** (mandatory for us). VehiDE model, Streamlit UI and LLM are **stretch goals**.
 
 Guiding rule from the brief: a complete, measured chain beats shallow coverage. Every phase ends with something runnable and tested.
@@ -39,10 +39,12 @@ The window closes **"December 11 at midnight"**. 48 h from the Dec 9 00:00 openi
 | `upstream` | `BendaoudHamza/HackShield-Graduate-Hackathon-2026-Data-AI-Challenge` | Organizers' starter repo — fetch only, never push. |
 
 - Team branch: **`BRANCH_2bsy`** (email format `BRANCH_<squad name>`). Never push to `main`.
-- Optional short-lived branches per step: `git checkout -b feat/<step> BRANCH_2bsy`, merged back when tests pass.
-- **Commit after every checkbox** (small, working, tested). Style: `feat:`, `test:`, `fix:`, `docs:`, `eval:`.
-- Before pushing: `git pull --rebase private BRANCH_2bsy` → `pytest` → `git push`.
-- **No force-push** on `BRANCH_2bsy` once both of us have pulled it.
+- **One branch per feature, always.** Nobody commits directly on `BRANCH_2bsy`; it only receives merges of tested feature branches. Name: `feat/<phase>-<topic>` (e.g. `feat/p2-ingestion`, `feat/p5-contract-rag`), or `fix/<topic>`, `docs/<topic>`, `eval/<topic>`.
+- **Commit after every checkbox** on the feature branch (small, working, tested). Style: `feat:`, `test:`, `fix:`, `docs:`, `eval:`.
+- **Push the feature branch** to `private` as you go: `git push -u private feat/<phase>-<topic>`.
+- **Resolve conflicts on the feature branch, never on `BRANCH_2bsy`:** `git fetch private` → `git merge private/BRANCH_2bsy` → fix conflicts → `pytest` → push.
+- **Merge** through a PR into `BRANCH_2bsy` on the private repo (the other teammate takes a quick look when possible), only with `pytest` green. Delete the branch after merging.
+- **No force-push** on `BRANCH_2bsy`, ever. Step-by-step commands are in the README, section "Team workflow".
 - **Submission** = `git push origin BRANCH_2bsy` (the fork). *Not* the old `team-XX` flow from `COLLABORATION.md`, which the kickoff email replaced.
 - Never commit `.env`, API keys, VehiDE images or weights over 50 MB, or real personal data.
 
@@ -136,7 +138,7 @@ models/             README + download script for VehiDE weights (weights gitigno
 - [ ] Required fields, attachment existence, supported types; missing/unsupported file → flagged error state, never a crash → **commit**
 - [ ] Tests: valid claim, missing attachment, unsupported type, unknown policy id → **commit**
 
-## Phase 3 — Held-out set, frozen early (Wed) · *by the teammate not writing fraud rules*
+## Phase 3 — Held-out set, frozen early (Wed) · **@NassimOUALI** (not the one writing fraud rules)
 
 - [ ] `eval/generate_cases.py`: ≈30–50 synthetic cases from templates (clean collision, excluded type, missing estimate, date before incident, amount inflation, zone mismatch, severity mismatch, outside policy period, unreadable file, malformed agent output) with labels in the `expected-results.json` format: `coverage_decision`, `route`, `fraud_risk`, `required_citations` → **commit**
 - [ ] Split: `dev` (may tune on it) / `heldout` (**frozen, committed, never edited after this commit**) → **commit**
@@ -244,13 +246,17 @@ Trade-off we accept: multimodality is worth **20 pts**. Without a real vision mo
 
 ## Work split
 
-| Teammate A | Teammate B |
+Split by profile: **@NassimOUALI** (software dev) owns the pipeline plumbing, deterministic rules and app; **@theogreson** (AI / RAG / ML) owns the models, retrieval, scoring and metrics. The held-out set is built by @NassimOUALI because @theogreson writes the fraud rules.
+
+| @NassimOUALI — software dev | @theogreson — AI / RAG / ML |
 | :--- | :--- |
 | Phase 1 schemas + interfaces (**together**) | Phase 1 schemas + interfaces (**together**) |
-| Phase 2 ingestion | Phase 3 held-out set (frozen before rules exist) |
-| Phase 4 form, policy, document agents | Phase 4 image agent v1 (+ Phase 6 VehiDE, stretch) |
-| Phase 7 fraud + consistency (written into the store) | Phase 5 contract RAG, Phase 8 arbiter + validator |
-| Phase 10 evaluation | Phase 9 orchestrator/CLI, Phase 11 CLI demo (+ Streamlit, stretch) |
-| Phase 12 report (results sections) | Phase 12 README + report (architecture sections) |
+| Phase 2 ingestion + validation | Phase 5 contract RAG (clause split, BM25/embeddings, coverage check) |
+| Phase 3 held-out set + case generator (frozen before rules exist) | Phase 4 image agent v1 (SVG damage region, zone, severity) |
+| Phase 4 form, policy, document agents | Phase 7 fraud score + consistency auditor (written into the store) |
+| Phase 8 blind arbiter + citation validator | Phase 8 optional LLM explainer (same citation validator) |
+| Phase 9 orchestrator, letter, CLI, E2E + perturbation tests | Phase 10 evaluation and metrics (held-out + dev) |
+| Phase 11 CLI demo (+ Streamlit, stretch) | Phase 6 VehiDE model (stretch) |
+| Phase 12 README + report (architecture, workflow, modifications) | Phase 12 report (models, datasets, results, fraud performance) |
 
 **Sync points:** after Phase 1 (schemas + interfaces), before Phase 9 (end-to-end), Thu 12:00 feature freeze.
