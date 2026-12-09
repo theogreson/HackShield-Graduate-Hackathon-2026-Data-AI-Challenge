@@ -1,9 +1,17 @@
 # VeriClaim — Team 2bsy Plan
 
 **Team:** 2bsy — Samna Wadia, Nassim Ouali
-**Target:** **Intermediate level** (two modalities, EvidenceStore, contract RAG with citations, explainable fraud score, human review) plus selected **Advanced** items: blind arbiter (mandatory for us), VehiDE-trained image model, small review UI.
+**Target:** **Intermediate level** (two modalities, EvidenceStore, contract RAG with citations, explainable fraud score, human review) plus a **truly blind arbiter** (mandatory for us). VehiDE model, Streamlit UI and LLM are **stretch goals**.
 
 Guiding rule from the brief: a complete, measured chain beats shallow coverage. Every phase ends with something runnable and tested.
+
+### Priority gate
+
+| Priority | Scope | Rule |
+| :--- | :--- | :--- |
+| **P0** | End-to-end flow: Phases 1–5, 7–9; the **4 required cases pass** | Nothing else gets attention until this is green |
+| **P1** | Phase 10 evaluation, CLI demo, Phase 12 README + PDF report | Required deliverables |
+| **Stretch** | Phase 6 VehiDE model, Streamlit UI, local LLM | **Only after the 4 cases pass.** Exception: launching the Kaggle training run (it trains unattended) if a teammate is idle |
 
 ---
 
@@ -13,7 +21,7 @@ The window closes **"December 11 at midnight"**. 48 h from the Dec 9 00:00 openi
 
 | When | Goal |
 | :--- | :--- |
-| **Wed Dec 9** | Phases 0–5 done; held-out set frozen (Phase 3); VehiDE training launched on Kaggle (Phase 6) |
+| **Wed Dec 9** | Phases 0–5 done; held-out set frozen (Phase 3); *optional:* VehiDE training launched on Kaggle if a teammate is idle |
 | **Thu Dec 10, morning** | Phases 7–9: fraud, consistency, arbiter, orchestrator; the 4 required cases pass end-to-end |
 | **Thu Dec 10, 12:00** | **Feature freeze** — only fixes, eval, docs after this |
 | **Thu Dec 10, afternoon** | Phase 10 evaluation, Phase 11 demo |
@@ -42,13 +50,13 @@ The window closes **"December 11 at midnight"**. 48 h from the Dec 9 00:00 openi
 
 ## Key design decisions (agree before coding)
 
-1. **Decision output has two axes**, matching `expected-results.json`:
-   - `coverage_decision`: `covered` | `not_covered` | `undetermined`
+1. **Decision output has two axes**. Field names follow `RESULTS_EXPECTATIONS.md`:
+   - `decision`: `covered` | `not_covered` | `undetermined`. This is the same value `expected-results.json` calls `coverage_decision`; the eval script maps `decision → coverage_decision`, and one test checks that mapping. Documented in the README.
    - `route`: `automatic` | `human_review` | `fraud_review`
 2. **Fraud risk is a category plus a score**: `fraud_risk` ∈ `low` | `high` | `unknown`, plus `fraud_score` ∈ [0, 1]. `unknown` = key evidence missing (nothing to compare against). Never say "fraud", only "fraud signals" (C-04).
 3. **Arbiter rule order** (first match wins). Coverage and exclusions come **before** fraud:
 
-   | # | Condition | coverage_decision | route | fraud_risk | Cite |
+   | # | Condition | decision | route | fraud_risk | Cite |
    | - | :--- | :--- | :--- | :--- | :--- |
    | 0 | Unrecoverable input / pipeline error | `undetermined` | `human_review` | `unknown` | error state |
    | 1 | Incident type excluded or not in policy coverage | `not_covered` | `automatic` | `low` | **C-02** (+ coverage evidence) |
@@ -64,6 +72,9 @@ The window closes **"December 11 at midnight"**. 48 h from the Dec 9 00:00 openi
 5. **Invalid output policy**: reject → log (observable) → regenerate once → if still invalid, set `citation_invalid` / `extraction_failed` and route to `human_review`. Count rejections and regenerations as metrics.
 6. **LLM**: the core is deterministic (rules + small models), so it is reproducible with no key. An optional **local LLM** (Ollama via LiteLLM, as the project sheet suggests) for the letter and explanations, with a deterministic fallback when it is unavailable. *(Confirm together.)*
 7. **Bilingual zone vocabulary**: claims are in English, the estimate and image text in French. Normalize every zone to one canonical list (`front_left_door`, `front_left_fender`, `front_bumper`, `rear`, …). A zone matches when it is in the same area or overlaps (estimate "fender + door" vs image "door" = consistent).
+8. **Truly blind arbiter: one input only.** The fraud aggregator and the consistency auditor **write their results into the EvidenceStore's `fraud` and `consistency` fields** (already in the starter schema). The arbiter's **only** input is the EvidenceStore, as `ARCHITECTURE.md` requires. No side inputs, no paths.
+   - The starter schema types `fraud.signals` and `consistency.issues` as **lists of strings**. Keep them as readable strings and add extra fields: `fraud.risk`, `fraud.signal_details[{id, weight, reason, evidence_ids}]`, `consistency.issue_details[{reason, evidence_ids}]`. The starter schema doesn't forbid additional properties, so the store **still validates against `contracts/evidence-store.schema.json`**. A test checks this.
+9. **Honest claims about results.** The held-out cases are synthetic and generated by us: they test whether rules and perturbation handling behave as designed, **not real-world insurance performance**. No real fraud base rate exists in them. VehiDE metrics (if done) are the only externally labelled numbers. The report says this explicitly.
 
 ---
 
@@ -109,9 +120,10 @@ models/             README + download script for VehiDE weights (weights gitigno
 ## Phase 1 — Schemas and shared interfaces (Wed) · **sync point**
 
 - [ ] Pydantic models mirroring `contracts/evidence-store.schema.json` (id pattern `^ev-[a-z0-9-]+$`, confidence 0–1, `source_type` enum: form/image/pdf/audio/contract) → **commit**
-- [ ] `Decision` model: `claim_id`, `coverage_decision`, `route`, `needs_human_review`, `fraud_score`, `fraud_risk`, `fraud_signals`, `eligible_amount_eur`, `citations`, `confidence`, `explanation`, `error_states` → **commit**
+- [ ] `Decision` model: `claim_id`, `decision`, `route`, `needs_human_review`, `fraud_score`, `fraud_risk`, `fraud_signals`, `eligible_amount_eur`, `citations`, `confidence`, `explanation`, `error_states` → **commit**
 - [ ] `ErrorState` enum: `invalid_input`, `low_quality`, `extraction_failed`, `citation_invalid`, `needs_human_review` → **commit**
-- [ ] **Shared interfaces** for the fraud output (`score`, `risk`, `signals[{id, weight, reason, evidence_ids}]`) and the consistency output (`status`, `issues[{reason, evidence_ids}]`), so the arbiter can be built in parallel → **commit**
+- [ ] **Extended EvidenceStore `fraud` / `consistency` fields** (design decision 8) — `fraud`: `score`, `risk`, `signals[str]`, `signal_details[{id, weight, reason, evidence_ids}]`; `consistency`: `status`, `issues[str]`, `issue_details[{reason, evidence_ids}]`. This is the shared interface, so the arbiter can be built in parallel → **commit**
+- [ ] Test: an extended store still validates against `contracts/evidence-store.schema.json` → **commit**
 - [ ] `zones.py` canonical vocabulary + FR/EN synonyms → **commit**
 - [ ] Tests: `data/sample-claim/expected-evidence-store.json` validates; a bad id is rejected → **commit**
 
@@ -126,9 +138,9 @@ models/             README + download script for VehiDE weights (weights gitigno
 
 ## Phase 3 — Held-out set, frozen early (Wed) · *by the teammate not writing fraud rules*
 
-- [ ] `eval/generate_cases.py`: ≈30–50 synthetic cases from templates (clean collision, excluded type, missing estimate, date before incident, amount inflation, zone mismatch, severity mismatch, outside policy period, unreadable file, malformed agent output) with labels: `coverage_decision`, `route`, `fraud_risk`, `required_citations` → **commit**
+- [ ] `eval/generate_cases.py`: ≈30–50 synthetic cases from templates (clean collision, excluded type, missing estimate, date before incident, amount inflation, zone mismatch, severity mismatch, outside policy period, unreadable file, malformed agent output) with labels in the `expected-results.json` format: `coverage_decision`, `route`, `fraud_risk`, `required_citations` → **commit**
 - [ ] Split: `dev` (may tune on it) / `heldout` (**frozen, committed, never edited after this commit**) → **commit**
-- [ ] Document in the report that the held-out set was written before the rules were tuned.
+- [ ] Document in the report that the held-out set was written before the rules were tuned, and that it measures rule behavior on synthetic cases, not real-world performance (design decision 9).
 
 ## Phase 4 — Specialist agents (Wed)
 
@@ -147,9 +159,10 @@ Each agent reads only its own files and writes `Evidence` objects with `source_r
 - [ ] Coverage check: incident type vs policy `coverage` (SYN-004: `mechanical_failure` on a liability-only policy → C-02) → **commit**
 - [ ] Test: the right clauses are retrieved for each of the 4 cases → **commit**
 
-## Phase 6 — VehiDE image model (launch Wed, integrate Thu) · *time-boxed: 3 h of our time*
+## Phase 6 — VehiDE image model · **STRETCH** · *time-boxed: 3 h of our time*
 
-Multimodality is worth **20 pts**, and form + estimate are both text. A real vision model moves us into the 15–20 band.
+**Gate:** integrate only after the 4 required cases pass (Phase 9). Launching the Kaggle run earlier is fine if a teammate is idle; it trains unattended.
+Trade-off we accept: multimodality is worth **20 pts**. Without a real vision model (SVG + text only) we likely land in the **7–14 band**; with it, 15–20 becomes reachable.
 
 - [ ] Kaggle notebook (free GPU, dataset already hosted): convert VehiDE VIA annotations → YOLO; fine-tune **YOLOv8n** (detect or seg) for a few epochs; export weights → **commit notebook**
 - [ ] `image_agent` v2: run the weights on CPU for real photos → damage class, zone, severity; SVG path stays for the synthetic cases → **commit**
@@ -166,13 +179,13 @@ Multimodality is worth **20 pts**, and form + estimate are both text. A real vis
   - incident shortly after policy start / outside the period
   - hedged wording ("alleged") — weak signal, low weight
   → **commit**
-- [ ] Score = bounded weighted sum (0–1); `fraud_risk` = `unknown` if key evidence is missing, else `high` if ≥ threshold, else `low`; threshold documented → **commit**
-- [ ] Consistency auditor: `consistent` / `ambiguous` / `inconsistent` + issues with evidence ids → **commit**
+- [ ] Score = bounded weighted sum (0–1); `fraud_risk` = `unknown` if key evidence is missing, else `high` if ≥ threshold, else `low`; threshold documented. Result **written into `EvidenceStore.fraud`** → **commit**
+- [ ] Consistency auditor: `consistent` / `ambiguous` / `inconsistent` + issues with evidence ids, **written into `EvidenceStore.consistency`** → **commit**
 - [ ] Tests: **all 4 cases** (001 low, 002 **unknown, not high** despite the undamaged front image, 003 high, 004 low) + a perturbed changed-date case → **commit**
 
 ## Phase 8 — Blind arbiter + citation validator (Thu morning)
 
-- [ ] Arbiter receives **only** the EvidenceStore + fraud + consistency outputs (no paths, no file access) and applies the rule table above → **commit**
+- [ ] Arbiter signature is `arbitrate(store: EvidenceStore) -> Decision`: **one input**, with `fraud` and `consistency` already filled in. No paths, no file access, no side inputs. Applies the rule table above → **commit**
 - [ ] Citation validator: every `ev-*` exists in the store, every `C-*` exists in the contract; failure → reject, log, regenerate once, else `citation_invalid` + `human_review` → **commit**
 - [ ] Test: run the arbiter with raw files unavailable → same decision → **commit**
 - [ ] Test: an injected invented citation is rejected → **commit**
@@ -183,7 +196,8 @@ Multimodality is worth **20 pts**, and form + estimate are both text. A real vis
 - [ ] Deterministic orchestrator: ingest → agents → policy/RAG → fraud → consistency → arbiter → validator → letter. Per-step timing, retries, error states recorded; the graph always runs to the end → **commit**
 - [ ] Letter draft (template; cites clauses and evidence ids) → **commit**
 - [ ] CLI: `python -m vericlaim run data/sample-claim`, `run-synthetic` → `results/<claim_id>.json`, `results/example-decision.json` → **commit**
-- [ ] **E2E tests for the 4 cases** match `expected-results.json`: `coverage_decision`, `route`, `fraud_risk`, required citations (SYN-003 needs **C-01 and C-04**) → **commit**
+- [ ] **E2E tests for the 4 cases** match `expected-results.json`: `decision` (mapped to `coverage_decision`), `route`, `fraud_risk`, required citations (SYN-003 needs **C-01 and C-04**) → **commit**
+- [ ] Test the `decision → coverage_decision` mapping → **commit**
 - [ ] Perturbation tests: missing document, contradictory date, unreadable image, malformed agent/LLM output, invented citation → **commit**
 - [ ] `results/synthetic-test-results.md`: table of the 4 cases, expected vs obtained. **Required by the email.** → **commit**
 
@@ -196,11 +210,13 @@ Multimodality is worth **20 pts**, and form + estimate are both text. A real vis
 - [ ] **Extraction & evidence**: exact match per extracted field, % of citations existing, % of citations that **support** the conclusion (manual check on a sample), schema errors, regenerated outputs → **commit**
 - [ ] **Operations**: mean and p95 latency per claim and per agent, failure rate per agent, estimated cost per claim (local = compute only; LLM tokens if used), behavior with a missing image/document/**model unavailable** → **commit**
 - [ ] **Errors per stage**: which agent caused each wrong decision → **commit**
+- [ ] **Validity statement** at the top of `results/metrics.md`: synthetic, self-generated cases; they measure rule behavior, not real-world performance (design decision 9) → **commit**
 
 ## Phase 11 — Demo (Thu afternoon)
 
-- [ ] Streamlit app: pick or upload a claim → specialist outputs → EvidenceStore with ids → decision, citations (clickable to evidence/clause), fraud signals → human-review queue → metrics page → **commit**
+- [ ] **CLI demo (P1, required)**: readable console output per claim (specialist outputs → EvidenceStore ids → decision, citations, fraud signals) → **commit**
 - [ ] Demo script (5–8 min): normal case (SYN-001), suspect case (SYN-003), degraded case (missing file) → **commit**
+- [ ] *Stretch:* Streamlit app: pick or upload a claim → specialist outputs → EvidenceStore with ids → decision, citations (clickable to evidence/clause), fraud signals → human-review queue → metrics page → **commit**
 
 ## Phase 12 — Documentation, report, submission (Thu evening)
 
@@ -214,7 +230,7 @@ Multimodality is worth **20 pts**, and form + estimate are both text. A real vis
   5. Models, algorithms, technologies
   6. Modifications to the starter project
   7. Test cases and experimental protocol
-  8. Results and metric evaluation
+  8. Results and metric evaluation (opens with the validity statement: synthetic tests, not real-world performance)
   9. Examples: correct predictions, errors, false positives
   10. Fraud-detection performance
   11. Decision accuracy and human-review rate
@@ -232,9 +248,9 @@ Multimodality is worth **20 pts**, and form + estimate are both text. A real vis
 | :--- | :--- |
 | Phase 1 schemas + interfaces (**together**) | Phase 1 schemas + interfaces (**together**) |
 | Phase 2 ingestion | Phase 3 held-out set (frozen before rules exist) |
-| Phase 4 form, policy, document agents | Phase 4 image agent v1 + Phase 6 VehiDE |
-| Phase 7 fraud + consistency | Phase 5 contract RAG, Phase 8 arbiter + validator |
-| Phase 10 evaluation | Phase 9 orchestrator/CLI, Phase 11 demo |
+| Phase 4 form, policy, document agents | Phase 4 image agent v1 (+ Phase 6 VehiDE, stretch) |
+| Phase 7 fraud + consistency (written into the store) | Phase 5 contract RAG, Phase 8 arbiter + validator |
+| Phase 10 evaluation | Phase 9 orchestrator/CLI, Phase 11 CLI demo (+ Streamlit, stretch) |
 | Phase 12 report (results sections) | Phase 12 README + report (architecture sections) |
 
 **Sync points:** after Phase 1 (schemas + interfaces), before Phase 9 (end-to-end), Thu 12:00 feature freeze.
