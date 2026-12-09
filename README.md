@@ -99,13 +99,23 @@ Run the system:
 python -m vericlaim run data/sample-claim         # one claim -> results/CLM-DEMO-001.json
 python -m vericlaim run data/synthetic-dataset    # every claim of a dataset
 python -m vericlaim run-synthetic                 # the 4 required cases + perturbations
+python -m vericlaim demo                          # readable walk-through of the 3 demo cases
 ```
 
 Each `results/<claim_id>.json` holds the decision, the draft letter, the evidence store and a per-step trace.
 `run-synthetic` also writes `results/example-decision.json` and
 [results/synthetic-test-results.md](results/synthetic-test-results.md) (expected vs obtained, perturbations,
 latency) and exits non-zero if any case does not match. Add `-v` to see rejected outputs and retries.
-The `eval` command (dev and held-out metrics) comes in Phase 10.
+
+`demo` prints, per claim, the pipeline steps, every agent's evidences with their ids (`*` = cited by the
+decision), the error states, the consistency issues and fraud signals with the evidence they compare, and
+the decision with each citation resolved to what it says. It writes nothing. Without a path it plays the
+three demo cases: normal (`CLM-SYN-001`), suspect (`CLM-SYN-003`) and a missing repair estimate (on a
+temporary copy). Options: `--case normal|suspect|missing-file`, `--claim <id>` with a dataset path,
+`--letter`, `--full` (every retrieved clause), `--pause` (Enter between cases), `--no-color`. The 5–8 minute
+presentation is in [docs/demo-script.md](docs/demo-script.md).
+
+Dev and held-out metrics: `python -m eval.run_eval` → [results/metrics.md](results/metrics.md).
 
 ## Team workflow (team 2bsy)
 
