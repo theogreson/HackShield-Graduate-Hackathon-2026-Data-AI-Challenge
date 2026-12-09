@@ -227,6 +227,7 @@ class Decision(_Model):
     confidence: float = Field(ge=0, le=1)
     explanation: str = Field(min_length=1)
     error_states: list[ErrorState] = Field(default_factory=list)
+    rule: int | None = Field(default=None, ge=0, le=6)  # arbiter rule that fired (PLAN design decision 3)
 
     @model_validator(mode="after")
     def _coherent(self) -> Decision:
