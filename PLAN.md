@@ -149,11 +149,11 @@ models/             README + download script for VehiDE weights (weights gitigno
 
 Each agent reads only its own files and writes `Evidence` objects with `source_ref` and confidence.
 
-- [ ] **Form agent**: incident date, type, description, declared amount → **commit**
-- [ ] **Policy agent**: coverage list, effective dates, deductible → `contract` evidences (no `policy` source type exists) → **commit**
-- [ ] **Document agent**: amount, date, zone from the estimate (regex first; optional LLM fallback with schema validation, one regeneration, rejected output logged as `extraction_failed`) → **commit**
-- [ ] **Image agent v1 (SVG)**: rasterize the SVG and measure the **red damage region** for zone (position on the car) and **severity** (area ratio). The SVGs contain no severity text, and the expected value is `moderate`. `<desc>`/`<title>` text only as a labelled weak hint, never as the sole source → **commit**
-- [ ] Tests per agent, including empty/unreadable file → `low_quality` → **commit**
+- [x] **Form agent**: incident date, type, description, declared amount → **commit**
+- [x] **Policy agent**: coverage list, effective dates, deductible → `contract` evidences (no `policy` source type exists) → **commit**
+- [x] **Document agent**: amount, date, zone from the estimate (regex first; optional LLM fallback with schema validation, one regeneration, rejected output logged as `extraction_failed`) → **commit**
+- [ ] **Image agent v1 (SVG)** · *@theogreson*: rasterize the SVG and measure the **red damage region** for zone (position on the car) and **severity** (area ratio). The SVGs contain no severity text, and the expected value is `moderate`. `<desc>`/`<title>` text only as a labelled weak hint, never as the sole source → **commit**
+- [x] Tests per agent (form, policy, document; image agent tests come with it), including empty/unreadable file → `low_quality` → **commit**
 
 ## Phase 5 — Contract RAG with citations (Wed)
 
