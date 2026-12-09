@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -34,6 +35,21 @@ from vericlaim.schemas import (
 )
 
 STAGE = "ingest"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def display_path(path: str | Path) -> str:
+    """Path as it may appear in results: repo-relative with ``/``.
+
+    Results are committed and published, so an absolute path would leak the local
+    folder (and user name) and differ between machines. A file outside the repo
+    shows only its name.
+    """
+    resolved = Path(path).resolve()
+    try:
+        return resolved.relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return resolved.name
 
 # The file extension decides the kind; the declared type is only cross-checked.
 SUPPORTED_EXTENSIONS: dict[str, AttachmentKind] = {
@@ -89,7 +105,7 @@ def _read_json(path: Path, errors: _Errors) -> Any:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        errors.add(f"file not found: {path}")
+        errors.add(f"file not found: {display_path(path)}")
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         errors.add(f"invalid JSON: {exc}")
     except OSError as exc:
@@ -169,7 +185,7 @@ def _parse_policy(raw: Any, pointer: str, errors: _Errors) -> Policy | None:
 def load_policies(path: str | Path) -> tuple[dict[str, Policy], list[ErrorRecord]]:
     """Read ``policies.json`` into ``{policy_id: Policy}``."""
     path = Path(path)
-    errors = _Errors(str(path))
+    errors = _Errors(display_path(path))
     raw = _read_json(path, errors)
     policies: dict[str, Policy] = {}
     if raw is None:
@@ -206,6 +222,8 @@ def _parse_attachment(raw: Any, pointer: str, base_dir: Path, errors: _Errors) -
         return None
 
     path = (base_dir / ref).resolve()
+    # Keep a relative ref as written (with /); never let an absolute one into results.
+    ref = display_path(path) if Path(ref).is_absolute() or re.match(r"^[A-Za-z]:", ref) else ref.replace("\\", "/")
     kind = SUPPORTED_EXTENSIONS.get(path.suffix.lower())
     if kind is None:
         supported = ", ".join(sorted(SUPPORTED_EXTENSIONS))
@@ -313,14 +331,14 @@ def load_claim(path: str | Path, policies: dict[str, Policy] | None = None) -> I
     path = Path(path)
     if path.is_dir():
         path = path / "claim.json"
-    errors = _Errors(str(path))
+    errors = _Errors(display_path(path))
     data = _read_json(path, errors)
     if data is None:
         return IngestResult(None, errors.items)
     if isinstance(data, list):
         errors.add("file holds a list of claims; use load_claims()")
         return IngestResult(None, errors.items)
-    return parse_claim(data, path.parent, str(path), policies)
+    return parse_claim(data, path.parent, display_path(path), policies)
 
 
 def load_claims(claims_path: str | Path, policies_path: str | Path | None = None) -> list[IngestResult]:
@@ -335,7 +353,7 @@ def load_claims(claims_path: str | Path, policies_path: str | Path | None = None
     policies_path = Path(policies_path) if policies_path else claims_path.parent / "policies.json"
 
     policies, policy_errors = load_policies(policies_path)
-    errors = _Errors(str(claims_path))
+    errors = _Errors(display_path(claims_path))
     data = _read_json(claims_path, errors)
     if data is None:
         return [IngestResult(None, errors.items + policy_errors)]
@@ -345,7 +363,7 @@ def load_claims(claims_path: str | Path, policies_path: str | Path | None = None
 
     results = []
     for i, item in enumerate(data):
-        result = parse_claim(item, claims_path.parent, f"{claims_path}#/{i}", policies)
+        result = parse_claim(item, claims_path.parent, f"{display_path(claims_path)}#/{i}", policies)
         result.errors = list(policy_errors) + result.errors
         results.append(result)
     return results
