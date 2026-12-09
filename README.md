@@ -73,3 +73,15 @@ Une implementation locale est acceptable. Les services suivants sont facultatifs
 ## Licence des donnees
 
 Chaque equipe doit verifier la licence des jeux de donnees externes utilises et l'indiquer dans sa presentation. Le dossier `data/sample-claim` est synthetique et fourni uniquement pour la demonstration.
+## How to run (team 2bsy)
+
+Requires Python 3.11+ (tested on 3.13). No API key and no native libraries are needed.
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+pytest
+```
+
+The CLI (`python -m vericlaim run data/sample-claim`, `run-synthetic`, `eval`) is added in Phase 9 of [PLAN.md](PLAN.md).

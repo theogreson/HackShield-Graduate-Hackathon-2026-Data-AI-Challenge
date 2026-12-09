@@ -1,0 +1,9 @@
+[project]
+name = "vericlaim"
+version = "0.1.0"
+description = "Traceable auto-insurance claim triage - team 2bsy"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
