@@ -1,8 +1,12 @@
 """Phase 10 evaluation: run the whole pipeline on an evaluation set and write the metrics.
 
     python -m eval.run_eval                  # held-out (headline) + dev (reported separately)
-    python -m eval.run_eval --split dev      # one split only
-    python -m eval.run_eval --out results    # where metrics.md / metrics.json go (default results/)
+    python -m eval.run_eval --split dev      # one split only: writes metrics-dev.md / .json
+    python -m eval.run_eval --out results    # where the files go (default results/)
+
+Only the full run (both splits and the perturbations) writes ``metrics.md`` /
+``metrics.json``, the committed headline files; a partial run gets its own file name,
+so it can never overwrite them.
 
 The held-out set is frozen (eval/README.md): it is only run here, never tuned on.
 Labels come from ``expected-results.json``; the ground truth of every extracted field
@@ -25,12 +29,14 @@ from typing import Any
 
 from vericlaim import orchestrator
 from vericlaim.citations import contract_clause_ids, invalid_citations
+from vericlaim.agents import doc_agent
 from vericlaim.comparisons import (
     COVERAGE_CHECK,
     DECLARED_DAMAGE,
     ESTIMATE_AMOUNT,
     ESTIMATE_DATE,
     ESTIMATE_ZONE,
+    key_evidence,
 )
 from vericlaim.ingest import REPO_ROOT, display_path, load_claims
 from vericlaim.orchestrator import RunResult
@@ -93,8 +99,16 @@ def _same_amount(got: float | None, want: float | None) -> bool:
     return got is not None and abs(got - want) < 0.01
 
 
+def _garbled_times(perturbation: dict[str, Any] | None) -> int:
+    """How many document-agent attempts the perturbation garbles (0: none)."""
+    if not perturbation or perturbation.get("type") != "malformed_agent_output":
+        return 0
+    return int(perturbation.get("times", 1)) if perturbation.get("agent") == "doc_agent" else 0
+
+
 def _extractor_for(perturbation: dict[str, Any] | None):
-    """The document-agent perturbation of the ``malformed_doc_output`` template."""
+    """The document-agent perturbation of the ``malformed_doc_output`` template: the
+    first ``times`` attempts are garbled, later ones run the real extractor."""
     if not perturbation or perturbation.get("type") != "malformed_agent_output":
         return None
     if perturbation.get("agent") != "doc_agent":
@@ -102,7 +116,7 @@ def _extractor_for(perturbation: dict[str, Any] | None):
     times = int(perturbation.get("times", 1))
 
     def garbled(text: str, attempt: int = 1) -> Any:
-        return {"amount_eur": "garbled"} if attempt <= times else None
+        return {"amount_eur": "garbled"} if attempt <= times else doc_agent.regex_extract(text, attempt)
 
     return garbled
 
@@ -114,16 +128,21 @@ def run_split(split: str, eval_dir: Path = EVAL_DIR) -> list[Case]:
     contract_clause_ids()  # load the contract once, so the first claim's latency is not the cold start
     t0 = time.perf_counter()
     ingested = load_claims(folder)
+    # load_claims reads the whole split at once: ingest time is a batch average per claim, not a per-claim measure
     per_claim = (time.perf_counter() - t0) / max(1, len(ingested))
     cases = []
     for item in ingested:
-        claim_id = item.claim.claim_id if item.claim else item.claim_id
+        claim_id = item.new_store().claim_id  # the id the result will carry
         m = meta.get(claim_id, {})
         result = orchestrator.run(item, ingest_seconds=per_claim, doc_extractor=_extractor_for(m.get("perturbation")))
-        cases.append(Case(result.claim_id, m.get("template", "?"), expected.get(result.claim_id, {}), m, result))
-    missing = sorted(set(expected) - {c.claim_id for c in cases})
-    if missing:
+        cases.append(Case(claim_id, m.get("template", "?"), expected.get(claim_id, {}), m, result))
+    run_ids = [c.claim_id for c in cases]
+    if missing := sorted(set(expected) - set(run_ids)):
         raise RuntimeError(f"{split}: expected cases not run: {missing}")
+    if unlabelled := sorted({i for i in run_ids if i not in expected}):
+        raise RuntimeError(f"{split}: claims with no label in expected-results.json: {unlabelled}")
+    if dupes := sorted({i for i in run_ids if run_ids.count(i) > 1}):
+        raise RuntimeError(f"{split}: claim ids run more than once: {dupes}")
     return cases
 
 
@@ -232,7 +251,7 @@ def _estimate_readable(truth: dict[str, Any], perturbation: dict[str, Any] | Non
     unreadable = (truth.get("unreadable") or {}).get("file", "")
     return (not any(f.startswith("repair-estimate") for f in missing)
             and not unreadable.startswith("repair-estimate")
-            and not (perturbation and perturbation.get("agent") == "doc_agent"))
+            and _garbled_times(perturbation) < 2)  # garbled once is regenerated: still a fair extraction
 
 
 def extraction_checks(c: Case) -> list[dict[str, Any]]:
@@ -300,7 +319,8 @@ def operations_metrics(cases: list[Case]) -> dict[str, Any]:
     return {
         "latency_ms": {"mean": round(statistics.fmean(totals), 1), "p95": round(p95(totals), 1),
                        "max": round(max(totals), 1), "total": round(sum(totals), 1)},
-        "per_step_ms": {k: {"mean": round(statistics.fmean(v), 2), "p95": round(p95(v), 2)}
+        # ingest is a batch average copied to every claim: its p95 would only repeat the mean
+        "per_step_ms": {k: {"mean": round(statistics.fmean(v), 2), "p95": None if k == "ingest" else round(p95(v), 2)}
                         for k, v in per_step.items()},
         "step_status": {k: dict(v) for k, v in status.items()},
         "failure_rate": {k: ratio(v["failed"] + v["crashed"], sum(n for s, n in v.items() if s != "skipped"))
@@ -317,11 +337,21 @@ def blame(c: Case) -> str:
     for agent in ("form_agent", "doc_agent", "image_agent"):
         if wrong := [r for r in bad_fields if r["agent"] == agent]:
             return agent + ": " + ", ".join(f"{r['field']} {r['obtained']!r} (expected {r['expected']!r})" for r in wrong)
-    rule = c.expected.get("rule")
-    if rule == 1 and _attr(c.store, COVERAGE_CHECK, "status") not in ("excluded", "not_in_policy"):
-        return f"contract_rag: coverage check {_attr(c.store, COVERAGE_CHECK, 'status')!r}, expected excluded"
-    if rule == 2 and _attr(c.store, PERIOD_CHECK, "status") != "outside_period":
-        return f"contract_rag: period check {_attr(c.store, PERIOD_CHECK, 'status')!r}, expected outside_period"
+    rule, got = c.expected.get("rule"), c.decision.rule
+    coverage, period = _attr(c.store, COVERAGE_CHECK, "status"), _attr(c.store, PERIOD_CHECK, "status")
+    if rule == 1 and coverage not in ("excluded", "not_in_policy"):
+        return f"contract_rag: coverage check {coverage!r}, expected excluded"
+    if rule == 2 and period != "outside_period":
+        return f"contract_rag: period check {period!r}, expected outside_period"
+    if got == 1 and rule != 1:  # the RAG excluded a claim it should not have
+        return f"contract_rag: coverage check {coverage!r} fired rule 1, expected rule {rule}"
+    if got == 2 and rule != 2:
+        return f"contract_rag: period check {period!r} fired rule 2, expected rule {rule}"
+    missing = key_evidence(c.store).missing
+    if got == 3 and rule != 3:  # an agent lost key evidence that the input had
+        return f"key evidence: missing {', '.join(missing) or 'nothing'} fired rule 3, expected rule {rule}"
+    if rule == 3 and got != 3:
+        return f"key evidence: expected something missing, but all key evidence is present (rule {got} fired)"
     if str(c.decision.fraud_risk) != c.expected["fraud_risk"]:
         return f"fraud/consistency: risk {c.decision.fraud_risk}, score {c.decision.fraud_score:g}"
     return f"arbiter: rule {c.decision.rule} fired, expected rule {rule}"
@@ -444,7 +474,8 @@ def _section(split: str, m: dict[str, Any], lines: list[str]) -> None:
               "| :--- | ---: | ---: | :--- | ---: |"]
     for step, st in o["step_status"].items():
         t = o["per_step_ms"].get(step, {"mean": 0, "p95": 0})
-        lines.append(f"| {step} | {t['mean']:g} | {t['p95']:g} | {st.get('ok', 0)} / {st.get('failed', 0)} / "
+        p95_cell = "— (batch average)" if t["p95"] is None else f"{t['p95']:g}"
+        lines.append(f"| {step} | {t['mean']:g} | {p95_cell} | {st.get('ok', 0)} / {st.get('failed', 0)} / "
                      f"{st.get('crashed', 0)} / {st.get('skipped', 0)} | {_pct(o['failure_rate'][step])} |")
     lines += ["", "A step is `failed` when it ran but its input was unusable (missing, corrupt or garbled file): "
               "on degraded templates that is the designed behavior, recorded as an error state, not a crash.", "",
@@ -501,12 +532,27 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_perturbations:
         report["perturbations"] = perturbation_metrics()
 
-    out = Path(args.out)
+    out, stem = Path(args.out), output_stem(args.split, not args.no_perturbations)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "metrics.md").write_text(render(report), encoding="utf-8", newline="\n")
-    write_json(out / "metrics.json", report)
-    print(f"Wrote {display_path(out / 'metrics.md')} and {display_path(out / 'metrics.json')}")
-    ok = all(s["decision"]["decisions_with_invalid_citation"] == 0 for s in report["splits"].values())
+    (out / f"{stem}.md").write_text(render(report), encoding="utf-8", newline="\n")
+    write_json(out / f"{stem}.json", report)
+    print(f"Wrote {display_path(out / f'{stem}.md')} and {display_path(out / f'{stem}.json')}")
+    return exit_code(report)
+
+
+def output_stem(split: str, perturbations: bool) -> str:
+    """``metrics`` only for the full run: a partial report never replaces the headline one."""
+    if split == "all" and perturbations:
+        return "metrics"
+    return "metrics-" + (split if split != "all" else "all") + ("" if perturbations else "-no-perturbations")
+
+
+def exit_code(report: dict[str, Any]) -> int:
+    """Non-zero on an invalid citation, a crashed step or a failed perturbation scenario."""
+    splits = report["splits"].values()
+    ok = (all(s["decision"]["decisions_with_invalid_citation"] == 0 for s in splits)
+          and all(s["operations"]["crashes"] == 0 for s in splits)
+          and all(p["ok"] for p in report.get("perturbations", [])))
     return 0 if ok else 1
 
 

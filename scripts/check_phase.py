@@ -274,7 +274,7 @@ def demo_10() -> None:
     print("Evaluation on the dev set (the held-out run writes results/metrics.md):")
     with tempfile.TemporaryDirectory() as out:
         code = main(["--split", "dev", "--no-perturbations", "--out", out])
-    print(f"exit code {code} (non-zero means a decision cited an id that does not exist). "
+    print(f"exit code {code} (non-zero means an invalid citation, a crashed step or a failed scenario). "
           "Run `python -m eval.run_eval` for the held-out + dev metrics.")
 
 

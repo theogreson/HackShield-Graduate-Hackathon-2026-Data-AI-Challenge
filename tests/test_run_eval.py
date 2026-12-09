@@ -5,11 +5,24 @@ citation): its scores are reported, never used as a test target to tune against.
 """
 
 import json
+import shutil
 
 import pytest
 
 from eval import run_eval
-from eval.run_eval import _extractor_for, blame, evaluate, extraction_checks, p95, prf, render, run_split
+from eval.run_eval import (
+    _estimate_readable,
+    _extractor_for,
+    blame,
+    evaluate,
+    exit_code,
+    extraction_checks,
+    output_stem,
+    p95,
+    prf,
+    render,
+    run_split,
+)
 from vericlaim.citations import contract_clause_ids
 from vericlaim.comparisons import ESTIMATE_AMOUNT
 from vericlaim.fraud import HIGH_THRESHOLD
@@ -129,8 +142,89 @@ def test_heldout_runs_without_crash_or_invalid_citation():
 
 def test_main_writes_markdown_and_json(tmp_path):
     assert run_eval.main(["--split", "dev", "--no-perturbations", "--out", str(tmp_path)]) == 0
-    data = json.loads((tmp_path / "metrics.json").read_text(encoding="utf-8"))
+    assert {p.name for p in tmp_path.iterdir()} == {"metrics-dev-no-perturbations.md",
+                                                    "metrics-dev-no-perturbations.json"}
+    data = json.loads((tmp_path / "metrics-dev-no-perturbations.json").read_text(encoding="utf-8"))
     assert set(data["splits"]) == {"dev"}
-    md = (tmp_path / "metrics.md").read_text(encoding="utf-8")
+    assert data["splits"]["dev"]["operations"]["per_step_ms"]["ingest"]["p95"] is None  # batch average only
+    md = (tmp_path / "metrics-dev-no-perturbations.md").read_text(encoding="utf-8")
     assert md.startswith("# VeriClaim metrics")
     assert str(tmp_path) not in md  # no absolute paths in published results
+
+
+# --- review fixes
+
+
+def test_partial_runs_never_use_the_headline_file_names():
+    assert output_stem("all", True) == "metrics"
+    assert output_stem("dev", True) == "metrics-dev"
+    assert output_stem("heldout", False) == "metrics-heldout-no-perturbations"
+    assert output_stem("all", False) == "metrics-all-no-perturbations"
+
+
+def test_garbled_once_recovers_with_the_real_extractor():
+    once = _extractor_for({"type": "malformed_agent_output", "agent": "doc_agent", "times": 1})
+    text = "Repair estimate\nTotal: 1 850,00 EUR\nDate: 2026-11-18"
+    assert once(text, 1) == {"amount_eur": "garbled"}
+    assert once(text, 2) == run_eval.doc_agent.regex_extract(text, 2)
+    truth = {"estimate": {"amount_eur": 1850}}
+    assert _estimate_readable(truth, {"type": "malformed_agent_output", "agent": "doc_agent", "times": 1})
+    assert not _estimate_readable(truth, {"type": "malformed_agent_output", "agent": "doc_agent", "times": 2})
+
+
+def test_garbled_once_case_recovers_end_to_end(dev):
+    from vericlaim import orchestrator
+    from vericlaim.ingest import load_claims
+
+    case = next(c for c in dev if c.template == "clean_collision")
+    item = next(i for i in load_claims(run_eval.EVAL_DIR / "dev") if i.claim and i.claim.claim_id == case.claim_id)
+    once = _extractor_for({"type": "malformed_agent_output", "agent": "doc_agent", "times": 1})
+    result = orchestrator.run(item, doc_extractor=once)
+    step = result.step("doc_agent")
+    assert step.rejected_outputs == 1 and step.regenerations == 1
+    assert result.decision.decision == case.decision.decision and "extraction_failed" not in result.decision.error_states
+
+
+def _relabel(case, **changes):
+    return run_eval.Case(case.claim_id, case.template, dict(case.expected, **changes), case.meta, case.result)
+
+
+def test_blame_rag_when_it_excludes_a_claim_it_should_not(dev):
+    """Rule 1 fired, the label expected a covered claim: the RAG, not the arbiter, is at fault."""
+    case = next(c for c in dev if c.decision.rule == 1)
+    wrong = _relabel(case, rule=6, coverage_decision="covered", route="automatic")
+    assert blame(wrong).startswith("contract_rag: coverage check")
+    case2 = next(c for c in dev if c.decision.rule == 2)
+    assert blame(_relabel(case2, rule=6, coverage_decision="covered")).startswith("contract_rag: period check")
+
+
+def test_blame_key_evidence_both_ways(dev):
+    lost = next(c for c in dev if c.decision.rule == 3 and c.template == "missing_estimate")
+    assert blame(_relabel(lost, rule=6, coverage_decision="covered", route="automatic")).startswith(
+        "key evidence: missing repair estimate amount")
+    clean = next(c for c in dev if c.template == "clean_collision")
+    assert blame(_relabel(clean, rule=3, coverage_decision="undetermined", route="human_review")).startswith(
+        "key evidence: expected something missing")
+
+
+def _copy_split(tmp_path):
+    shutil.copytree(run_eval.EVAL_DIR / "dev", tmp_path / "dev")
+    return tmp_path / "dev"
+
+
+def test_unlabelled_claim_is_named_not_a_keyerror(tmp_path):
+    folder = _copy_split(tmp_path)
+    labels = json.loads((folder / "expected-results.json").read_text(encoding="utf-8"))
+    dropped = labels.pop(0)["claim_id"]
+    (folder / "expected-results.json").write_text(json.dumps(labels), encoding="utf-8")
+    with pytest.raises(RuntimeError, match=f"no label.*{dropped}"):
+        run_split("dev", tmp_path)
+
+
+def test_exit_code_fails_on_crash_or_failed_perturbation(dev_metrics):
+    ok = {"splits": {"dev": dev_metrics}, "perturbations": [{"ok": True}]}
+    assert exit_code(ok) == 0
+    assert exit_code(ok | {"perturbations": [{"ok": True}, {"ok": False}]}) == 1
+    crashed = json.loads(json.dumps(dev_metrics))
+    crashed["operations"]["crashes"] = 1
+    assert exit_code({"splits": {"dev": crashed}}) == 1
