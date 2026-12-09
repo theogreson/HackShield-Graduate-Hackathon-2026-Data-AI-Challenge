@@ -1,0 +1,149 @@
+"""Check one PLAN.md phase: run its tests, then show what it does.
+
+    python scripts/check_phase.py 2        # one phase
+    python scripts/check_phase.py all      # every phase built so far
+
+Each new phase adds its tests and a short demo here.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+TESTS = {
+    0: ["tests/test_smoke.py"],
+    1: ["tests/test_schemas.py", "tests/test_decision.py", "tests/test_contract_schema.py",
+        "tests/test_sample_store.py", "tests/test_zones.py"],
+    2: ["tests/test_ingest.py", "tests/test_ingest_errors.py"],
+    3: ["tests/test_eval_sets.py"],
+}
+
+
+def title(text: str) -> None:
+    print(f"\n=== {text} " + "=" * max(0, 70 - len(text)))
+
+
+def run_tests(phase: int) -> bool:
+    title(f"Phase {phase} tests")
+    proc = subprocess.run([sys.executable, "-m", "pytest", "-q", *TESTS[phase]], cwd=ROOT)
+    return proc.returncode == 0
+
+
+# --- demos ----------------------------------------------------------------------
+
+
+def demo_0() -> None:
+    import vericlaim
+    from reportlab.graphics import renderPM
+    from svglib.svglib import svg2rlg
+
+    title("Phase 0 demo: setup")
+    print(f"python {sys.version.split()[0]}, vericlaim {vericlaim.__version__}")
+    img = renderPM.drawToPIL(svg2rlg(str(ROOT / "data/sample-claim/damage-left-side.svg")))
+    print(f"SVG rasterizer works: damage-left-side.svg -> {img.size[0]}x{img.size[1]} px")
+
+
+def demo_1() -> None:
+    from pydantic import ValidationError
+
+    from vericlaim.schemas import EvidenceStore
+    from vericlaim.zones import best_relation, parse_zones
+
+    title("Phase 1 demo: schemas and zones")
+    data = json.loads((ROOT / "data/sample-claim/expected-evidence-store.json").read_text(encoding="utf-8"))
+    store = EvidenceStore.model_validate(data)
+    print(f"Organizers' sample store loads: {store.claim_id}, {len(store.evidences)} evidences")
+    for ev in store.evidences:
+        print(f"  {ev.evidence_id:<30} {ev.source_type:<8} conf={ev.confidence}")
+    data["evidences"][0]["evidence_id"] = "Bad Id"
+    try:
+        EvidenceStore.model_validate(data)
+        print("!! a bad evidence id was accepted")
+    except ValidationError:
+        print("A bad evidence id ('Bad Id') is rejected: OK")
+    estimate = parse_zones("aile avant gauche et portiere avant gauche")
+    print(f"Zones: 'aile avant gauche et portiere avant gauche' -> {estimate}")
+    for other in (["front_left_door"], ["front_bumper"], ["rear"]):
+        print(f"  vs {other[0]:<16} -> {best_relation(estimate, other)}")
+
+
+def _print_claim(result) -> None:
+    c = result.claim
+    if c is None:
+        print(f"  (no claim) errors: {[e.message for e in result.errors]}")
+        return
+    policy = f"{c.policy.policy_id} deductible={c.policy.deductible_eur}" if c.policy else "NONE"
+    print(f"  {c.claim_id}: {c.incident.date} {c.incident.type or '-'} declared={c.declared_amount_eur} policy={policy}")
+    for a in c.attachments:
+        print(f"      {a.ref:<45} kind={a.kind} exists={a.exists}")
+    for e in result.errors:
+        print(f"      ERROR {e.state}: {e.message}")
+
+
+def demo_2() -> None:
+    import tempfile
+
+    from vericlaim.ingest import load_claim, load_claims, parse_claim
+
+    title("Phase 2 demo: ingestion")
+    print("Sample claim (data/sample-claim):")
+    _print_claim(load_claim(ROOT / "data/sample-claim"))
+    print("Synthetic claims (data/synthetic-dataset):")
+    for result in load_claims(ROOT / "data/synthetic-dataset"):
+        _print_claim(result)
+    print("A broken claim: missing file, unsupported type, unknown policy, bad date (must not crash):")
+    broken = {
+        "claim_id": "CLM-BROKEN",
+        "policy_id": "POL-NOPE",
+        "incident": {"date": "17/11/2026", "type": "collision", "description": "x"},
+        "attachments": ["missing.pdf", "voice.mp3"],
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        _print_claim(parse_claim(broken, tmp, "broken.json", policies={}))
+
+
+def demo_3() -> None:
+    from collections import Counter
+
+    from eval.generate_cases import MANIFEST, manifest
+
+    title("Phase 3 demo: eval sets")
+    for split in ("dev", "heldout"):
+        labels = json.loads((ROOT / f"eval/{split}/expected-results.json").read_text(encoding="utf-8"))
+        routes = Counter(l["route"] for l in labels)
+        risks = Counter(l["fraud_risk"] for l in labels)
+        print(f"{split:<8} {len(labels)} cases  routes={dict(routes)}  fraud_risk={dict(risks)}")
+    frozen = (ROOT / "eval/heldout" / MANIFEST).read_text(encoding="utf-8") == manifest(ROOT / "eval/heldout")
+    print(f"Held-out set unchanged since freeze: {'OK' if frozen else '!! MODIFIED'}")
+    meta = json.loads((ROOT / "eval/dev/cases-meta.json").read_text(encoding="utf-8"))
+    print("Look at one dev case yourself:")
+    case = next(m for m in meta if m["template"] == "zone_mismatch")
+    print(f"  {case['claim_id']} ({case['template']}): {case['notes']}")
+    print(f"  files: eval/dev/cases/{case['claim_id'][4:]}/  (open the .svg in a browser)")
+
+
+DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3}
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 1 or (argv[0] != "all" and not (argv[0].isdigit() and int(argv[0]) in TESTS)):
+        print(__doc__)
+        print(f"Phases available: {sorted(TESTS)}")
+        return 2
+    phases = sorted(TESTS) if argv[0] == "all" else [int(argv[0])]
+    ok = True
+    for phase in phases:
+        ok = run_tests(phase) and ok
+        DEMOS[phase]()
+    title("RESULT: " + ("all tests passed" if ok else "SOME TESTS FAILED"))
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
