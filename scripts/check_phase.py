@@ -27,6 +27,7 @@ TESTS = {
     5: ["tests/test_contract_rag.py"],
     7: ["tests/test_fraud_consistency.py"],
     8: ["tests/test_arbiter.py", "tests/test_citations.py", "tests/test_blind_arbiter.py"],
+    9: ["tests/test_orchestrator.py", "tests/test_letter.py", "tests/test_e2e.py", "tests/test_perturbations.py"],
 }
 
 
@@ -243,7 +244,27 @@ def demo_8() -> None:
           f"errors={[str(x) for x in decision.error_states]}")
 
 
-DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3, 4: demo_4, 5: demo_5, 7: demo_7, 8: demo_8}
+def demo_9() -> None:
+    import tempfile
+
+    from vericlaim import orchestrator
+    from vericlaim.cli import main
+
+    print("One run, step by step (CLM-SYN-001):")
+    r = next(r for r in orchestrator.run_path("data/synthetic-dataset") if r.claim_id == "CLM-SYN-001")
+    for s in r.steps:
+        extra = f" attempts={s.attempts}" if s.attempts > 1 else ""
+        print(f"  {s.step:<14} {s.status:<8} {s.seconds * 1000:6.1f} ms{extra}")
+    print("Its draft letter:")
+    print("  " + r.letter.replace("\n", "\n  "))
+    print("run-synthetic (4 required cases + perturbations), into a temporary folder:")
+    with tempfile.TemporaryDirectory() as out:
+        code = main(["run-synthetic", "--out", out])
+    print(f"exit code {code} (non-zero means a mismatch). "
+          "Run `python -m vericlaim run-synthetic` to write results/ for real.")
+
+
+DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3, 4: demo_4, 5: demo_5, 7: demo_7, 8: demo_8, 9: demo_9}
 
 
 def check_environment() -> bool:
