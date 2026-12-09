@@ -1,0 +1,19 @@
+# Core (deterministic pipeline, no API key needed)
+pydantic>=2.14,<3
+rank-bm25==0.2.2
+pypdf>=7.3,<8
+numpy>=2.5,<3
+pillow>=13,<14
+
+# SVG rasterization (pure pip on Windows/Linux/macOS, no native Cairo DLL needed)
+svglib>=2.5,<3
+reportlab>=5.1,<6
+rlPyCairo>=0.4,<1
+
+# Tests
+pytest>=9.2,<10
+
+# Optional, install when needed:
+#   ultralytics   - VehiDE YOLOv8 image model (Phase 6)
+#   streamlit     - review UI / demo (Phase 11)
+#   litellm       - optional local LLM via Ollama (letter / explanations)
