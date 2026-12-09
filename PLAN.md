@@ -251,12 +251,18 @@ Trade-off we accept: multimodality is worth **20 pts**. Without a real vision mo
 
 `eval/run_eval.py` on the **held-out** set (dev reported separately) → `results/metrics.md` + charts:
 
-- [ ] **Decision & routing**: coverage accuracy, route accuracy, precision per route, human-review/abstention rate, decisions without a valid citation (**must be 0**) → **commit**
-- [ ] **Fraud**: precision / recall / F1 on `high` vs not-high (`unknown` reported separately), confusion matrix, score distribution + threshold, false-positive **and false-negative** examples → **commit**
-- [ ] **Extraction & evidence**: exact match per extracted field, % of citations existing, % of citations that **support** the conclusion (manual check on a sample), schema errors, regenerated outputs → **commit**
-- [ ] **Operations**: mean and p95 latency per claim and per agent, failure rate per agent, estimated cost per claim (local = compute only; LLM tokens if used), behavior with a missing image/document/**model unavailable** → **commit**
-- [ ] **Errors per stage**: which agent caused each wrong decision → **commit**
-- [ ] **Validity statement** at the top of `results/metrics.md`: synthetic, self-generated cases; they measure rule behavior, not real-world performance (design decision 9) → **commit**
+- [x] **Decision & routing**: coverage accuracy, route accuracy, precision per route, human-review/abstention rate, decisions without a valid citation (**must be 0**) → **commit**
+- [x] **Fraud**: precision / recall / F1 on `high` vs not-high (`unknown` reported separately), confusion matrix, score distribution + threshold, false-positive **and false-negative** examples → **commit**
+- [x] **Extraction & evidence**: exact match per extracted field, % of citations existing, % of citations that **support** the conclusion (manual check on a sample: [results/citation-support-check.md](results/citation-support-check.md)), schema errors, regenerated outputs → **commit**
+- [x] **Operations**: mean and p95 latency per claim and per agent, failure rate per agent, estimated cost per claim (local = compute only; LLM tokens if used), behavior with a missing image/document/**model unavailable** → **commit**
+- [x] **Errors per stage**: which agent caused each wrong decision → **commit**
+- [x] **Validity statement** at the top of `results/metrics.md`: synthetic, self-generated cases; they measure rule behavior, not real-world performance (design decision 9) → **commit**
+
+Notes from the first held-out run (2026-12-09, `python -m eval.run_eval`):
+
+- Held-out: 40/40 on all four fields, 0 invalid citations, fraud F1 1.0, 0 crashes, mean 81 ms per claim. This is expected rather than impressive: the labels come from the same rule table the arbiter implements, on cases from the same 20 templates. It shows that the rules are implemented as written. **The held-out set gives no wrong decision and no false positive to show in the report**, which the email asks for.
+- Manual citation check: 33/35 citations support their conclusion. Three non-blocking findings for the arbiter are listed in [results/citation-support-check.md](results/citation-support-check.md); none changes a decision.
+- Charts are left to the report (Phase 12): `results/metrics.json` holds every number, including the fraud scores per case.
 
 ## Phase 11 — Demo (Thu afternoon)
 
