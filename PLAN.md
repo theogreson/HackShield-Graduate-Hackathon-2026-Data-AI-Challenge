@@ -141,9 +141,9 @@ models/             README + download script for VehiDE weights (weights gitigno
 
 ## Phase 3 — Held-out set, frozen early (Wed) · **@NassimOUALI** (not the one writing fraud rules)
 
-- [ ] `eval/generate_cases.py`: ≈30–50 synthetic cases from templates (clean collision, excluded type, missing estimate, date before incident, amount inflation, zone mismatch, severity mismatch, outside policy period, unreadable file, malformed agent output) with labels in the `expected-results.json` format: `coverage_decision`, `route`, `fraud_risk`, `required_citations` → **commit**
-- [ ] Split: `dev` (may tune on it) / `heldout` (**frozen, committed, never edited after this commit**) → **commit**
-- [ ] Document in the report that the held-out set was written before the rules were tuned, and that it measures rule behavior on synthetic cases, not real-world performance (design decision 9).
+- [x] `eval/generate_cases.py`: ≈30–50 synthetic cases from templates (clean collision, excluded type, missing estimate, date before incident, amount inflation, zone mismatch, severity mismatch, outside policy period, unreadable file, malformed agent output) with labels in the `expected-results.json` format: `coverage_decision`, `route`, `fraud_risk`, `required_citations` → **commit**
+- [x] Split: `dev` (may tune on it) / `heldout` (**frozen, committed, never edited after this commit**) → **commit**
+- [x] Document in the report that the held-out set was written before the rules were tuned, and that it measures rule behavior on synthetic cases, not real-world performance (design decision 9). Written in [eval/README.md](eval/README.md); the report copies it in Phase 12.
 
 ## Phase 4 — Specialist agents (Wed)
 
