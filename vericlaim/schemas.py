@@ -7,11 +7,14 @@ writes ``Evidence`` objects into it, and the arbiter reads nothing else.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 EVIDENCE_ID_PATTERN = r"^ev-[a-z0-9-]+$"
+CLAUSE_ID_PATTERN = r"^C-\d{2}$"
+# A citation is either an evidence id (EvidenceStore) or a contract clause id.
+CITATION_PATTERN = r"^(ev-[a-z0-9-]+|C-\d{2})$"
 
 
 class _Model(BaseModel):
@@ -135,3 +138,65 @@ class EvidenceStore(_Model):
     def to_contract_dict(self) -> dict[str, Any]:
         """JSON-ready dict in the contract's shape (unset optional keys dropped)."""
         return self.model_dump(mode="json", exclude_none=True)
+
+
+# --- Decision -----------------------------------------------------------------
+
+
+class CoverageDecision(StrEnum):
+    COVERED = "covered"
+    NOT_COVERED = "not_covered"
+    UNDETERMINED = "undetermined"
+
+
+class Route(StrEnum):
+    AUTOMATIC = "automatic"
+    HUMAN_REVIEW = "human_review"
+    FRAUD_REVIEW = "fraud_review"
+
+
+class FraudRisk(StrEnum):
+    LOW = "low"
+    HIGH = "high"
+    UNKNOWN = "unknown"  # key evidence missing: nothing to compare against
+
+
+class Decision(_Model):
+    """The arbiter's output, in the shape of RESULTS_EXPECTATIONS.md.
+
+    ``decision`` is what ``expected-results.json`` calls ``coverage_decision``.
+    """
+
+    claim_id: str = Field(min_length=1)
+    decision: CoverageDecision
+    route: Route
+    needs_human_review: bool
+    fraud_score: float = Field(ge=0, le=1)
+    fraud_risk: FraudRisk
+    fraud_signals: list[str] = Field(default_factory=list)
+    eligible_amount_eur: float | None = Field(default=None, ge=0)
+    citations: list[Annotated[str, Field(pattern=CITATION_PATTERN)]] = Field(min_length=1)
+    confidence: float = Field(ge=0, le=1)
+    explanation: str = Field(min_length=1)
+    error_states: list[ErrorState] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _coherent(self) -> Decision:
+        if self.needs_human_review != (self.route is not Route.AUTOMATIC):
+            raise ValueError("needs_human_review must be true exactly when route is not automatic")
+        if self.decision is CoverageDecision.COVERED and self.eligible_amount_eur is None:
+            raise ValueError("a covered decision needs eligible_amount_eur")
+        if self.decision is not CoverageDecision.COVERED and self.eligible_amount_eur not in (None, 0):
+            raise ValueError("only a covered decision has a positive eligible amount")
+        return self
+
+    @property
+    def coverage_decision(self) -> CoverageDecision:
+        """Name used by expected-results.json."""
+        return self.decision
+
+    def evidence_citations(self) -> list[str]:
+        return [c for c in self.citations if c.startswith("ev-")]
+
+    def clause_citations(self) -> list[str]:
+        return [c for c in self.citations if c.startswith("C-")]
