@@ -30,6 +30,7 @@ TESTS = {
     9: ["tests/test_orchestrator.py", "tests/test_letter.py", "tests/test_e2e.py", "tests/test_perturbations.py",
         "tests/test_results.py"],
     10: ["tests/test_run_eval.py"],
+    11: ["tests/test_demo.py"],
 }
 
 
@@ -278,8 +279,16 @@ def demo_10() -> None:
           "Run `python -m eval.run_eval` for the held-out + dev metrics.")
 
 
+def demo_11() -> None:
+    from vericlaim.cli import main
+
+    print("The suspect demo case, as shown live (the other two: --case normal, --case missing-file):")
+    main(["demo", "--case", "suspect", "--no-color"])
+    print("Full walk-through: `python -m vericlaim demo --pause`; script: docs/demo-script.md")
+
+
 DEMOS = {0: demo_0, 1: demo_1, 2: demo_2, 3: demo_3, 4: demo_4, 5: demo_5, 7: demo_7, 8: demo_8, 9: demo_9,
-         10: demo_10}
+         10: demo_10, 11: demo_11}
 
 
 def check_environment() -> bool:
