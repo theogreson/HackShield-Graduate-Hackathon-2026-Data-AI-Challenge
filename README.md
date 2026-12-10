@@ -128,7 +128,7 @@ retrieved clause), `--pause` (Enter between cases), `--no-color`.
 ```bash
 python -m vericlaim run-synthetic     # results/synthetic-test-results.md, example-decision.json, CLM-*.json
 python -m eval.run_eval               # results/metrics.md + metrics.json (held-out headline, dev separately)
-python -m eval.probes                 # the 10 boundary probes quoted in the report
+python -m eval.probes                 # the 12 boundary probes quoted in the report
 python docs/report/build.py           # regenerates the report's tables and charts, then the PDF (needs XeLaTeX)
 python scripts/check_phase.py all     # every phase: its tests, then a short readable demo
 ```

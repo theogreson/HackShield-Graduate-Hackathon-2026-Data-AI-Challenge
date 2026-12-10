@@ -27,7 +27,9 @@ def test_specific_rules_and_signals(results):
     assert results["english_estimate"].decision.eligible_amount_eur == 1550
     for name in ("total_without_colon", "real_photo"):
         assert results[name].decision.rule == 3
-    assert results["estimate_free_text_date"].decision.rule == 5
+    for name in ("estimate_free_text_date", "estimate_no_date", "estimate_impossible_date"):
+        d = results[name].decision
+        assert d.rule == 5 and d.eligible_amount_eur is None and "extraction_failed" in d.error_states, name
 
 
 def test_fixed_probes_never_pay_without_reading_everything(results):
