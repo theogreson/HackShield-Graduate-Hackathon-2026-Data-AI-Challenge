@@ -66,7 +66,8 @@ automatic payout or refusal, when:
 - rule 4: the fraud score is at or above the 0.5 threshold, or the documents contradict each other
   (this goes to fraud review);
 - rule 5: the case is ambiguous, a confidence is below 0.6 (this includes every claim whose photo was
-  read by the damage model), or an attachment was only partly read;
+  read by the damage model), an attachment was only partly read, or a claim-form field is invalid
+  (a negative or non-numeric amount, an empty description);
 - the citation validator: a decision still has an invented citation after one regeneration.
 
 The letter to the customer never mentions fraud.

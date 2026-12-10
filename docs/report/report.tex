@@ -202,7 +202,7 @@ Rule & Condition & Decision & Route & Cites \\
 2 & incident outside the policy period & not\_covered & automatic & C-01 \\
 3 & key evidence missing (policy, estimate amount, photo) & undetermined & human review & C-03 \\
 4 & fraud score $\geq$ \Threshold{} or inconsistent evidence & undetermined & fraud review & C-01 + C-04 \\
-5 & ambiguous evidence, low confidence, unknown deductible, or an attachment only partly read & undetermined & human review & C-03 + issues \\
+5 & ambiguous evidence, low confidence, unknown deductible, an attachment only partly read, or an invalid claim-form field & undetermined & human review & C-03 + issues \\
 6 & otherwise: covered, amount = estimate $-$ deductible & covered & automatic & C-01 + C-05 \\
 \bottomrule
 \end{tabularx}
@@ -534,7 +534,7 @@ are degraded or suspect on purpose; it is not a forecast for real traffic.
 A claim \textbf{always} goes to a person when the input is unreadable or a step crashed (rule 0),
 key evidence is missing (rule 3), the fraud score reaches the threshold or the evidence contradicts
 itself (rule 4), the evidence is ambiguous, a confidence is below 0.6, the deductible is unknown,
-or an attachment was read only in part (rule 5), and whenever the citation validator rejects the
+an attachment was read only in part or a claim-form field is invalid (rule 5), and whenever the citation validator rejects the
 decision twice. Only rules 1, 2 and 6 are automatic, and all three cite the evidence they rest on.
 
 % ---------------------------------------------------------------------------------------

@@ -209,7 +209,7 @@ The coordinator is code (`vericlaim/orchestrator.py`): a fixed order, every step
 retried once and then recorded as an error state in the store. The arbiter (`vericlaim/arbiter.py`)
 applies a fixed rule table (first match wins, coverage before fraud): 0 input or pipeline error,
 1 excluded, 2 outside the policy period, 3 key evidence missing, 4 fraud signals or contradictions,
-5 ambiguous, low confidence or an attachment only partly read, 6 covered. The validator
+5 ambiguous, low confidence, an attachment only partly read or an invalid claim-form field, 6 covered. The validator
 (`vericlaim/citations.py`) rejects any citation that is not in the store or the contract.
 
 **Deterministic and probabilistic parts.** Everything is deterministic: regular expressions, a pixel
@@ -243,7 +243,8 @@ decide on their own.
   share one rule table), so the headline 100 % shows the rules are implemented as written, not
   real-world performance. The boundary probes (`eval/probes.py`) show the real failure modes.
 - **Risks**: an automatic payout that should have been checked is the costly error, so every uncertain
-  case goes to a person, including any claim with an attachment read only in part. A fraud signal is
+  case goes to a person, including any claim with an attachment read only in part or an invalid
+  claim-form field (a negative amount, an empty description). A fraud signal is
   never presented as proof: the letter never mentions fraud.
 
 ## Team workflow (team 2bsy)
