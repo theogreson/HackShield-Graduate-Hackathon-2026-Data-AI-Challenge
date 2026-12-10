@@ -46,7 +46,24 @@ def test_headline_numbers_match_metrics(generated):
     assert r"\newcommand{\HOinvalid}{0}" in numbers
 
 
+# Timings differ on every machine and every run (`python -m eval.run_eval` rewrites them in
+# metrics.json), so they are left out of the comparison below. Every decision, metric and
+# count must still match the committed tables exactly.
+TIMING_FILES = {"latency-plot.tex"}
+TIMING_MACROS = re.compile(r"^\\newcommand\{\\HO(?:meanms|pms|maxms|imagems|imageshare)\}.*\n?", re.M)
+
+
+def _without_timings(name: str, text: str) -> str:
+    return TIMING_MACROS.sub("", text) if name == "numbers.tex" else text
+
+
+def test_timing_macros_are_the_only_ones_masked(generated):
+    numbers = (generated / "numbers.tex").read_text(encoding="utf-8")
+    assert len(TIMING_MACROS.findall(numbers)) == 5  # a renamed macro must not slip out of the check
+
+
 def test_committed_tables_are_up_to_date(generated):
-    stale = [p.name for p in generated.iterdir()
-             if (REPORT / "generated" / p.name).read_text(encoding="utf-8") != p.read_text(encoding="utf-8")]
+    stale = [p.name for p in generated.iterdir() if p.name not in TIMING_FILES
+             and _without_timings(p.name, (REPORT / "generated" / p.name).read_text(encoding="utf-8"))
+             != _without_timings(p.name, p.read_text(encoding="utf-8"))]
     assert not stale, f"run `python docs/report/build.py`: {stale}"
