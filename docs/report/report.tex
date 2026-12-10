@@ -297,7 +297,7 @@ decision, the letter, the whole store and a per-step trace.
   where real failure modes show up (section~\ref{sec:examples}).
 \item \textbf{A manual check} of whether citations support their conclusion, on the first held-out
   case of each rule (7 decisions, 35 citations, \id{results/citation-support-check.md}).
-\item \textbf{The test suite}: 451 tests (\id{pytest}), including the blind-arbiter test, and
+\item \textbf{The test suite}: more than 450 tests (\id{pytest}), including the blind-arbiter test, and
   \id{scripts/check_phase.py} to rerun any phase with a readable demo.
 \end{enumerate}
 
@@ -377,8 +377,10 @@ The decision file for \id{CLM-SYN-001} (\id{results/example-decision.json}, abri
 \subsection{Errors and false positives: boundary probes}
 
 The held-out set gives no wrong decision, so we built probes where a claims handler's judgement,
-not our rule table, is the reference. They are pinned by \id{tests/test_probes.py}; the table below
-lists all ten.
+not our rule table, is the reference. They were written after the held-out set was frozen and run,
+by looking for failures, so they are \textbf{not part of the headline metrics} of section~\ref{sec:results}
+and were not added to the evaluation sets. They are pinned by \id{tests/test_probes.py}; the table
+below lists all twelve.
 
 \textbf{A real error, found and fixed.} With an English-labelled estimate (``Estimate date:''), the
 document agent did not find the date and recorded \id{extraction_failed}, yet the arbiter still paid
@@ -479,6 +481,9 @@ detector or an LLM would add both; the orchestrator already records time per ste
   or English. Anything else is safe (human review), but it is not read.
 \item \textbf{Fixed thresholds and weights}, set a priori from the contract, with no base rate: see
   the probes for their blunt edges.
+\item \textbf{Narrow document formats in the evaluation.} Every generated estimate uses French
+  labels and one layout, so the dev and held-out sets do not measure robustness to other formats.
+  The English-label bug of section~\ref{sec:examples} is exactly what they could not catch.
 \item \textbf{Circular evaluation.} Our labels and the arbiter share one rule table, so the
   headline numbers cannot show a design error; only the probes and code review can.
 \item \textbf{Uncalibrated confidence.} Confidence is the lowest fixed confidence among the cited

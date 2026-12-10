@@ -18,7 +18,11 @@ Probe & Change to \texttt{CLM-SYN-001} & A handler expects & Pipeline & Verdict 
 \texttt{backdated\_english\_estimate} & English estimate dated 2026-11-01, before the incident & fraud review & fraud\_review (rule 4) & \textit{bug found and fixed} \\
 \multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}Before the fix: covered, automatic, 1550 EUR paid. The date was lost, so the estimate-before-incident check never ran, and the arbiter ignored the recorded extraction\_failed. Now: fraud review.} \\[3pt]
 \texttt{estimate\_free\_text\_date} & English estimate with the date in words ('Issued on 1st November 2026') & human review & human\_review (rule 5) & \textit{capability gap, safe} \\
-\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}The date cannot be read. Since the fix, any attachment read only in part blocks an automatic payout (rule 5).} \\[3pt]
+\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}The date cannot be read. Before the fix: covered, automatic, 1550 EUR paid. Since the fix, any attachment read only in part blocks an automatic payout (rule 5).} \\[3pt]
+\texttt{estimate\_no\_date} & English estimate with no date line at all & human review & human\_review (rule 5) & \textit{capability gap, safe} \\
+\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}Nothing to check the incident date against. Before the fix: covered, automatic, 1550 EUR paid. Now: human review (rule 5).} \\[3pt]
+\texttt{estimate\_impossible\_date} & English estimate dated 31/02/2026 (a day that does not exist) & human review & human\_review (rule 5) & \textit{capability gap, safe} \\
+\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}The date is rejected as invalid, not guessed. Before the fix: covered, automatic, 1550 EUR paid. Now: human review (rule 5).} \\[3pt]
 \texttt{total\_without\_colon} & estimate total written 'TOTAL 1850 EUR' (no colon) & covered & human\_review (rule 3) & \textit{capability gap, safe} \\
 \multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}The regex extractor needs 'label: value'. No amount means key evidence is missing (rule 3), so the claim goes to a person instead of being guessed.} \\[3pt]
 \texttt{real\_photo} & the damage photo replaced by a real-camera JPEG & covered, if the photo shows the damage & human\_review (rule 3) & \textit{capability gap, safe} \\

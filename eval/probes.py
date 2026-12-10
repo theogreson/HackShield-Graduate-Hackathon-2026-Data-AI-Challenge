@@ -117,8 +117,17 @@ PROBES = [
           "extraction_failed. Now: fraud review.", _estimate(_ENGLISH + "Estimate date: 2026-11-01\n")),
     Probe("estimate_free_text_date", "English estimate with the date in words ('Issued on 1st November 2026')",
           "human review", "human_review", SAFE_GAP,
-          "The date cannot be read. Since the fix, any attachment read only in part blocks an automatic "
-          "payout (rule 5).", _estimate(_ENGLISH + "Issued on 1st November 2026\n")),
+          "The date cannot be read. Before the fix: covered, automatic, 1550 EUR paid. Since the fix, any "
+          "attachment read only in part blocks an automatic payout (rule 5).",
+          _estimate(_ENGLISH + "Issued on 1st November 2026\n")),
+    Probe("estimate_no_date", "English estimate with no date line at all",
+          "human review", "human_review", SAFE_GAP,
+          "Nothing to check the incident date against. Before the fix: covered, automatic, 1550 EUR paid. "
+          "Now: human review (rule 5).", _estimate(_ENGLISH)),
+    Probe("estimate_impossible_date", "English estimate dated 31/02/2026 (a day that does not exist)",
+          "human review", "human_review", SAFE_GAP,
+          "The date is rejected as invalid, not guessed. Before the fix: covered, automatic, 1550 EUR paid. "
+          "Now: human review (rule 5).", _estimate(_ENGLISH + "Estimate date: 31/02/2026\n")),
     Probe("total_without_colon", "estimate total written 'TOTAL 1850 EUR' (no colon)",
           "covered", "human_review", SAFE_GAP,
           "The regex extractor needs 'label: value'. No amount means key evidence is missing (rule 3), so "

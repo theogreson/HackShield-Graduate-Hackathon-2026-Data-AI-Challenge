@@ -74,7 +74,7 @@ The letter to the customer never mentions fraud.
 - errors per pipeline stage, and latency per stage;
 - 7 degraded scenarios.
 
-The 10 boundary probes in [eval/probes.py](eval/probes.py) show where the rules break:
+The 12 boundary probes in [eval/probes.py](eval/probes.py) show where the rules break:
 - a false positive, from a one-day date typo;
 - threshold edges;
 - capability gaps that fail safe.
