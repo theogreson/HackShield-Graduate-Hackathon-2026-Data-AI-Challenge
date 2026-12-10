@@ -83,6 +83,22 @@ decision and a route, an explainable fraud score, the citations (evidence ids an
 and a draft letter. The arbiter is **blind**: its only input is the EvidenceStore. Anything the evidence
 cannot settle goes to a person.
 
+**At a glance** (from `results/`; `tests/test_readme.py` checks every number below against those files)
+
+| What | Result |
+| :--- | :--- |
+| The 4 required cases | 4 / 4: decision, route, fraud risk and required clauses as expected |
+| Held-out set: 40 cases, frozen before any rule existed | 100 % all four fields correct; 0 invalid citations among 203 |
+| Fraud review, high versus not high (held-out) | precision 1.00, recall 1.00 |
+| Degraded inputs (missing file, unreadable photo, invented citation...) | 7 / 7 handled as designed, 0 crashes |
+| Attacks: prompt injection, tampering, out-of-domain, fairness | 21 / 21 pass; 3 bugs found and fixed; 0 of 220 identity or injection variants change a decision |
+| Real-photo damage model, on VehiDE's test split | outline mAP50 0.41, box mAP50 0.45 |
+| Time and cost per claim | about 100 ms on one CPU, 0 EUR: no API key, no LLM |
+
+The cases are synthetic and their labels follow the arbiter's rule table, so a perfect score shows the
+rules and the error handling work as designed, not real-world fraud detection (report section 8).
+VehiDE's are the only labels we did not write.
+
 | Read | For |
 | :--- | :--- |
 | [docs/report/report.pdf](docs/report/report.pdf) | the report: architecture, protocol, results, examples, fraud, limits |
