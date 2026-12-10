@@ -138,7 +138,16 @@ are the only ones measured against labels we did not write.
 
 ### Install and run
 
-Requires Python 3.11+ (tested on 3.11, 3.12 and 3.13). No API key and no native library is needed.
+Requires Python 3.11+ (tested on 3.11, 3.12 and 3.13). No API key is needed. On **macOS and Linux**,
+install the Cairo library first: `pycairo` (it renders the SVG photos) has a prebuilt wheel only for
+Windows, so pip compiles it there.
+
+```bash
+brew install cairo pkg-config                          # macOS
+sudo apt-get install -y libcairo2-dev pkg-config       # Debian / Ubuntu  (Fedora: sudo dnf install cairo-devel pkgconf)
+```
+
+Then, on every system (Windows needs nothing else):
 
 ```bash
 python -m venv .venv

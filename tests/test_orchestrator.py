@@ -1,6 +1,7 @@
 """Orchestrator: fixed order, timing, retry, rollback, and always a decision."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -120,7 +121,8 @@ def test_real_oserror_path_is_scrubbed():
     text = json.dumps(result.to_dict())
     for leaked in (str(ROOT), ROOT.as_posix(), str(ROOT).replace("\\", "\\\\"), str(Path.home())):
         assert leaked not in trace.message and leaked not in err.message
-    assert Path.home().name not in text
+    # the user name as a path component (on CI it is "runner", which "runner_up_score" contains)
+    assert not re.search(rf'[\\/]{re.escape(Path.home().name)}(?:[\\/"]|$)', text)
 
 
 def test_arbiter_that_raises_still_gives_a_rule0_decision():
