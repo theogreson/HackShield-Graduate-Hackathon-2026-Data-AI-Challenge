@@ -140,8 +140,10 @@ The pipeline is deterministic and runs locally in under \HOpms\,ms per claim at 
 API key. Anything the evidence cannot settle goes to a person. Of the stretch goals, we built the
 VehiDE damage model for real photos (section~\ref{sec:vehide}): trained on a Kaggle GPU, measured on
 VehiDE photos it never saw, and wired into the image agent as evidence for the reviewer that never
-pays a claim on its own. The review UI and the local LLM were not built; section~\ref{sec:limits}
-says what that costs.
+pays a claim on its own. We also built a review portal (\id{portal/app.py}, Streamlit, optional): the
+claims queue, each claim file with every citation resolved to its evidence or clause, a page to
+change a claim and run it again, and the metrics. The local LLM was not built;
+section~\ref{sec:limits} says what that costs.
 
 % ---------------------------------------------------------------------------------------
 \section{Architecture and workflow}
@@ -347,7 +349,8 @@ before. The tests stub the model, so the results do not depend on what is instal
 \begin{itemize}
 \item \textbf{Added}: the \id{vericlaim/} package, \id{eval/} (generator, frozen sets, metrics,
   probes, attacks), \id{models/} (the VehiDE training notebook and weights), \id{tests/}, \id{results/},
-  \id{scripts/check_phase.py}, \id{scripts/traceability_check.py}, \id{docs/}, \id{PLAN.md},
+  \id{scripts/check_phase.py}, \id{scripts/traceability_check.py}, \id{portal/} (the review
+  portal), \id{docs/}, \id{PLAN.md},
   \id{requirements.txt} and \id{pyproject.toml}.
 \item \textbf{Changed}: \id{README.md} (our sections are added; the organizers' text is kept) and
   \id{.gitignore}. The organizers' contracts and data are untouched.
@@ -674,7 +677,8 @@ are. All data is synthetic, so no personal data is processed or stored.
   positives that a one-day typo causes.
 \item An optional LLM for unusual document layouts and for the letter, behind the same citation
   validator, with the deterministic path as the fallback.
-\item A review UI for claims handlers: the CLI demo already shows every element it would need.
+\item Keeping the reviewer decisions that the portal records, to measure how often a person
+  overrides the pipeline, and on which rule.
 \end{enumerate}
 
 \end{document}

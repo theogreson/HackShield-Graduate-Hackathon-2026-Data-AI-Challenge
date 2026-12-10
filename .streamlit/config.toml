@@ -1,0 +1,9 @@
+# Review portal (portal/app.py): theme and privacy settings
+[theme]
+primaryColor = "#257de0"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"

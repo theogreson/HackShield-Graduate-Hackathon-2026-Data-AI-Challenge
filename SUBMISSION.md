@@ -22,7 +22,8 @@
 5. Executer un cas degrade et expliquer le comportement attendu.
 
 `python -m vericlaim demo --pause` follows these five steps for the normal, suspect and missing-file
-cases.
+cases. The review portal (`streamlit run portal/app.py`, see the README) shows the same steps in a
+browser, for any claim, and lets you change a claim and run it again.
 
 ## Questions de soutenance
 
