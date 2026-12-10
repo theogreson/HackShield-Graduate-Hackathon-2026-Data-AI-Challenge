@@ -209,3 +209,22 @@ def test_explanations_have_no_double_full_stop():
         d = arbitrate(build_store(result, m["perturbation"]))
         assert ".." not in d.explanation, (m["template"], d.explanation)
     assert arbitrate(dev_case("severity_mismatch_only")).rule == 5
+
+
+@pytest.mark.parametrize("field, value", [("estimated_amount_eur", -500), ("estimated_amount_eur", "lots"),
+                                          ("description", "")], ids=["negative", "text", "empty-description"])
+def test_an_invalid_form_field_blocks_the_automatic_payout(tmp_path, field, value):
+    """Found by the jury-style check: an invalid declared amount was dropped at ingestion, so the
+    over-claim comparison could not run, and CLM-SYN-001 was still paid automatically (rule 6)."""
+    import shutil
+
+    shutil.copytree(ROOT / "data", tmp_path / "data")
+    path = tmp_path / "data/synthetic-dataset/claims.json"
+    claims = json.loads(path.read_text(encoding="utf-8"))
+    target = claims[0]["incident"] if field == "description" else claims[0]
+    target[field] = value
+    path.write_text(json.dumps(claims), encoding="utf-8")
+    result = next(r for r in load_claims(path.parent) if r.claim.claim_id == "CLM-SYN-001")
+    decision = arbitrate(build_store(result))
+    assert (decision.rule, decision.route.value, decision.eligible_amount_eur) == (5, "human_review", None)
+    assert "invalid fields" in decision.explanation

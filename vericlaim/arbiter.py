@@ -67,6 +67,10 @@ PIPELINE_STAGES = {"orchestrator", "pipeline"}
 # automatic payout (rule 5). Found by probing: an estimate whose date was not extracted
 # skipped the "estimate dated before the incident" check and was paid automatically.
 PARTIAL_READ = {ErrorState.EXTRACTION_FAILED, ErrorState.LOW_QUALITY}
+# A claim-form field that failed validation (a negative or non-numeric amount, an empty
+# description): the field is dropped, so a check that needs it (the over-claim comparison)
+# silently does not run. Same treatment as a partial read. Found by the jury-style check.
+INGEST_STAGE = "ingest"
 
 
 def _clause(store: EvidenceStore, topic: str) -> str:
@@ -218,6 +222,9 @@ def arbitrate(store: EvidenceStore) -> Decision:
     if partial := [e for e in store.error_states if e.state in PARTIAL_READ]:
         doubts.append("an attachment could not be fully read, so not every check could run ("
                       + "; ".join(f"{e.stage}: {e.message.rstrip('.')}" for e in partial) + ")")
+    if invalid := [e for e in store.error_states if e.state is ErrorState.INVALID_INPUT and e.stage == INGEST_STAGE]:
+        doubts.append("the claim form has invalid fields, so not every check could run ("
+                      + "; ".join(e.message.rstrip(".") for e in invalid) + ")")
     if doubts:
         issue_ids = [i for d in store.consistency.issue_details for i in d.evidence_ids]
         weak_ids = [c for c in covered_cites if c.startswith("ev-") and store.get(c).confidence < CONFIDENCE_THRESHOLD]
