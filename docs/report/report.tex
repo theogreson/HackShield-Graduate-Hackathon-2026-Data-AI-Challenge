@@ -225,8 +225,8 @@ native library is needed.
 No trained model and no LLM run in the pipeline. Each specialist is a small, testable algorithm:
 
 \begin{description}[style=nextline, leftmargin=1.2em, font=\sffamily\bfseries]
-\item[Form agent] reads the incident date, type, description and declared amount, and maps the
-  damage words to a canonical zone list through a French/English vocabulary (\id{vericlaim/zones.py}:
+\item[Form agent] reads the incident date, type, description and declared amount, notes the declared
+  severity (words such as ``major'' or ``minor''), and maps the damage words to a canonical zone list through a French/English vocabulary (\id{vericlaim/zones.py}:
   ``portière avant gauche'' and ``front left door'' both give \id{front_left_door}). Hedged wording
   (``alleged'') is recorded.
 \item[Policy agent] turns the policy record into coverage, period and deductible evidences.
@@ -238,8 +238,9 @@ No trained model and no LLM run in the pipeline. Each specialist is a small, tes
   left--right symmetry and a match against the organizers' side view, the damage from the red
   marking's bounding box, the zone from the box centre on the car layout, and the severity from
   its area relative to the organizers' one labelled ``moderate'' example (band 0.4--2.5$\times$,
-  fixed a priori). A caption is kept only as a weak hint and never decides. Real photos are
-  refused with \id{extraction_failed}.
+  fixed a priori). A caption is kept only as a weak hint and never decides. Real photos
+  (\id{.jpg}, \id{.png}) are not analysed: they are recorded as \id{extraction_failed}, so the claim
+  is never paid automatically.
 \item[Contract RAG] splits the contract into its five clauses and retrieves them with BM25 per topic
   (coverage, exclusion, evidence requirement, fraud review, deductible). It then checks coverage and
   the policy period. Exclusions are negation-aware: in ``mechanical failure \emph{without} an insured
@@ -250,6 +251,10 @@ No trained model and no LLM run in the pipeline. Each specialist is a small, tes
   for a weak one (amount gap of 15--50\,\%, overstated severity, damage not visible, policy started
   $\leq$ 30 days before), 0.1 for hedged wording. Score $=\min(1,\sum w)$; risk is \id{high} at
   $\geq$ \Threshold{}, \id{unknown} when key evidence is missing (nothing to compare), else \id{low}.
+  When the policy cannot pay for the incident type at all (excluded or outside its coverage,
+  rule 1), no fraud assessment is made: score 0 and risk \id{low}, while the contradictions stay
+  listed as consistency issues. This is why \id{CLM-SYN-004} is low risk although it declares
+  3100 EUR against a 1850 EUR estimate.
 \item[Consistency auditor] uses the same findings, so the score and the consistency status cannot
   disagree: \id{consistent}, \id{ambiguous} or \id{inconsistent}, each issue with its evidence ids.
 \item[Letter] is a template that only restates the decision. A fraud review is described to the
@@ -292,7 +297,7 @@ decision, the letter, the whole store and a per-step trace.
 \item \textbf{Dev and held-out sets.} We tuned only on dev (\DEVcases{} cases). The held-out set
   (\HOcases{} cases) is run only by \cmd{python -m eval.run_eval}, and its scores are never used as a
   test target. Tests assert only invariants on it (no crash, no invalid citation).
-\item \textbf{Boundary probes} (\id{eval/probes.py}): ten hand-made changes to \id{CLM-SYN-001}
+\item \textbf{Boundary probes} (\id{eval/probes.py}): twelve hand-made changes to \id{CLM-SYN-001}
   judged against what a claims handler would expect rather than against our rule table. This is
   where real failure modes show up (section~\ref{sec:examples}).
 \item \textbf{A manual check} of whether citations support their conclusion, on the first held-out
