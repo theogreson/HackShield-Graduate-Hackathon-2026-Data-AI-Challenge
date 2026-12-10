@@ -1,6 +1,6 @@
 # VeriClaim Hackathon
 
-> **Team 2bsy submission:** see [VeriClaim — team 2bsy](#vericlaim--team-2bsy) below and the report, [docs/report/report.pdf](docs/report/report.pdf). The text above that section is the organizers' starter kit.
+> **Team 2bsy submission:** see [VeriClaim — team 2bsy](#vericlaim--team-2bsy) below (jury: start with [For the jury](#for-the-jury)) and the report, [docs/report/report.pdf](docs/report/report.pdf). The text above that section is the organizers' starter kit.
 
 VeriClaim est un prototype de tri et d'arbitrage de sinistres d'assurance. Le systeme recoit un dossier de sinistre automobile et produit une decision traceable, un score de risque de fraude et un projet de lettre.
 
@@ -93,6 +93,42 @@ cannot settle goes to a person.
 | [docs/demo-script.md](docs/demo-script.md) | the 5–8 minute demo |
 | [PLAN.md](PLAN.md) | design decisions and the phase-by-phase plan |
 
+### For the jury
+
+After the [install](#install-and-run) (one `pip install`, no API key), three commands cover your test sequence:
+
+```bash
+python -m vericlaim run-synthetic           # the 4 required cases + 7 perturbations, compared with the expected results
+python -m vericlaim demo                    # a normal, a suspicious and a missing-file claim, step by step, with evidence ids
+python scripts/traceability_check.py        # the guide's 5-step traceability check on a random decision (--all: all 44)
+```
+
+**Your own perturbed test.** Copy the data, break something in the copy, and run it (results go to the
+copy, not to `results/`):
+
+```bash
+python -c "import shutil; shutil.copytree('data', 'my-test')"
+# edit my-test/synthetic-dataset/claims.json: remove an attachment, change a date, point to a missing or broken file
+python -m vericlaim run my-test/synthetic-dataset --out my-test/out
+```
+
+Each claim ends with a decision, a plain-language reason, and the recorded error states in
+`my-test/out/<claim_id>.json`. A claim that cannot be decided goes to a person; nothing crashes.
+
+| Criterion (points) | Where it is | How to check it |
+| :--- | :--- | :--- |
+| Prototype works and complete (25) | the full chain in [vericlaim/orchestrator.py](vericlaim/orchestrator.py): fixed order, a crashed step retried once then recorded as an error state; one JSON file per claim | `run-synthetic` (exit code 1 on any mismatch); the perturbed test above; report sections 7–8 |
+| Multimodal approach (20) | form (JSON), repair estimate (`.txt`/`.pdf`, [doc_agent](vericlaim/agents/doc_agent.py)), photos (SVG pixel rules in [image_agent](vericlaim/agents/image_agent.py); real photos through our VehiDE model, [photo_model](vericlaim/agents/photo_model.py)), contract ([contract_rag](vericlaim/agents/contract_rag.py)); conflicts between them in [comparisons.py](vericlaim/comparisons.py): amount, dates, damage zone, severity | `python -m vericlaim demo --case suspect`; report sections 3, 5 and 5.1 (VehiDE test metrics) |
+| Fraud and decision (15) | [fraud.py](vericlaim/fraud.py): fixed weights, each signal with its reason and evidence ids, review threshold 0.5; the [arbiter](vericlaim/arbiter.py)'s rule table; a person decides every uncertain case | report section 10 (precision, recall, confusion matrix, score distribution) and 9.2 (a false positive and the other failure modes) |
+| Evaluation and metrics (15) | held-out set frozen before any rule existed ([eval/heldout](eval/heldout), hash-checked), dev set, 7 perturbations, failure rate per agent, 12 boundary probes | `python -m eval.run_eval` → [results/metrics.md](results/metrics.md); `python -m eval.probes`; report sections 7–9 |
+| Traceability (10) | schema [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json) and [schemas.py](vericlaim/schemas.py); the validator that rejects a citation not in the store or the contract ([citations.py](vericlaim/citations.py)); the blind arbiter, `arbitrate(store)` | `python scripts/traceability_check.py --all`; [tests/test_blind_arbiter.py](tests/test_blind_arbiter.py) |
+| Code and docs (10) | more than 470 tests, the schemas, every error state and design choice documented ([PLAN.md](PLAN.md), the report) | `pytest` |
+| Presentation (5) | the report, the `demo` command, [SUBMISSION.md](SUBMISSION.md) with our answers to the defense questions | |
+
+The numbers come from synthetic cases we generated: they show the rules and the error handling work as
+designed, not real-world fraud detection. The report says this up front (section 8); the VehiDE metrics
+are the only ones measured against labels we did not write.
+
 ### Install and run
 
 Requires Python 3.11+ (tested on 3.11, 3.12 and 3.13). No API key and no native library is needed.
@@ -143,6 +179,7 @@ retrieved clause), `--pause` (Enter between cases), `--no-color`.
 python -m vericlaim run-synthetic     # results/synthetic-test-results.md, example-decision.json, CLM-*.json
 python -m eval.run_eval               # results/metrics.md + metrics.json (held-out headline, dev separately)
 python -m eval.probes                 # the 12 boundary probes quoted in the report
+python scripts/traceability_check.py --all   # the jury's traceability check on all 44 decisions
 python docs/report/build.py           # regenerates the report's tables and charts, then the PDF (needs XeLaTeX)
 python scripts/check_phase.py all     # every phase: its tests, then a short readable demo
 ```

@@ -28,3 +28,8 @@ docs/report/*.toc
 docs/report/*.xdv
 docs/report/*.fls
 docs/report/*.fdb_latexmk
+# The team's emails: only in the PDF we send by email, never in the repository
+docs/report/contacts.tex
+docs/report/report-with-contacts.*
+# The README's "your own perturbed test" copy
+my-test/
