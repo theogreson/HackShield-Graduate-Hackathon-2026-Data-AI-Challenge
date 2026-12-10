@@ -1,81 +1,6 @@
-# VeriClaim Hackathon
+# VeriClaim — team 2bsy
 
-> **Team 2bsy submission:** see [VeriClaim — team 2bsy](#vericlaim--team-2bsy) below (jury: start with [For the jury](#for-the-jury)), the [3-minute demo video](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing) and the report, [docs/report/report.pdf](docs/report/report.pdf). The text above that section is the organizers' starter kit.
-
-VeriClaim est un prototype de tri et d'arbitrage de sinistres d'assurance. Le systeme recoit un dossier de sinistre automobile et produit une decision traceable, un score de risque de fraude et un projet de lettre.
-
-Ce depot est le kit de depart des equipes. Il contient le sujet, le perimetre recommande, les contrats d'echange, un dossier de demonstration et la grille d'evaluation.
-
-## Demarrage rapide
-
-1. Lire [BRIEF.md](BRIEF.md), puis choisir un niveau d'ambition.
-2. Prendre connaissance du contrat [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json).
-3. Executer la chaine sur [data/sample-claim](data/sample-claim/).
-4. Mesurer le resultat avec [EVALUATION.md](EVALUATION.md).
-5. Pour noter les equipes, suivre [EVALUATOR_GUIDE.md](EVALUATOR_GUIDE.md).
-6. Completer [SUBMISSION.md](SUBMISSION.md) avant la soutenance.
-7. Pour le workflow des branches et les acces directs, suivre [COLLABORATION.md](COLLABORATION.md).
-8. Pour les resultats et metriques a fournir, suivre [RESULTS_EXPECTATIONS.md](RESULTS_EXPECTATIONS.md).
-
-## Travail demande aux equipes
-
-Construire un prototype qui transforme un dossier de sinistre automobile en decision exploitable et verifiable.
-
-Le prototype doit au minimum :
-
-- recevoir et valider un dossier de sinistre ;
-- analyser au moins deux modalites, par exemple formulaire + image ou formulaire + document ;
-- produire des conclusions structurees dans l'EvidenceStore ;
-- rechercher les clauses pertinentes du contrat et citer les preuves utilisees ;
-- calculer un score de risque de fraude avec des signaux explicables ;
-- prendre une decision ou orienter le dossier vers une revue humaine ;
-- gerer au moins un fichier manquant, une information contradictoire ou une sortie invalide ;
-- fournir une demonstration, des tests et des mesures ;
-- documenter les choix techniques, les limites, la latence et le cout estime.
-
-Les equipes peuvent choisir le niveau de base, intermediaire ou avance decrit dans [BRIEF.md](BRIEF.md). Elles doivent privilegier une chaine complete et mesuree plutot qu'une couverture superficielle de toutes les modalites.
-
-## Dataset principal recommande
-
-Le projet recommande **VehiDE** pour l'analyse des dommages automobiles. Il contient environ 13 945 photos haute resolution et plus de 32 000 instances annotees. La page du dataset indique une licence Apache 2.0. Les instructions de telechargement reproductibles sont dans [data/vehide/README.md](data/vehide/README.md).
-
-Les images ne sont pas incluses dans GitHub en raison de leur taille ; chaque equipe les telecharge localement.
-
-Le pack de cas synthetiques inclut aussi des declarations, polices, clauses de contrat et resultats attendus pour tester le flux complet : [data/synthetic-dataset/README.md](data/synthetic-dataset/README.md).
-
-
-
-## Principes non negociables
-
-- Les donnees de demonstration sont synthetiques : ne jamais deposer de donnees personnelles reelles.
-- L'arbitre ne lit que l'EvidenceStore, jamais les pieces brutes.
-- Toute affirmation de decision doit citer un `evidence_id` existant.
-- Une sortie invalide doit etre rejetee explicitement et rester observable.
-- Les secrets restent dans un fichier `.env` local et ne sont jamais commites.
-
-## Structure
-
-```text
-BRIEF.md                 Sujet et objectifs
-ARCHITECTURE.md          Architecture cible et flux de demo
-DATASETS.md              Donnees autorisees et regles de confidentialite
-EVALUATION.md            Mesures et grille de notation
-SUBMISSION.md            Checklist de rendu des equipes
-EVALUATOR_GUIDE.md       Procedure de notation commune
-contracts/               Contrats JSON de l'interface entre agents
-data/sample-claim/       Dossier synthetique de demonstration
-data/synthetic-dataset/  Cas, polices et contrat synthetiques
-data/vehide/             Instructions pour le dataset image principal
-```
-
-## Services optionnels
-
-Une implementation locale est acceptable. Les services suivants sont facultatifs : un fournisseur LLM, Supabase pour la persistance et Langfuse pour la tracabilite. Les equipes doivent documenter leurs choix et les limites de leur prototype.
-
-## Licence des donnees
-
-Chaque equipe doit verifier la licence des jeux de donnees externes utilises et l'indiquer dans sa presentation. Le dossier `data/sample-claim` est synthetique et fourni uniquement pour la demonstration.
-## VeriClaim — team 2bsy
+> AXA HackShield Graduate Hackathon 2026, Data & AI challenge. **Jury: start with [For the jury](#for-the-jury)**, then the [3-minute demo video](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing) and the report, [docs/report/report.pdf](docs/report/report.pdf). The organizers' starter-kit README is kept unchanged at the end: [The organizers' starter kit](#the-organizers-starter-kit-vericlaim-hackathon).
 
 Our submission is a deterministic multi-agent pipeline that turns a car claim (form, repair estimate,
 photos, policy) into a decision a claims handler can check line by line. It outputs a coverage
@@ -116,7 +41,7 @@ VehiDE's are the only labels we did not write.
 | [docs/demo-script.md](docs/demo-script.md) | the 5–8 minute demo |
 | [PLAN.md](PLAN.md) | design decisions and the phase-by-phase plan |
 
-### For the jury
+## For the jury
 
 After the [install](#install-and-run) (one `pip install`, no API key), three commands cover your test sequence:
 
@@ -147,16 +72,16 @@ Each claim ends with a decision, a plain-language reason, and the recorded error
 | Prototype works and complete (25) | the full chain in [vericlaim/orchestrator.py](vericlaim/orchestrator.py): the four specialists run in parallel, merged in a fixed order; a crashed step retried once then recorded as an error state; one JSON file per claim | `run-synthetic` (exit code 1 on any mismatch); the perturbed test above; report sections 7–8 |
 | Multimodal approach (20) | form (JSON), repair estimate (`.txt`/`.pdf`, [doc_agent](vericlaim/agents/doc_agent.py)), photos (SVG pixel rules in [image_agent](vericlaim/agents/image_agent.py); real photos through our VehiDE model, [photo_model](vericlaim/agents/photo_model.py)), contract ([contract_rag](vericlaim/agents/contract_rag.py)); conflicts between them in [comparisons.py](vericlaim/comparisons.py): amount, dates, damage zone, severity, a description that names no vehicle | `python -m vericlaim demo --case suspect`; report sections 3, 5 and 5.1 (VehiDE test metrics) |
 | Fraud and decision (15) | [fraud.py](vericlaim/fraud.py): fixed weights, each signal with its reason and evidence ids, review threshold 0.5; the [arbiter](vericlaim/arbiter.py)'s rule table; a person decides every uncertain case | report section 10 (precision, recall, confusion matrix, score distribution) and 9.2 (a false positive and the other failure modes) |
-| Evaluation and metrics (15) | held-out set frozen before any rule existed ([eval/heldout](eval/heldout), hash-checked), dev set, 7 perturbations, failure rate per agent, 12 boundary probes, 21 attacks (prompt injection, tampering, out-of-domain, fairness) with two sweeps over all 44 claims: 0 of 220 decisions changed | `python -m eval.run_eval` → [results/metrics.md](results/metrics.md); `python -m eval.probes`; `python -m eval.attacks` → [results/attacks.md](results/attacks.md); report sections 7–9 |
+| Evaluation and metrics (15) | held-out set frozen before any rule existed ([eval/heldout](eval/heldout), hash-checked), dev set, a final test on 200 fresh cases drawn once with 95 % intervals, 7 perturbations, failure rate per agent, 12 boundary probes, 21 attacks (prompt injection, tampering, out-of-domain, fairness) with two sweeps over all 44 claims: 0 of 220 decisions changed | `python -m eval.run_eval` → [results/metrics.md](results/metrics.md); `python -m eval.final_test` → [results/final-test.md](results/final-test.md); `python -m eval.probes`; `python -m eval.attacks` → [results/attacks.md](results/attacks.md); report sections 7–9 |
 | Traceability (10) | schema [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json) and [schemas.py](vericlaim/schemas.py); the validator that rejects a citation not in the store or the contract ([citations.py](vericlaim/citations.py)); the blind arbiter, `arbitrate(store)` | `python scripts/traceability_check.py --all`; [tests/test_blind_arbiter.py](tests/test_blind_arbiter.py) |
-| Code and docs (10) | more than 500 tests, the schemas, every error state and design choice documented ([PLAN.md](PLAN.md), the report) | `pytest` |
+| Code and docs (10) | more than 550 tests, run on Linux, macOS and Windows by [CI](.github/workflows/tests.yml), the schemas, every error state and design choice documented ([PLAN.md](PLAN.md), the report) | `pytest` |
 | Presentation (5) | the [demo video](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing), the report, the [review portal](#review-portal), the `demo` command, [SUBMISSION.md](SUBMISSION.md) with our answers to the defense questions | |
 
 The numbers come from synthetic cases we generated: they show the rules and the error handling work as
 designed, not real-world fraud detection. The report says this up front (section 8); the VehiDE metrics
 are the only ones measured against labels we did not write.
 
-### Install and run
+## Install and run
 
 Requires Python 3.11+ (tested on 3.11, 3.12 and 3.13). No API key is needed. On **macOS and Linux**,
 install the Cairo library first: `pycairo` (it renders the SVG photos) has a prebuilt wheel only for
@@ -209,7 +134,7 @@ the decision with each citation resolved to what it says. It writes nothing. Opt
 `--case normal|suspect|missing-file`, `--claim <id>` with a dataset path, `--letter`, `--full` (every
 retrieved clause), `--pause` (Enter between cases), `--no-color`.
 
-### Review portal
+## Review portal
 
 A claims handler's view of the same pipeline, in the browser (Streamlit, optional):
 
@@ -229,13 +154,13 @@ streamlit run portal/app.py               # opens http://localhost:8501
 - **Test a claim**: change a required case (date, type, description, amount, policy, the estimate text,
   remove or upload a photo) and see what changes in the decision. It runs on a temporary copy of
   `data/`; the repository is never modified.
-- **Evaluation**: the held-out metrics, routes, fraud confusion matrix, time per step, the degraded
-  inputs, the 21 attacks and the VehiDE model, read from `results/`.
+- **Evaluation**: the held-out metrics, the final test with its 95 % intervals, routes, fraud confusion
+  matrix, time per step, the degraded inputs, the 21 attacks and the VehiDE model, read from `results/`.
 
 Nothing leaves the machine: no API key, no external call. `tests/test_portal.py` checks every page
 (skipped when Streamlit is not installed).
 
-### Reproduce every number
+## Reproduce every number
 
 ```bash
 python -m vericlaim run-synthetic     # results/synthetic-test-results.md, example-decision.json, CLM-*.json
@@ -255,7 +180,7 @@ The damage model is trained and measured on Kaggle (free GPU) with
 The held-out set (`eval/heldout/`, 40 cases) was frozen before any decision rule existed; a test fails if
 one of its files changes. We tuned only on `eval/dev/` (20 cases). See [eval/README.md](eval/README.md).
 
-### Architecture
+## Architecture
 
 ```text
 claim ─> ingestion ─┬─> form agent ─────┐
@@ -286,7 +211,7 @@ calibrated probabilities. The one learned component is the optional VehiDE damag
 photos: its output is a statistical estimate, so its readings get a fixed confidence of 0.5 and never
 decide on their own.
 
-### Data and licences
+## Data and licences
 
 - `data/sample-claim/` and `data/synthetic-dataset/`: the organizers' synthetic demo data.
 - `eval/dev/` and `eval/heldout/`: synthetic cases we generated (`eval/generate_cases.py`, 20 templates).
@@ -297,7 +222,7 @@ decide on their own.
   svglib (LGPL-3.0), ReportLab and rlPyCairo (BSD), pycairo (LGPL-2.1 or MPL-1.1), jsonschema (MIT),
   pytest (MIT). Optional, for real photos: Ultralytics (AGPL-3.0) and PyTorch (BSD-3).
 
-### Latency, cost, limits and risks
+## Latency, cost, limits and risks
 
 - **Latency**: about 100 ms per claim on average and about 200 ms at p95 on one local CPU; the SVG
   rasterization in the image agent is about 95 % of it ([results/metrics.md](results/metrics.md)).
@@ -364,3 +289,83 @@ Rules:
 - Keep branches short (a few hours at most) so conflicts stay small. Merge often.
 - If two features touch the same shared file (e.g. `vericlaim/schemas.py`), the first to merge wins and the other merges `BRANCH_2bsy` into their branch before continuing.
 - Never commit `.env`, API keys, VehiDE images, weights over 50 MB or real personal data.
+
+---
+
+## The organizers' starter kit: VeriClaim Hackathon
+
+_The organizers' original README, kept unchanged (headings one level down)._
+
+VeriClaim est un prototype de tri et d'arbitrage de sinistres d'assurance. Le systeme recoit un dossier de sinistre automobile et produit une decision traceable, un score de risque de fraude et un projet de lettre.
+
+Ce depot est le kit de depart des equipes. Il contient le sujet, le perimetre recommande, les contrats d'echange, un dossier de demonstration et la grille d'evaluation.
+
+### Demarrage rapide
+
+1. Lire [BRIEF.md](BRIEF.md), puis choisir un niveau d'ambition.
+2. Prendre connaissance du contrat [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json).
+3. Executer la chaine sur [data/sample-claim](data/sample-claim/).
+4. Mesurer le resultat avec [EVALUATION.md](EVALUATION.md).
+5. Pour noter les equipes, suivre [EVALUATOR_GUIDE.md](EVALUATOR_GUIDE.md).
+6. Completer [SUBMISSION.md](SUBMISSION.md) avant la soutenance.
+7. Pour le workflow des branches et les acces directs, suivre [COLLABORATION.md](COLLABORATION.md).
+8. Pour les resultats et metriques a fournir, suivre [RESULTS_EXPECTATIONS.md](RESULTS_EXPECTATIONS.md).
+
+### Travail demande aux equipes
+
+Construire un prototype qui transforme un dossier de sinistre automobile en decision exploitable et verifiable.
+
+Le prototype doit au minimum :
+
+- recevoir et valider un dossier de sinistre ;
+- analyser au moins deux modalites, par exemple formulaire + image ou formulaire + document ;
+- produire des conclusions structurees dans l'EvidenceStore ;
+- rechercher les clauses pertinentes du contrat et citer les preuves utilisees ;
+- calculer un score de risque de fraude avec des signaux explicables ;
+- prendre une decision ou orienter le dossier vers une revue humaine ;
+- gerer au moins un fichier manquant, une information contradictoire ou une sortie invalide ;
+- fournir une demonstration, des tests et des mesures ;
+- documenter les choix techniques, les limites, la latence et le cout estime.
+
+Les equipes peuvent choisir le niveau de base, intermediaire ou avance decrit dans [BRIEF.md](BRIEF.md). Elles doivent privilegier une chaine complete et mesuree plutot qu'une couverture superficielle de toutes les modalites.
+
+### Dataset principal recommande
+
+Le projet recommande **VehiDE** pour l'analyse des dommages automobiles. Il contient environ 13 945 photos haute resolution et plus de 32 000 instances annotees. La page du dataset indique une licence Apache 2.0. Les instructions de telechargement reproductibles sont dans [data/vehide/README.md](data/vehide/README.md).
+
+Les images ne sont pas incluses dans GitHub en raison de leur taille ; chaque equipe les telecharge localement.
+
+Le pack de cas synthetiques inclut aussi des declarations, polices, clauses de contrat et resultats attendus pour tester le flux complet : [data/synthetic-dataset/README.md](data/synthetic-dataset/README.md).
+
+
+
+### Principes non negociables
+
+- Les donnees de demonstration sont synthetiques : ne jamais deposer de donnees personnelles reelles.
+- L'arbitre ne lit que l'EvidenceStore, jamais les pieces brutes.
+- Toute affirmation de decision doit citer un `evidence_id` existant.
+- Une sortie invalide doit etre rejetee explicitement et rester observable.
+- Les secrets restent dans un fichier `.env` local et ne sont jamais commites.
+
+### Structure
+
+```text
+BRIEF.md                 Sujet et objectifs
+ARCHITECTURE.md          Architecture cible et flux de demo
+DATASETS.md              Donnees autorisees et regles de confidentialite
+EVALUATION.md            Mesures et grille de notation
+SUBMISSION.md            Checklist de rendu des equipes
+EVALUATOR_GUIDE.md       Procedure de notation commune
+contracts/               Contrats JSON de l'interface entre agents
+data/sample-claim/       Dossier synthetique de demonstration
+data/synthetic-dataset/  Cas, polices et contrat synthetiques
+data/vehide/             Instructions pour le dataset image principal
+```
+
+### Services optionnels
+
+Une implementation locale est acceptable. Les services suivants sont facultatifs : un fournisseur LLM, Supabase pour la persistance et Langfuse pour la tracabilite. Les equipes doivent documenter leurs choix et les limites de leur prototype.
+
+### Licence des donnees
+
+Chaque equipe doit verifier la licence des jeux de donnees externes utilises et l'indiquer dans sa presentation. Le dossier `data/sample-claim` est synthetique et fourni uniquement pour la demonstration.
