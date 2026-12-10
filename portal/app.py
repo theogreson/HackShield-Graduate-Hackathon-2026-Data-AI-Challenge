@@ -393,6 +393,32 @@ def page_try() -> None:
     claim_file(run, key="try")
 
 
+def _interval(r: dict) -> str:
+    lo, hi = r["ci95"]
+    return f"{r['k']} / {r['n']} = {r['rate']:.0%} (95 % interval {lo:.1%}–{hi:.1%})"
+
+
+def _final_test(f: dict) -> None:
+    a = f["all_four_fields"]
+    st.subheader(f"Final test: {f['cases']} fresh cases, drawn once")
+    st.caption(f"{f['per_template']} new cases per template, seed {f['seed']} fixed before the only scored run; "
+               "nothing was tuned on them. Same templates as dev and held-out, so this measures the variety inside "
+               "each template, not new kinds of claims. Intervals are 95 % Wilson score intervals.")
+    cols = st.columns(4)
+    cols[0].metric("All four fields correct", f"{a['rate']:.0%}", help=_interval(a))
+    cols[1].metric("Lower end of the 95 % interval", f"{a['ci95'][0]:.1%}",
+                   help="a perfect score on 40 cases only says above about 91 %")
+    cols[2].metric("Wrong decisions", len(f["wrong_decisions"]))
+    cols[3].metric("Invalid citations", f["decisions_with_invalid_citation"],
+                   help=f"{f['citations_total']} citations, all resolve")
+    rows = [("Decision, route, fraud risk and required clauses", a), ("Arbiter rule as labelled", f["rule"])]
+    rows += [(f"Route {R.ROUTE_LABELS.get(k, k)}: {m}", v[m]) for k, v in f["routes"].items() for m in ("precision", "recall")]
+    rows += [(f"Fraud review (high vs not high): {m}", f["fraud_high"][m]) for m in ("precision", "recall")]
+    with st.expander("Every measure with its interval"):
+        st.dataframe(pd.DataFrame([{"Measure": name, "Result": _interval(r)} for name, r in rows]),
+                     hide_index=True, width="stretch")
+
+
 def page_evaluation() -> None:
     st.title("Evaluation")
     files = result_files()
@@ -414,6 +440,10 @@ def page_evaluation() -> None:
     cols[3].metric("Sent to a person", f"{dec['human_review_rate']:.0%}")
     cols[4].metric("Mean time per claim", f"{ops['latency_ms']['mean']:.0f} ms", help=f"p95 {ops['latency_ms']['p95']:.0f} ms")
     cols[5].metric("Cost per claim", "0 EUR", help="no model API is called")
+
+    final = files.get("final")
+    if final:
+        _final_test(final)
 
     left, right = st.columns(2)
     with left:
@@ -466,7 +496,8 @@ def page_evaluation() -> None:
                      hide_index=True, width="stretch",
                      column_config={"Box AP50": st.column_config.NumberColumn(format="%.2f"),
                                     "Outline AP50": st.column_config.NumberColumn(format="%.2f")})
-    st.caption("Regenerate: `python -m eval.run_eval`, `python -m eval.attacks`. Details in docs/report/report.pdf.")
+    st.caption("Regenerate: `python -m eval.run_eval`, `python -m eval.final_test`, `python -m eval.attacks`. "
+               "Details in docs/report/report.pdf.")
 
 
 def page_how() -> None:
@@ -476,9 +507,12 @@ def page_how() -> None:
         "**evidences** into an EvidenceStore. A contract retriever adds the clauses, then the fraud score and the "
         "consistency check compare the evidences. The **arbiter is blind**: it reads only the store and applies a "
         "fixed rule table, and a **validator** rejects any citation that is not in the store or the contract.")
-    st.code("claim -> ingestion -> form | policy | document | image agents -> EvidenceStore\n"
+    st.code("claim -> ingestion -> form | policy | document | image agents (at the same time) -> EvidenceStore\n"
             "      -> contract RAG, fraud score, consistency -> blind arbiter -> citation validator\n"
             "      -> decision, route, draft letter", language=None)
+    st.markdown("The four specialists read only the claim, never each other's output, so they run in parallel, each "
+                "on its own empty store; their evidence is merged in a fixed order, so the result is the same as a "
+                "one-by-one run.")
     st.dataframe(pd.DataFrame([
         (0, "Unreadable input or a pipeline error", "undetermined", "human review"),
         (1, "The incident type is excluded or not covered", "not covered", "automatic"),

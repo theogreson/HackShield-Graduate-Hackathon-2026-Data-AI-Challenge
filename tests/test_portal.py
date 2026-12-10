@@ -109,6 +109,9 @@ def test_every_page_renders_without_error():
         at.radio(key="page").set_value(page).run()
         assert not at.exception, page
         assert at.title[0].value == page
+        if page == "Evaluation":
+            cases = R.load_results()["final"]["cases"]
+            assert f"Final test: {cases} fresh cases, drawn once" in [s.value for s in at.subheader]
 
 
 @pytest.mark.skipif(not HAS_STREAMLIT, reason="the portal needs: pip install -r portal/requirements.txt")

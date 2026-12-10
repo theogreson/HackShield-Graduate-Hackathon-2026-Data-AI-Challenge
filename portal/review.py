@@ -301,10 +301,10 @@ def differences(before: RunResult, after: RunResult) -> list[tuple[str, str, str
 
 
 def load_results() -> dict[str, Any]:
-    """The committed result files (written by eval.run_eval, eval.attacks and the Kaggle run)."""
+    """The committed result files (written by eval.run_eval, eval.attacks, eval.final_test and the Kaggle run)."""
     out: dict[str, Any] = {}
     for key, rel in (("metrics", "results/metrics.json"), ("attacks", "results/attacks.json"),
-                     ("vehide", "results/vehide/metrics.json")):
+                     ("final", "results/final-test.json"), ("vehide", "results/vehide/metrics.json")):
         path = REPO_ROOT / rel
         out[key] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
     return out
