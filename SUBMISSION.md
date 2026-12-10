@@ -78,6 +78,9 @@ The letter to the customer never mentions fraud.
 **5. What did we measure, and what isn't measured?** These numbers are in
 [results/metrics.md](results/metrics.md) and the report:
 - on 40 held-out and 20 dev synthetic cases: decision, route, fraud and amount accuracy;
+- a final test on 200 fresh cases, drawn once with a seed fixed before the run and never tuned on:
+  200 / 200 all four fields correct, 95 % interval 98.1-100 %
+  ([results/final-test.md](results/final-test.md));
 - citation validity, and the human-review rate;
 - fraud precision, recall and F1;
 - errors per pipeline stage, and latency per stage;
