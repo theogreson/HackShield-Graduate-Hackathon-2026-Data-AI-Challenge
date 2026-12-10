@@ -96,8 +96,26 @@ def car_svg(readings: dict[str, list[str]], width: int = 230, focus: str | None 
     """The car with each source's zones marked. ``readings`` maps form / estimate / photo to zones;
     ``focus`` names the source picked in the evidence trail."""
     named = ", ".join(f"{SOURCE_LABELS[s]} marks {', '.join(z) or 'nothing'}" for s, z in readings.items())
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -18 220 438" width="{width}" role="img" '
-            f'aria-label="Top view of the car, front at the top. {escape(named)}">'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -18 220 438" width="{width}" height="{width * 438 // 220}" '
+            f'role="img" aria-label="Top view of the car, front at the top. {escape(named)}">{_STYLE}'
             f'<text x="110" y="-6" text-anchor="middle" font-size="8" fill="{LINE}" '
             f'font-family="system-ui, sans-serif">front</text>'
             f'{_panels()}{_marks(readings, focus)}</svg>')
+
+
+# the ring around a picked source: its own style, so it also plays when the SVG is shown as an image
+_STYLE = ("<style>.vc-pick{animation:pick 900ms ease-out both;transform-origin:center;transform-box:fill-box}"
+          "@keyframes pick{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.35)}}"
+          "@media (prefers-reduced-motion:reduce){.vc-pick{animation:none;opacity:0}}</style>")
+
+
+def car_img(readings: dict[str, list[str]], width: int = 230, focus: str | None = None) -> str:
+    """The car as an <img> with the SVG inline as a data URI. Streamlit's HTML sanitizer removes
+    inline <svg>, but keeps an image, so this is how the drawing reaches the page."""
+    import base64
+
+    svg = car_svg(readings, width, focus)
+    named = ", ".join(f"{SOURCE_LABELS[s]} marks {', '.join(z) or 'nothing'}" for s, z in readings.items())
+    data = base64.b64encode(svg.encode("utf-8")).decode("ascii")
+    return (f'<img src="data:image/svg+xml;base64,{data}" width="{width}" '
+            f'alt="Top view of the car, front at the top. {escape(named)}">')

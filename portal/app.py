@@ -122,18 +122,15 @@ h4 { color: var(--blue); }
 @keyframes vc-light { from { opacity:0.15; transform:translateY(4px); filter:saturate(0); } to { opacity:1; transform:none; filter:none; } }
 @media (prefers-reduced-motion: reduce) { .vc-replay > li { animation:none; } .vc-card .vc-stamp { animation-delay:0s !important; } }
 @media (max-width: 900px) { .vc-replay { grid-template-columns:1fr 1fr; } }
-.vc-pick { animation: vc-pick 900ms ease-out both; transform-origin:center; transform-box:fill-box; }
-@keyframes vc-pick { from { opacity:1; transform:scale(1); } to { opacity:0; transform:scale(1.35); } }
-@media (prefers-reduced-motion: reduce) { .vc-pick { animation:none; opacity:0; } }
 
 /* landing: the hero is a live claim, drawn like a filled-in accident statement */
-.vc-hero { display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr); gap:0; border-radius:12px; overflow:hidden;
+.vc-hero { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.05fr); gap:0; border-radius:12px; overflow:hidden;
            border:1px solid var(--rule); margin:0.2rem 0 1.4rem; background:var(--paper); }
 .vc-hero-text { background:var(--yellow); padding:2.4rem 2.4rem 2.1rem; display:flex; flex-direction:column; justify-content:center; }
-.vc-hero h1 { font-size:2.9rem; line-height:1.04; color:var(--blue); margin:0 0 1rem; max-width:15ch; font-weight:700; padding:0; }
+.vc-hero h1 { font-size:3.1rem; line-height:1.02; color:var(--blue); margin:0 0 1.1rem; max-width:19ch; font-weight:700; padding:0; }
 .vc-hero-text p { color:var(--ink); font-size:1.06rem; line-height:1.55; max-width:46ch; margin:0; }
-.vc-specimen { padding:1.4rem 1.6rem; display:grid; grid-template-columns:auto 1fr; gap:0.4rem 1.3rem; align-items:center;
-               background:repeating-linear-gradient(0deg, transparent 0 27px, #e9eef8 27px 28px), var(--paper); }
+.vc-specimen { padding:1.5rem 1.8rem; display:grid; grid-template-columns:auto 1fr; gap:0.6rem 1.6rem; align-items:center;
+               background:var(--paper); }
 .vc-specimen-meta { font-size:0.82rem; color:var(--ink2); grid-column:1 / -1; }
 .vc-specimen-meta b { color:var(--blue); font-weight:600; }
 .vc-specimen-body p { font-family:var(--display); font-size:1.2rem; line-height:1.25; color:var(--ink); margin:0.8rem 0 0.7rem; }
@@ -238,14 +235,14 @@ def section(title: str, note: str = "") -> None:
 
 
 def compare_panel(store, focus_id: str | None = None) -> None:
-    from portal.car import SOURCE_COLORS, SOURCE_LABELS, car_svg
+    from portal.car import SOURCE_COLORS, SOURCE_LABELS, car_img
 
     c = R.compare_sources(store)
     section("Compare sources", "Where the form, the estimate and the photo place the damage, and what they say.")
     left, right = st.columns([2, 5], vertical_alignment="top")
     with left:
         focus = R.source_of(focus_id) if focus_id else None
-        st.html(f'<div class="vc-car">{car_svg({r.source: r.zones for r in c.readings}, focus=focus)}</div>')
+        st.html(f'<div class="vc-car">{car_img({r.source: r.zones for r in c.readings}, focus=focus)}</div>')
         if focus:
             st.caption(f"Highlighted: the {R.SOURCE_NAMES[focus]}, picked in the evidence trail below.")
     with right:
@@ -531,7 +528,7 @@ def _review_form(run: R.ClaimRun, key: str) -> None:
 
 
 def page_overview() -> None:
-    from portal.car import car_svg
+    from portal.car import car_img
 
     files = result_files()
     specimen = next(r for r in dataset_runs("Required cases (4)") if r.result.claim_id == "CLM-SYN-003")
@@ -539,7 +536,7 @@ def page_overview() -> None:
     label, mod = _stamp(d)
     comparison = R.compare_sources(store)
     reasons = "".join(f"<li>{escape(f.reason)}</li>" for f in comparison.findings[:3])
-    car = car_svg({r.source: r.zones for r in comparison.readings}, width=150)
+    car = car_img({r.source: r.zones for r in comparison.readings}, width=170)
     st.html(f"""
 <section class="vc-hero">
   <div class="vc-hero-text">
