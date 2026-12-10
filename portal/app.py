@@ -240,7 +240,9 @@ def _evidence_tab(store, decision) -> None:
 
 
 def _pipeline_tab(result) -> None:
-    st.caption("Fixed order, driven by code. A step that crashes is retried once, then recorded as an error state.")
+    st.caption("Driven by code. The four specialists (form, policy, document, image) run at the same time, and "
+               "their evidence is merged in this order. A step that crashes is retried once, then recorded as an "
+               "error state.")
     st.dataframe(pd.DataFrame([{"Step": s.step, "Status": s.status, "Time (ms)": round(s.seconds * 1000, 1),
                                 "Attempts": s.attempts, "Outputs rejected": s.rejected_outputs, "Note": s.message or ""}
                                for s in result.steps]), hide_index=True, width="stretch")

@@ -1,19 +1,27 @@
 """Deterministic orchestrator: one fixed graph, always run to the end.
 
-    ingest -> form -> policy -> document -> image -> contract RAG -> fraud -> consistency
-           -> arbiter + citation validator -> letter
+    ingest -> form | policy | document | image      (the four specialists, at the same time)
+           -> contract RAG -> fraud -> consistency -> arbiter + citation validator -> letter
 
 The coordinator is code (ARCHITECTURE.md): no model decides which steps run. Every
 step is timed. A step that raises is retried once; if it raises again, whatever it
 wrote is rolled back and an ``orchestrator`` error is recorded in the store, which the
 blind arbiter turns into a human review (rule 0). A missing or unreadable claim still
 produces a decision.
+
+The four specialists read only the claim and write only their own evidence (each has
+its own id prefix); none reads another's output, and the contract RAG is the first step
+that reads the store. So they run in parallel threads, each on its own empty store, and
+their writes are merged in the fixed order above: the store, the trace and the decision
+are exactly those of a one-by-one run (``parallel=False``; a test compares the two on
+every claim).
 """
 
 from __future__ import annotations
 
 import logging
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -30,6 +38,10 @@ STAGE = "orchestrator"
 log = logging.getLogger("vericlaim.orchestrator")
 
 Step = Callable[[Claim | None, EvidenceStore], AgentResult]
+PipelineStep = tuple[str, Step, bool]
+
+# Steps that read only the claim, never the store: consecutive ones run at the same time.
+PARALLEL = frozenset({"form_agent", "policy_agent", "doc_agent", "image_agent"})
 
 
 @dataclass
@@ -109,9 +121,47 @@ def _run_step(name: str, fn: Step, claim: Claim | None, store: EvidenceStore) ->
     raise AssertionError("unreachable")
 
 
-def pipeline_steps(doc_extractor: doc_agent.Extractor | None = None) -> list[tuple[str, Step, bool]]:
+def _run_or_skip(item: PipelineStep, claim: Claim | None, store: EvidenceStore) -> StepTrace:
+    name, fn, needs_claim = item
+    if needs_claim and claim is None:
+        return StepTrace(name, "skipped", 0.0, attempts=0, message="no readable claim")
+    return _run_step(name, fn, claim, store)
+
+
+def _groups(plan: list[PipelineStep], parallel: bool) -> list[list[PipelineStep]]:
+    """Split the plan into groups that run together: consecutive specialists form one
+    group when ``parallel``; every other step is a group of one."""
+    groups: list[list[PipelineStep]] = []
+    for item in plan:
+        if parallel and item[0] in PARALLEL and groups and groups[-1][0][0] in PARALLEL:
+            groups[-1].append(item)
+        else:
+            groups.append([item])
+    return groups
+
+
+def _run_parallel(group: list[PipelineStep], claim: Claim | None, store: EvidenceStore) -> list[StepTrace]:
+    """Run the group at the same time, each step on its own empty store (so a crash rolls
+    back only its own writes), then merge the writes in the group's order."""
+    scratch = [EvidenceStore(claim_id=store.claim_id) for _ in group]
+    with ThreadPoolExecutor(max_workers=len(group), thread_name_prefix="vericlaim-agent") as pool:
+        futures = [pool.submit(_run_or_skip, item, claim, own) for item, own in zip(group, scratch)]
+        traces = [f.result() for f in futures]
+    for (name, _, _), own in zip(group, scratch):
+        for ev in own.evidences:
+            if store.has(ev.evidence_id):  # cannot happen with the real agents (one id prefix each)
+                store.add_error(ErrorState.EXTRACTION_FAILED, STAGE,
+                                f"{name} wrote {ev.evidence_id}, which another step already wrote: dropped")
+                continue
+            store.add(ev)
+        store.error_states.extend(own.error_states)
+    return traces
+
+
+def pipeline_steps(doc_extractor: doc_agent.Extractor | None = None) -> list[PipelineStep]:
     """(name, step, needs_the_claim). Order matters: the RAG reads form + policy
-    evidence, and fraud/consistency read the RAG's coverage check."""
+    evidence, and fraud/consistency read the RAG's coverage check. The four specialists
+    (``PARALLEL``) read only the claim, so they run at the same time."""
     extractor = doc_extractor or doc_agent.regex_extract
     return [
         ("form_agent", form_agent.run, True),
@@ -131,9 +181,11 @@ def run(
     doc_extractor: doc_agent.Extractor | None = None,
     arbiter: Arbiter | None = None,
     clause_ids: set[str] | None = None,
-    steps: list[tuple[str, Step, bool]] | None = None,
+    steps: list[PipelineStep] | None = None,
+    parallel: bool = True,
 ) -> RunResult:
-    """Run the whole graph on one ingested claim. Never raises on bad input."""
+    """Run the whole graph on one ingested claim. Never raises on bad input.
+    ``parallel=False`` runs the specialists one by one, with the same result."""
     start = time.perf_counter()
     store = ingested.new_store()
     traces = [StepTrace("ingest", "failed" if ingested.claim is None else "ok", ingest_seconds,
@@ -141,11 +193,12 @@ def run(
 
     if steps is not None and doc_extractor is not None:
         raise ValueError("pass either steps or doc_extractor, not both: custom steps ignore doc_extractor")
-    for name, fn, needs_claim in steps if steps is not None else pipeline_steps(doc_extractor):
-        if needs_claim and ingested.claim is None:
-            traces.append(StepTrace(name, "skipped", 0.0, attempts=0, message="no readable claim"))
-            continue
-        traces.append(_run_step(name, fn, ingested.claim, store))
+    plan = steps if steps is not None else pipeline_steps(doc_extractor)
+    for group in _groups(plan, parallel):
+        if len(group) > 1:
+            traces += _run_parallel(group, ingested.claim, store)
+        else:
+            traces.append(_run_or_skip(group[0], ingested.claim, store))
 
     t0 = time.perf_counter()
     try:
