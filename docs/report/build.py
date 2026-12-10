@@ -2,6 +2,8 @@
 
     python docs/report/build.py            # regenerate docs/report/generated/*.tex, then build report.pdf
     python docs/report/build.py --tex-only # only the generated tables (no LaTeX run)
+    python docs/report/build.py --with-contacts  # also report-with-contacts.pdf, with the team's emails
+                                           # from contacts.tex; both files are gitignored (the copy we email)
 
 Inputs:
 - ``results/metrics.json`` (run ``python -m eval.run_eval`` first),
@@ -321,29 +323,43 @@ def generate() -> None:
     vehide()
 
 
-def build_pdf() -> int:
+CONTACTS = HERE / "contacts.tex"  # gitignored: \newcommand{\SamnaEmail}{...} and \NassimEmail
+
+
+def build_pdf(with_contacts: bool = False) -> int:
     engine = shutil.which("xelatex")
     if engine is None:
         print("xelatex not found: install MiKTeX or TeX Live, or use --tex-only", file=sys.stderr)
         return 2
+    job, source = "report", "report.tex"
+    if with_contacts:
+        if not CONTACTS.exists():
+            print(f"{CONTACTS.relative_to(ROOT).as_posix()} not found: it defines \\SamnaEmail and \\NassimEmail",
+                  file=sys.stderr)
+            return 2
+        job, source = "report-with-contacts", r"\def\withcontacts{}\input{report.tex}"
     for _ in range(2):  # second pass resolves references
-        run = subprocess.run([engine, "-interaction=nonstopmode", "-halt-on-error", "report.tex"], cwd=HERE,
-                             capture_output=True, text=True, encoding="utf-8", errors="replace")
+        run = subprocess.run([engine, "-interaction=nonstopmode", "-halt-on-error", f"-jobname={job}", source],
+                             cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if run.returncode:
             print(run.stdout[-3000:], file=sys.stderr)
             return run.returncode
     for ext in (".aux", ".log", ".out", ".toc"):
-        (HERE / f"report{ext}").unlink(missing_ok=True)
-    print(f"Wrote {(HERE / 'report.pdf').relative_to(ROOT).as_posix()}")
+        (HERE / f"{job}{ext}").unlink(missing_ok=True)
+    print(f"Wrote {(HERE / f'{job}.pdf').relative_to(ROOT).as_posix()}")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--tex-only", action="store_true")
+    parser.add_argument("--with-contacts", action="store_true",
+                        help="also build report-with-contacts.pdf (not committed) with the emails in contacts.tex")
     args = parser.parse_args(argv)
     generate()
-    return 0 if args.tex_only else build_pdf()
+    if args.tex_only:
+        return 0
+    return build_pdf() or (build_pdf(with_contacts=True) if args.with_contacts else 0)
 
 
 if __name__ == "__main__":

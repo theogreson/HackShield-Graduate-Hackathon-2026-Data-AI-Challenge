@@ -95,16 +95,19 @@ labels we did not write: VehiDE's (section~\ref{sec:vehide}).\par}
 % ---------------------------------------------------------------------------------------
 \section{Team}
 
-\begin{table}[H]
-\begin{tabularx}{\textwidth}{@{}l l L l@{}}
-\toprule
-Team & Member & Role & Email \\
-\midrule
-\textbf{2bsy} & Samna Wadia (\id{@theogreson}) & AI, RAG and ML: image agent, contract RAG, fraud score, evaluation & \href{mailto:samnawadie@gmail.com}{\id{samnawadie@gmail.com}} \\
-              & Nassim Ouali (\id{@NassimOUALI}) & Software development: schemas, ingestion, agents, blind arbiter, orchestrator, CLI & \href{mailto:nassim.ouali.90@edu.uiz.ac.ma}{\id{nassim.ouali.90@edu.uiz.ac.ma}} \\
-\bottomrule
-\end{tabularx}
-\end{table}
+% Emails are not in the repository (personal information). `build.py --with-contacts` reads them
+% from docs/report/contacts.tex (gitignored) for the copy sent to the organizers by email.
+\ifdefined\withcontacts\input{contacts.tex}\fi
+\newcommand{\teamtable}[3]{\begin{table}[H]\begin{tabularx}{\textwidth}{#1}\toprule #2 \\\midrule #3\bottomrule\end{tabularx}\end{table}}
+\ifdefined\withcontacts
+\teamtable{@{}l l L l@{}}{Team & Member & Role & Email}{
+\textbf{2bsy} & Samna Wadia (\id{@theogreson}) & AI, RAG and ML: image agent, contract RAG, fraud score, evaluation & \SamnaEmail \\
+              & Nassim Ouali (\id{@NassimOUALI}) & Software development: schemas, ingestion, agents, blind arbiter, orchestrator, CLI & \NassimEmail \\}
+\else
+\teamtable{@{}l l L@{}}{Team & Member (GitHub) & Role}{
+\textbf{2bsy} & Samna Wadia (\id{@theogreson}) & AI, RAG and ML: image agent, contract RAG, fraud score, evaluation \\
+              & Nassim Ouali (\id{@NassimOUALI}) & Software development: schemas, ingestion, agents, blind arbiter, orchestrator, CLI \\}
+\fi
 
 % ---------------------------------------------------------------------------------------
 \section{Project description}

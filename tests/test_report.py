@@ -76,3 +76,14 @@ def test_committed_tables_are_up_to_date(generated):
              and _without_timings(p.name, (REPORT / "generated" / p.name).read_text(encoding="utf-8"))
              != _without_timings(p.name, p.read_text(encoding="utf-8"))]
     assert not stale, f"run `python docs/report/build.py`: {stale}"
+
+
+def test_no_email_address_is_committed_in_the_report():
+    """Personal information stays out of the repository; the emailed copy reads it from a gitignored file."""
+    email = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]+")
+    assert not email.search((REPORT / "report.tex").read_text(encoding="utf-8"))
+    from pypdf import PdfReader
+    text = "".join(page.extract_text() or "" for page in PdfReader(REPORT / "report.pdf").pages)
+    assert not email.search(text)
+    ignored = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    assert "docs/report/contacts.tex" in ignored and "docs/report/report-with-contacts.*" in ignored

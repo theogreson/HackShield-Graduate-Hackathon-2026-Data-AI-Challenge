@@ -54,7 +54,9 @@ file. [tests/test_blind_arbiter.py](tests/test_blind_arbiter.py) checks this thr
 the store or a clause id that exists in the contract. A decision with an unknown citation is rejected
 and regenerated once. If it fails again, it is replaced by a safe human-review decision citing C-03,
 and a `citation_invalid` error state is recorded. On the 40 held-out cases, 0 of 203 citations were
-invalid.
+invalid. `python scripts/traceability_check.py` runs the jury's five-step check (cited ids, ids in the
+store, what each citation says, blind arbiter, clauses in the contract) on a random decision; `--all`
+runs it on all 44.
 
 **4. Which cases must go to a person?** The arbiter sends a claim to human review, never to an
 automatic payout or refusal, when:
