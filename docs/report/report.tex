@@ -47,16 +47,37 @@
 \begin{document}
 
 \begin{titlepage}
-\vspace*{3cm}
+\newcommand{\coverlabel}[1]{{\sffamily\footnotesize\bfseries\color{inksecondary}\MakeUppercase{#1}\par}\vspace{0.1cm}}
+\vspace*{1.6cm}
+{\color{series1}\rule{2.4cm}{3pt}\par}
+\vspace{0.5cm}
 {\sffamily\color{inksecondary}\large AXA HackShield Graduate Hackathon 2026 --- Data \& AI challenge\par}
 \vspace{0.8cm}
 {\sffamily\bfseries\fontsize{34}{40}\selectfont VeriClaim\par}
 \vspace{0.3cm}
 {\sffamily\Large Traceable claim triage with a blind arbiter\par}
-\vspace{1.2cm}
-{\large Team \textbf{2bsy}\par}
-\vspace{0.3cm}
-{\color{inksecondary} December 2026\par}
+\vspace{1.5cm}
+\coverlabel{Team}
+{\large \textbf{2bsy}: Samna Wadia and Nassim Ouali\par}
+\vspace{0.6cm}
+\coverlabel{Repository}
+\href{https://github.com/theogreson/HackShield-Graduate-Hackathon-2026-Data-AI-Challenge/tree/BRANCH_2bsy}{\id{github.com/theogreson/HackShield-Graduate-Hackathon-2026-Data-AI-Challenge}}, branch \id{BRANCH_2bsy}\par
+\vspace{0.6cm}
+\coverlabel{Submitted}
+10 December 2026\par
+\vspace{1.5cm}
+\noindent\fcolorbox{baseline}{boxfill}{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule}{\vspace{0.15cm}%
+{\sffamily\bfseries At a glance}\quad{\small\color{inksecondary}\HOcases{} held-out synthetic claims and
+\Perturbations{} degraded scenarios (what they do and do not measure: section~\ref{sec:results})}\par\vspace{0.25cm}
+\small\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l l@{}}
+Decision, route, fraud risk and required clauses all correct & \HOallfour{} of cases \\
+Decisions with an invalid citation & \HOinvalid{} (all \HOcitations{} citations resolve) \\
+Fraud review, \id{high} versus not \id{high} & F1 \HOfraudF{} \\
+Sent to a person (human or fraud review) & \HOreview{} \\
+Degraded inputs handled as designed & \PerturbationsOK{} of \Perturbations{} scenarios \\
+Time and cost per claim (local CPU, no API call) & mean \HOmeanms\,ms, p95 \HOpms\,ms, 0 EUR \\
+\end{tabular}\vspace{0.15cm}}}
 \vfill
 {\small\color{inksecondary}
 Every figure in this report is generated from the code and its result files by
