@@ -188,7 +188,7 @@ Trade-off we accept: multimodality is worth **20 pts**. Without a real vision mo
 - [ ] Kaggle notebook (free GPU, dataset already hosted): convert VehiDE VIA annotations → YOLO; fine-tune **YOLOv8n** (detect or seg) for a few epochs; export weights → **commit notebook**
 - [ ] `image_agent` v2: run the weights on CPU for real photos → damage class, zone, severity; SVG path stays for the synthetic cases → **commit**
 - [ ] Report mAP / precision / recall on VehiDE val + inference latency on CPU → **commit**
-- [ ] Fallback if the time box runs out: report SVG-only, document it as a limitation.
+- [x] Fallback if the time box runs out: report SVG-only, document it as a limitation. · Phase 6 was not started; the README and the report (section 12, limitations; section 13, first future improvement) say the image agent reads synthetic renderings only.
 
 ## Phase 7 — Fraud score and consistency auditor (Thu morning)
 
@@ -261,7 +261,7 @@ Trade-off we accept: multimodality is worth **20 pts**. Without a real vision mo
 Notes from the first held-out run (2026-12-09, `python -m eval.run_eval`):
 
 - Held-out: 40/40 on all four fields, 0 invalid citations, fraud F1 1.0, 0 crashes, mean 81 ms per claim. This is expected rather than impressive: the labels come from the same rule table the arbiter implements, on cases from the same 20 templates. It shows that the rules are implemented as written. **The held-out set gives no wrong decision and no false positive to show in the report**, which the email asks for.
-- Manual citation check: 33/35 citations support their conclusion. Three non-blocking findings for the arbiter are listed in [results/citation-support-check.md](results/citation-support-check.md); none changes a decision.
+- Manual citation check: 33/35 citations support their conclusion. Three non-blocking findings for the arbiter are listed in [results/citation-support-check.md](results/citation-support-check.md); none changes a decision. All three were then fixed in `vericlaim/arbiter.py` (PR #15), as the status note at the end of the check file says.
 - Charts are left to the report (Phase 12): `results/metrics.json` holds every number, including the fraud scores per case.
 
 ## Phase 11 — Demo (Thu afternoon)
@@ -290,6 +290,8 @@ Notes from the first held-out run (2026-12-09, `python -m eval.run_eval`):
   13. Challenges and future improvements
   → **commit** · `python docs/report/build.py` (numbers from `results/metrics.json`; boundary probes `python -m eval.probes`)
 - [x] Tick the `SUBMISSION.md` checklist; secrets/PII scan of the repo → **commit**
+
+**Boundary probes** (`eval/probes.py`, pinned by `tests/test_probes.py`, report section 9): 12 hand-made edge cases on `CLM-SYN-001`, judged against what a claims handler would expect rather than our rule table. They were written after the held-out set was frozen, by looking for failures, so they stay out of `eval/` and out of the headline metrics. They found one real bug: an estimate whose date could not be read (English labels, no date, a date in words, 31/02/2026) was still paid 1550 EUR automatically. Fixed in PR #17 (English labels read; any attachment read only in part now blocks an automatic payout, rule 5); the date probes were added to the report in PR #19.
 - [ ] **Final submission:** `git push origin BRANCH_2bsy` by **Thu 22:00**, then open the fork on GitHub and verify the latest commit and the PDF are there.
 
 ---
