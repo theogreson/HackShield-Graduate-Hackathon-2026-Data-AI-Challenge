@@ -10,6 +10,10 @@ cannot settle goes to a person. It has every item of the brief's advanced level:
 parallel orchestration (the four specialists run at the same time), the blind arbiter, and a review
 portal with an evaluation dashboard ([portal/](portal/)).
 
+<img src="docs/portal.gif" width="820" alt="The review portal in six steps: the claims queue, a fraud-review claim file with its checked citations, a changed claim run again, and the evaluation page">
+
+_The [review portal](#review-portal), on the synthetic claims: open a claim, read why, check every citation, change the claim and run it again, see the metrics._
+
 **At a glance** (from `results/`; `tests/test_readme.py` checks every number below against those files)
 
 | What | Result |
