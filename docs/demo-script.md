@@ -107,8 +107,9 @@ Say the limit straight away, since it's the validity statement at the top of the
 ## 7:00 — Close (30 s)
 
 > Every decision is traceable to evidence ids and clauses, checked before it's accepted, and anything
-> uncertain goes to a person. Next steps: the VehiDE image model, and a harder stress set to find real
-> failure modes.
+> uncertain goes to a person. Real photos are read by a damage model we trained on VehiDE, and still go
+> to a person. Next steps: a car-part model so a real photo can be checked against the declared zone, and
+> a harder stress set to find real failure modes.
 
 ---
 

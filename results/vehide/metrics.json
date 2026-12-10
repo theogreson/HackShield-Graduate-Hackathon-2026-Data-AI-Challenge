@@ -1,0 +1,145 @@
+{
+  "model": "yolov8n-seg.pt",
+  "imgsz": 640,
+  "batch": 32,
+  "seed": 0,
+  "smoke_test": false,
+  "ultralytics": "8.4.231",
+  "torch": "2.11.0+cu130",
+  "gpu": "Tesla T4",
+  "train_hours_budget": 2.0,
+  "train_minutes": 121.0,
+  "epochs_run": 67,
+  "protocol": "trained on 90% of the VehiDE train split (seed 0); best epoch picked on the other 10%; test numbers on the official VehiDE validation split, never seen in training",
+  "classes": {
+    "scratch": "tray_son",
+    "dent": "mop_lom",
+    "tear": "rach",
+    "missing_part": "mat_bo_phan",
+    "broken_lamp": "be_den",
+    "puncture": "thung",
+    "broken_glass": "vo_kinh"
+  },
+  "data": {
+    "images": {
+      "val": 1160,
+      "train": 10447,
+      "test": 2322
+    },
+    "instances": {
+      "train": {
+        "dent": 4206,
+        "scratch": 11004,
+        "tear": 4093,
+        "broken_glass": 1648,
+        "broken_lamp": 2099,
+        "missing_part": 2131,
+        "puncture": 1770
+      },
+      "val": {
+        "broken_glass": 167,
+        "missing_part": 239,
+        "scratch": 1251,
+        "broken_lamp": 223,
+        "puncture": 231,
+        "tear": 448,
+        "dent": 502
+      },
+      "test": {
+        "tear": 963,
+        "scratch": 2378,
+        "broken_glass": 396,
+        "missing_part": 448,
+        "puncture": 416,
+        "dent": 971,
+        "broken_lamp": 458
+      }
+    },
+    "skipped_outlines": {
+      "image_error:OSError": 16,
+      "degenerate_polygon": 7
+    },
+    "unreadable_or_missing_images": 0,
+    "exif_frame_votes": {},
+    "exif_default_frame": "raw"
+  },
+  "test": {
+    "box": {
+      "precision": 0.5691,
+      "recall": 0.4363,
+      "mAP50": 0.453,
+      "mAP50_95": 0.2804
+    },
+    "mask": {
+      "precision": 0.546,
+      "recall": 0.4183,
+      "mAP50": 0.4124,
+      "mAP50_95": 0.224
+    },
+    "per_class": {
+      "scratch": {
+        "instances": 2378,
+        "box_AP50": 0.2844,
+        "box_AP50_95": 0.151,
+        "mask_AP50": 0.2233,
+        "mask_AP50_95": 0.0813
+      },
+      "dent": {
+        "instances": 971,
+        "box_AP50": 0.2417,
+        "box_AP50_95": 0.1039,
+        "mask_AP50": 0.2138,
+        "mask_AP50_95": 0.0846
+      },
+      "tear": {
+        "instances": 963,
+        "box_AP50": 0.2657,
+        "box_AP50_95": 0.1536,
+        "mask_AP50": 0.252,
+        "mask_AP50_95": 0.1025
+      },
+      "missing_part": {
+        "instances": 448,
+        "box_AP50": 0.6265,
+        "box_AP50_95": 0.4326,
+        "mask_AP50": 0.623,
+        "mask_AP50_95": 0.3923
+      },
+      "broken_lamp": {
+        "instances": 458,
+        "box_AP50": 0.5259,
+        "box_AP50_95": 0.2929,
+        "mask_AP50": 0.416,
+        "mask_AP50_95": 0.1861
+      },
+      "puncture": {
+        "instances": 416,
+        "box_AP50": 0.4438,
+        "box_AP50_95": 0.2637,
+        "mask_AP50": 0.4407,
+        "mask_AP50_95": 0.2438
+      },
+      "broken_glass": {
+        "instances": 396,
+        "box_AP50": 0.7827,
+        "box_AP50_95": 0.5649,
+        "mask_AP50": 0.7177,
+        "mask_AP50_95": 0.4774
+      }
+    },
+    "gpu_ms_per_image": {
+      "preprocess": 0.68,
+      "inference": 4.4,
+      "loss": 0.0,
+      "postprocess": 1.18
+    }
+  },
+  "cpu_latency": {
+    "images": 40,
+    "mean_ms": 82.5,
+    "p95_ms": 89.8,
+    "cpu_count": 4,
+    "torch_threads": 3,
+    "note": "Kaggle CPU; photos already shrunk to 640 px; includes pre- and post-processing"
+  }
+}

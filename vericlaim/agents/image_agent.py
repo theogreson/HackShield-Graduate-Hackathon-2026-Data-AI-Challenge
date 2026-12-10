@@ -16,9 +16,12 @@ never their text: an SVG is rasterized, then
 The ``<title>``/``<desc>``/caption text, when present, is recorded only as a labelled
 weak hint and compared with the pixel result; it never decides anything.
 
-Limits (documented in the report): this works on the synthetic rendering style only.
-Real photos (.jpg/.png) need a trained detector (PLAN Phase 6, VehiDE); v1 records
-``extraction_failed`` for them instead of guessing.
+Limits (documented in the report): the pixel rules work on the synthetic rendering style
+only. Real photos (.jpg/.png) go to the VehiDE damage model (``photo_model``, PLAN
+Phase 6) when it is installed, and are recorded as ``extraction_failed`` otherwise,
+never guessed. A model reading names the damage types it sees but no car part and no
+severity, and its confidence is capped at ``MODEL_CONFIDENCE``, below the arbiter's
+threshold: it informs the reviewer and never pays a claim on its own.
 """
 
 from __future__ import annotations
@@ -35,12 +38,17 @@ import numpy as np
 from reportlab.graphics import renderPM
 from svglib.svglib import svg2rlg
 
+from vericlaim.agents import photo_model
 from vericlaim.agents.base import AgentResult
 from vericlaim.schemas import Attachment, AttachmentKind, Claim, ErrorState, Evidence, EvidenceStore, SourceType
 from vericlaim.zones import normalize_zone
 
 AGENT = "image_agent"
 METHOD = "pixel_rules_v1"
+# Confidence of a damage-model reading of a real photo. Below the arbiter's threshold (0.6)
+# on purpose: the model's measured accuracy on VehiDE is far from what an automatic payout
+# needs, so rule 5 sends such a claim to a person, with the model's findings attached.
+MODEL_CONFIDENCE = 0.5
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE_SIDE = ROOT / "data/sample-claim/damage-left-side.svg"  # organizers' labelled "moderate" example
 
@@ -274,16 +282,80 @@ def _describe(name: str, a: dict[str, Any]) -> str:
             f"(area {a['area_vs_reference']}x the reference moderate damage).")
 
 
+def _evidence_id(att: Attachment, used: set[str], store: EvidenceStore) -> str:
+    slug, n = _slug(att), 2
+    evidence_id = f"ev-image-{slug}"
+    while evidence_id in used or store.has(evidence_id):
+        evidence_id, n = f"ev-image-{slug}-{n}", n + 1
+    used.add(evidence_id)
+    return evidence_id
+
+
+# --- real photos: the damage model ------------------------------------------------------
+
+
+def photo_attributes(reading: photo_model.Reading) -> dict[str, Any]:
+    return {
+        "method": photo_model.METHOD,
+        # None, not False: the model missing a damage is not proof that the car is intact.
+        "damage_found": True if reading.detections else None,
+        "damage_types": list(dict.fromkeys(d.damage for d in reading.detections)),
+        "detections": [{"damage": d.damage, "confidence": d.confidence, "box": list(d.box),
+                        "area_share": d.area_share} for d in reading.detections],
+        "damaged_area_share": reading.damaged_area_share,
+        "min_confidence": photo_model.MIN_CONFIDENCE,
+        "photo_size": list(reading.size),
+        # VehiDE labels damage types, not car parts, and an outline is not a validated severity.
+        "zone": None, "zones": [], "severity": None,
+    }
+
+
+def _describe_photo(name: str, a: dict[str, Any]) -> str:
+    if not a["damage_found"]:
+        return (f"Photo {name} (damage model): no damage found at confidence {a['min_confidence']:g} or more; "
+                "the model can miss damage, so this does not show the car is intact.")
+    found = ", ".join(f"{d['damage'].replace('_', ' ')} {d['confidence']:.2f}" for d in a["detections"][:5])
+    return (f"Photo {name} (damage model): {found}; outlines cover {100 * a['damaged_area_share']:.1f} % of "
+            "the photo. The model does not locate the car part or rate severity.")
+
+
+def _read_photo(att: Attachment, store: EvidenceStore, result: AgentResult, used: set[str]) -> None:
+    """A real photo: read by the damage model when it is available, never guessed."""
+    if reason := photo_model.unavailable_reason():
+        store.add_error(ErrorState.EXTRACTION_FAILED, AGENT,
+                        f"image {att.ref}: real photos are read by the VehiDE damage model (Phase 6), "
+                        f"but {reason}", att.ref)
+        result.failed = True
+        return
+    try:
+        reading = photo_model.read(Path(att.path))
+    except photo_model.Unreadable as exc:
+        store.add_error(ErrorState.LOW_QUALITY, AGENT, f"image {att.ref} unusable: {exc}", att.ref)
+        result.failed = True
+        return
+    except Exception as exc:  # the model itself failed: record it, do not guess
+        store.add_error(ErrorState.EXTRACTION_FAILED, AGENT,
+                        f"image {att.ref}: the damage model failed ({type(exc).__name__}: {exc})", att.ref)
+        result.failed = True
+        return
+    a = photo_attributes(reading)
+    result.evidences.append(store.add(Evidence(
+        evidence_id=_evidence_id(att, used, store),
+        source_type=SourceType.IMAGE,
+        source_ref=f"{att.ref}#damage-model",
+        claim=_describe_photo(Path(att.ref).name, a),
+        confidence=MODEL_CONFIDENCE,
+        attributes=a,
+    )))
+
+
 def run(claim: Claim, store: EvidenceStore) -> AgentResult:
     result = AgentResult(AGENT)
     used: set[str] = set()
     for att in claim.attachments_of(AttachmentKind.IMAGE):
         path = Path(att.path)
         if path.suffix.lower() != ".svg":
-            store.add_error(ErrorState.EXTRACTION_FAILED, AGENT,
-                            f"image {att.ref}: v1 analyses synthetic SVG renderings only; a real photo needs "
-                            "the trained detector (Phase 6)", att.ref)
-            result.failed = True
+            _read_photo(att, store, result, used)
             continue
         try:
             a = analyse(path)
@@ -292,18 +364,12 @@ def run(claim: Claim, store: EvidenceStore) -> AgentResult:
             result.failed = True
             continue
 
-        slug, n = _slug(att), 2
-        evidence_id = f"ev-image-{slug}"
-        while evidence_id in used or store.has(evidence_id):
-            evidence_id, n = f"ev-image-{slug}-{n}", n + 1
-        used.add(evidence_id)
-
         confidence = a["view_confidence"] if a["damage_found"] else min(a["view_confidence"], 0.85)
         if a.get("hint", {}).get("agrees_with_pixels") is False:
             confidence = min(confidence, 0.6)  # text and pixels disagree: flag it, keep the pixel result
         name = Path(att.ref).name
         result.evidences.append(store.add(Evidence(
-            evidence_id=evidence_id,
+            evidence_id=_evidence_id(att, used, store),
             source_type=SourceType.IMAGE,
             source_ref=f"{att.ref}#{a['zone'] or a['view']}",
             claim=_describe(name, a),

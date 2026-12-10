@@ -107,6 +107,20 @@ pytest
 On Windows, run `python` (the venv's interpreter) and **not** `python3`, which starts the system Python
 from the Microsoft Store without our packages.
 
+**Optional: real photos.** Real photos (`.jpg`, `.png`) are read by the damage model we trained on VehiDE
+(`models/vehide-yolov8n-seg.pt`, YOLOv8n-seg) when Ultralytics is installed. It brings PyTorch (about
+1 GB; on Linux without a GPU, install the CPU build first:
+`pip install torch --index-url https://download.pytorch.org/whl/cpu`).
+
+```bash
+pip install ultralytics
+```
+
+Without it, a real photo is recorded as `extraction_failed` and the claim goes to a person. With it, the
+model's findings (damage types, confidence, share of the photo) are attached as evidence, and the claim
+still goes to a person: a model reading never pays a claim on its own. The tests switch the model off,
+so they give the same results either way.
+
 ```bash
 python -m vericlaim demo                          # readable walk-through: normal, suspect and missing-file cases
 python -m vericlaim run data/sample-claim         # one claim -> results/CLM-DEMO-001.json
@@ -132,6 +146,10 @@ python -m eval.probes                 # the 12 boundary probes quoted in the rep
 python docs/report/build.py           # regenerates the report's tables and charts, then the PDF (needs XeLaTeX)
 python scripts/check_phase.py all     # every phase: its tests, then a short readable demo
 ```
+
+The damage model is trained and measured on Kaggle (free GPU) with
+[models/vehide_train.ipynb](models/vehide_train.ipynb), whose `metrics.json` output is committed as
+[results/vehide/metrics.json](results/vehide/metrics.json).
 
 The held-out set (`eval/heldout/`, 40 cases) was frozen before any decision rule existed; a test fails if
 one of its files changes. We tuned only on `eval/dev/` (20 cases). See [eval/README.md](eval/README.md).
@@ -160,25 +178,29 @@ applies a fixed rule table (first match wins, coverage before fraud): 0 input or
 analysis of the SVG photos, BM25 retrieval with negation-aware exclusion checks, fixed fraud weights and
 a rule table. The same input always gives the same decision. No model is sampled and no LLM is called.
 Confidences are fixed per kind of extraction and compared with a threshold (0.6); they are not
-calibrated probabilities.
+calibrated probabilities. The one learned component is the optional VehiDE damage model for real
+photos: its output is a statistical estimate, so its readings get a fixed confidence of 0.5 and never
+decide on their own.
 
 ### Data and licences
 
 - `data/sample-claim/` and `data/synthetic-dataset/`: the organizers' synthetic demo data.
 - `eval/dev/` and `eval/heldout/`: synthetic cases we generated (`eval/generate_cases.py`, 20 templates).
-- VehiDE (Apache 2.0) was **not used**: the image model was a stretch goal we did not reach.
+- VehiDE (Apache 2.0): trains and tests the damage model for real photos. No VehiDE photo is in this
+  repository; the notebook reads them on Kaggle.
 - No personal data anywhere: every name, policy and amount is invented.
 - Libraries: Pydantic (MIT), rank-bm25 (Apache 2.0), pypdf (BSD-3), NumPy (BSD-3), Pillow (MIT-CMU),
   svglib (LGPL-3.0), ReportLab and rlPyCairo (BSD), pycairo (LGPL-2.1 or MPL-1.1), jsonschema (MIT),
-  pytest (MIT).
+  pytest (MIT). Optional, for real photos: Ultralytics (AGPL-3.0) and PyTorch (BSD-3).
 
 ### Latency, cost, limits and risks
 
 - **Latency**: about 100 ms per claim on average and about 200 ms at p95 on one local CPU; the SVG
   rasterization in the image agent is about 95 % of it ([results/metrics.md](results/metrics.md)).
 - **Cost**: no model API is called, so 0 tokens and 0 EUR per claim; only local CPU time.
-- **Limits**: the image agent reads only the synthetic rendering style (a real photo goes to human
-  review); the estimate extractor needs "label: value" lines in French or English; the fraud weights
+- **Limits**: the pixel analysis reads only the synthetic rendering style; real photos are read by the
+  damage model, which names damage types but not the car part or the severity, so a claim with a real
+  photo always goes to a person; the estimate extractor needs "label: value" lines in French or English; the fraud weights
   and thresholds are fixed a priori with no base rate; the evaluation is circular (labels and arbiter
   share one rule table), so the headline 100 % shows the rules are implemented as written, not
   real-world performance. The boundary probes (`eval/probes.py`) show the real failure modes.
@@ -191,7 +213,7 @@ calibrated probabilities.
 | Who | GitHub | Owns |
 | :--- | :--- | :--- |
 | Nassim Ouali | @NassimOUALI | Software dev: ingestion, form/policy/document agents, held-out set, arbiter + citation validator, orchestrator, CLI, demo |
-| Samna Wadia | @theogreson | AI / RAG / ML: contract RAG, image agent, fraud score + consistency, evaluation (VehiDE model and LLM explainer: planned, not done) |
+| Samna Wadia | @theogreson | AI / RAG / ML: contract RAG, image agent, VehiDE damage model, fraud score + consistency, evaluation (LLM explainer: planned, not done) |
 
 Full split and phases: [PLAN.md](PLAN.md).
 

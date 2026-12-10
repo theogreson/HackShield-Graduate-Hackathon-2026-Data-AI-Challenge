@@ -135,8 +135,10 @@ PROBES = [
           _estimate("DEVIS\nZone: portiere avant gauche\nTOTAL 1850 EUR\nDate du devis: 2026-11-18\n")),
     Probe("real_photo", "the damage photo replaced by a real-camera JPEG",
           "covered, if the photo shows the damage", "human_review", SAFE_GAP,
-          "The image agent v1 reads only the synthetic renderings; a JPEG gives extraction_failed and no "
-          "usable photo (rule 3). Real photos need the VehiDE model (Phase 6, not done).", _real_photo),
+          "Without the optional VehiDE damage model, a JPEG gives extraction_failed and no usable photo "
+          "(rule 3). With it, this uniform test image is rejected as blank (low_quality): rule 3 again. A real "
+          "damage photo is read by the model, but its readings stay below the 0.6 confidence threshold, so a "
+          "person decides.", _real_photo),
 ]
 
 

@@ -26,6 +26,6 @@ Probe & Change to \texttt{CLM-SYN-001} & A handler expects & Pipeline & Verdict 
 \texttt{total\_without\_colon} & estimate total written 'TOTAL 1850 EUR' (no colon) & covered & human\_review (rule 3) & \textit{capability gap, safe} \\
 \multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}The regex extractor needs 'label: value'. No amount means key evidence is missing (rule 3), so the claim goes to a person instead of being guessed.} \\[3pt]
 \texttt{real\_photo} & the damage photo replaced by a real-camera JPEG & covered, if the photo shows the damage & human\_review (rule 3) & \textit{capability gap, safe} \\
-\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}The image agent v1 reads only the synthetic renderings; a JPEG gives extraction\_failed and no usable photo (rule 3). Real photos need the VehiDE model (Phase 6, not done).} \\[3pt]
+\multicolumn{5}{@{}p{\dimexpr\textwidth\relax}@{}}{\footnotesize\color{inksecondary}Without the optional VehiDE damage model, a JPEG gives extraction\_failed and no usable photo (rule 3). With it, this uniform test image is rejected as blank (low\_quality): rule 3 again. A real damage photo is read by the model, but its readings stay below the 0.6 confidence threshold, so a person decides.} \\[3pt]
 \bottomrule
 \end{xltabular}
