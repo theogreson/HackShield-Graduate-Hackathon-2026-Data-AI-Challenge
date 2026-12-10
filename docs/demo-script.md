@@ -97,7 +97,7 @@ Point at, top to bottom:
 Switch to `results/metrics.md`:
 
 > On our frozen held-out set of 40 cases: all four fields correct on every case, **0 invalid
-> citations**, 65 % sent to a person (as expected), and under 100 ms per claim with no API call.
+> citations**, 65 % sent to a person (as expected), and about 100 ms per claim with no API call.
 
 Say the limit straight away, since it's the validity statement at the top of the file:
 

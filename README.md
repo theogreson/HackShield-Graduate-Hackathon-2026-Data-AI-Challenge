@@ -174,7 +174,7 @@ calibrated probabilities.
 
 ### Latency, cost, limits and risks
 
-- **Latency**: under 100 ms per claim on average and about 200 ms at p95 on one local CPU; the SVG
+- **Latency**: about 100 ms per claim on average and about 200 ms at p95 on one local CPU; the SVG
   rasterization in the image agent is about 95 % of it ([results/metrics.md](results/metrics.md)).
 - **Cost**: no model API is called, so 0 tokens and 0 EUR per claim; only local CPU time.
 - **Limits**: the image agent reads only the synthetic rendering style (a real photo goes to human
@@ -191,7 +191,7 @@ calibrated probabilities.
 | Who | GitHub | Owns |
 | :--- | :--- | :--- |
 | Nassim Ouali | @NassimOUALI | Software dev: ingestion, form/policy/document agents, held-out set, arbiter + citation validator, orchestrator, CLI, demo |
-| Samna Wadia | @theogreson | AI / RAG / ML: contract RAG, image agent + VehiDE, fraud score + consistency, LLM explainer, evaluation |
+| Samna Wadia | @theogreson | AI / RAG / ML: contract RAG, image agent, fraud score + consistency, evaluation (VehiDE model and LLM explainer: planned, not done) |
 
 Full split and phases: [PLAN.md](PLAN.md).
 
