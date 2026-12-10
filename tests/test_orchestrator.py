@@ -2,6 +2,7 @@
 
 import json
 import re
+import threading
 from pathlib import Path
 
 import pytest
@@ -179,3 +180,62 @@ def test_steps_and_doc_extractor_together_are_refused():
 def test_empty_steps_list_runs_no_agent():
     result = orchestrator.run(syn("CLM-SYN-001"), steps=[])
     assert [s.step for s in result.steps] == ["ingest", "arbiter", "letter"]
+
+
+# --- the four specialists run at the same time ---------------------------------------
+
+
+def test_the_specialists_form_one_parallel_group():
+    names = [[n for n, _, _ in g] for g in orchestrator._groups(orchestrator.pipeline_steps(), parallel=True)]
+    assert names == [["form_agent", "policy_agent", "doc_agent", "image_agent"],
+                     ["contract_rag"], ["fraud"], ["consistency"]]
+    one_by_one = orchestrator._groups(orchestrator.pipeline_steps(), parallel=False)
+    assert all(len(g) == 1 for g in one_by_one) and len(one_by_one) == 7
+
+
+def test_the_specialists_really_run_at_the_same_time():
+    """Each specialist waits until all four have started: run one by one, the first
+    would wait for the others until the timeout, then crash."""
+    barrier = threading.Barrier(len(orchestrator.PARALLEL), timeout=10)
+
+    def waiting(fn):
+        def step(claim, store):
+            barrier.wait()
+            return fn(claim, store)
+        return step
+    steps = [(n, waiting(f) if n in orchestrator.PARALLEL else f, needs)
+             for n, f, needs in orchestrator.pipeline_steps()]
+    result = orchestrator.run(syn("CLM-SYN-001"), steps=steps)
+    assert all(result.step(n).status == "ok" and result.step(n).attempts == 1 for n in orchestrator.PARALLEL)
+    assert result.decision.decision == "covered" and [s.step for s in result.steps] == ORDER
+
+
+def test_parallel_run_is_the_one_by_one_run_on_every_claim():
+    """Same evidence in the same order, same errors, same trace, same decision and letter."""
+    claims = [c for folder in ("data/synthetic-dataset", "eval/dev", "eval/heldout")
+              for c in load_claims(ROOT / folder)]
+    assert len(claims) == 64
+    for item in claims:
+        parallel = orchestrator.run(item).to_dict(timings=False)
+        assert parallel == orchestrator.run(item, parallel=False).to_dict(timings=False), item.claim.claim_id
+
+
+@pytest.mark.parametrize("name", sorted(orchestrator.PARALLEL))
+def test_parallel_run_is_the_one_by_one_run_when_a_specialist_crashes(name):
+    runs = []
+    for parallel in (True, False):
+        step, _ = crashing(times=2)
+        runs.append(orchestrator.run(syn("CLM-SYN-001"), steps=steps_with(name, step),
+                                     parallel=parallel).to_dict(timings=False))
+    assert runs[0] == runs[1] and runs[0]["decision"]["rule"] == 0
+
+
+def test_two_specialists_writing_one_id_keep_the_first_and_record_an_error():
+    def writer(claim, store):
+        store.add(Evidence(evidence_id="ev-form-same", source_type=SourceType.FORM, claim="x", confidence=1))
+        return AgentResult("writer")
+    steps = [("form_agent", writer, True), ("policy_agent", writer, True)]
+    result = orchestrator.run(syn("CLM-SYN-001"), steps=steps)
+    assert [e.evidence_id for e in result.store.evidences] == ["ev-form-same"]
+    assert any("policy_agent wrote ev-form-same" in e.message for e in result.store.error_states)
+    assert result.decision.route == "human_review"

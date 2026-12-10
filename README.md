@@ -81,7 +81,9 @@ Our submission is a deterministic multi-agent pipeline that turns a car claim (f
 photos, policy) into a decision a claims handler can check line by line. It outputs a coverage
 decision and a route, an explainable fraud score, the citations (evidence ids and contract clauses)
 and a draft letter. The arbiter is **blind**: its only input is the EvidenceStore. Anything the evidence
-cannot settle goes to a person.
+cannot settle goes to a person. It has every item of the brief's advanced level: a multimodal chain,
+parallel orchestration (the four specialists run at the same time), the blind arbiter, and a review
+portal with an evaluation dashboard ([portal/](portal/)).
 
 **At a glance** (from `results/`; `tests/test_readme.py` checks every number below against those files)
 
@@ -142,7 +144,7 @@ Each claim ends with a decision, a plain-language reason, and the recorded error
 
 | Criterion (points) | Where it is | How to check it |
 | :--- | :--- | :--- |
-| Prototype works and complete (25) | the full chain in [vericlaim/orchestrator.py](vericlaim/orchestrator.py): fixed order, a crashed step retried once then recorded as an error state; one JSON file per claim | `run-synthetic` (exit code 1 on any mismatch); the perturbed test above; report sections 7–8 |
+| Prototype works and complete (25) | the full chain in [vericlaim/orchestrator.py](vericlaim/orchestrator.py): the four specialists run in parallel, merged in a fixed order; a crashed step retried once then recorded as an error state; one JSON file per claim | `run-synthetic` (exit code 1 on any mismatch); the perturbed test above; report sections 7–8 |
 | Multimodal approach (20) | form (JSON), repair estimate (`.txt`/`.pdf`, [doc_agent](vericlaim/agents/doc_agent.py)), photos (SVG pixel rules in [image_agent](vericlaim/agents/image_agent.py); real photos through our VehiDE model, [photo_model](vericlaim/agents/photo_model.py)), contract ([contract_rag](vericlaim/agents/contract_rag.py)); conflicts between them in [comparisons.py](vericlaim/comparisons.py): amount, dates, damage zone, severity, a description that names no vehicle | `python -m vericlaim demo --case suspect`; report sections 3, 5 and 5.1 (VehiDE test metrics) |
 | Fraud and decision (15) | [fraud.py](vericlaim/fraud.py): fixed weights, each signal with its reason and evidence ids, review threshold 0.5; the [arbiter](vericlaim/arbiter.py)'s rule table; a person decides every uncertain case | report section 10 (precision, recall, confusion matrix, score distribution) and 9.2 (a false positive and the other failure modes) |
 | Evaluation and metrics (15) | held-out set frozen before any rule existed ([eval/heldout](eval/heldout), hash-checked), dev set, 7 perturbations, failure rate per agent, 12 boundary probes, 21 attacks (prompt injection, tampering, out-of-domain, fairness) with two sweeps over all 44 claims: 0 of 220 decisions changed | `python -m eval.run_eval` → [results/metrics.md](results/metrics.md); `python -m eval.probes`; `python -m eval.attacks` → [results/attacks.md](results/attacks.md); report sections 7–9 |
@@ -266,8 +268,10 @@ claim ─> ingestion ─┬─> form agent ─────┐
                           └──────── rejected: regenerate once ─────┘
 ```
 
-The coordinator is code (`vericlaim/orchestrator.py`): a fixed order, every step timed, a crashed step
-retried once and then recorded as an error state in the store. The arbiter (`vericlaim/arbiter.py`)
+The coordinator is code (`vericlaim/orchestrator.py`). The four specialists read only the claim, so they
+run at the same time, each on its own empty store, and their evidence is merged in a fixed order: the
+result is exactly that of a one-by-one run (a test compares the two on all 64 claims). Every step is
+timed; a crashed step is retried once and then recorded as an error state in the store. The arbiter (`vericlaim/arbiter.py`)
 applies a fixed rule table (first match wins, coverage before fraud): 0 input or pipeline error,
 1 excluded, 2 outside the policy period, 3 key evidence missing, 4 fraud signals or contradictions,
 5 ambiguous (including a description that names no vehicle), low confidence, an attachment only partly

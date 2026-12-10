@@ -134,8 +134,10 @@ and returns a decision a claims handler can check line by line:
 
 We aimed at the brief's \textbf{intermediate level}: two modalities (document and image) plus the
 form and the policy, a shared EvidenceStore, a contract RAG with checked citations, an explainable
-fraud score, and human review. On top of that we made the arbiter \textbf{truly blind}: its only
-input is the EvidenceStore, which a test checks by forbidding file access while it runs.
+fraud score, and human review. We then built every item of its \textbf{advanced level}: the
+multimodal chain, the four specialists running in parallel, an arbiter that is \textbf{truly blind}
+(its only input is the EvidenceStore, which a test checks by forbidding file access while it runs),
+and a review portal with an evaluation page.
 
 Our guiding rule, from the brief, was that a complete and measured chain beats shallow coverage.
 The pipeline is deterministic and runs locally in under \HOpms\,ms per claim at p95, with no
@@ -178,14 +180,20 @@ section~\ref{sec:limits} says what that costs.
 \draw[arr] (val) -- (out);
 \draw[arr, dashed] (val.south) to[out=-120,in=-60,looseness=1.1] node[below, font=\scriptsize, inksecondary]{rejected: regenerate once} (arb.south);
 \node[draw=baseline, dashed, rounded corners=3pt, fit=(ingest)(form)(img)(rag)(cons)(out), inner sep=6pt,
-      label={[font=\scriptsize\sffamily, inksecondary]above:deterministic orchestrator: fixed order, timing, one retry per crashed step}] {};
+      label={[font=\scriptsize\sffamily, inksecondary]above:deterministic orchestrator: specialists in parallel, fixed merge order, timing, one retry per crashed step}] {};
 \end{tikzpicture}
 \caption{The pipeline. Every specialist writes evidences with an id into one store; the fraud and
 consistency stages write their results into the store too. The arbiter's only input is the store.}
 \end{figure}
 
-\textbf{Orchestrator.} The coordinator is code, not a model: it runs the same ten steps in the same
-order for every claim (\id{vericlaim/orchestrator.py}). Each step is timed. A step that raises is
+\textbf{Orchestrator.} The coordinator is code, not a model: it runs the same ten steps for every
+claim (\id{vericlaim/orchestrator.py}). The four specialists read only the claim, never each
+other's output, so they run at the same time, in threads, each on its own empty store; their
+evidence is then merged in a fixed order (form, policy, document, image). The store and the decision
+are therefore exactly those of a one-by-one run: a test compares the two on all 64 claims, and
+another shows that the four really overlap. On a CPU this saves little, since the image agent takes
+about 90 of the 95\,ms of a claim and the three others under 3\,ms; it pays when a specialist waits
+on a remote OCR or vision model. Each step is timed. A step that raises is
 retried once; if it raises again, whatever it wrote is rolled back and an error state is recorded.
 The graph always runs to the end and always produces a decision, even for an unreadable claim.
 
