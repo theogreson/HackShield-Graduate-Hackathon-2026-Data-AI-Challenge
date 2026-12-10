@@ -36,10 +36,11 @@ def _normal(points: list[Point]) -> Point:
     return (nx / n, ny / n, nz / n)
 
 
-def _face(points: list[Point], ref: Point, zone: str | None, kind: str = "body", wheel: int = -1) -> dict:
+def _face(points: list[Point], ref: Point, zone: str | None, kind: str = "body", wheel: int = -1,
+          center: list[float] | None = None) -> dict:
     """One panel, its normal turned away from ``ref`` (the centre of the part it belongs to)."""
     n = _normal(points)
-    c = [sum(p[i] for p in points) / len(points) for i in range(3)]
+    c = center or [sum(p[i] for p in points) / len(points) for i in range(3)]
     if sum(n[i] * (c[i] - ref[i]) for i in range(3)) < 0:
         n = (-n[0], -n[1], -n[2])
         points = list(reversed(points))
@@ -75,6 +76,25 @@ def _wheel(index: int, x: float, z: float, radius: float = 0.34, half: float = 0
     return faces
 
 
+WHEEL_Z = 1.55  # front and rear axles
+ARCH = 0.40     # wheel arch radius, a little more than the tyre's
+
+
+def _fender(sx: float, corners: list[Point], axle: float) -> dict:
+    """A fender side with its wheel arch cut out, from the corners of the plain panel."""
+    lift = math.asin((0.34 - 0.24) / ARCH)  # the arch meets the sill at y = 0.24
+    steps = 12
+    if axle > 0:   # front: the arch runs from the door side (z small) over the top to the nose
+        angles = [math.pi + lift - (math.pi + 2 * lift) * k / steps for k in range(steps + 1)]
+    else:          # rear: from the door side (z closer to 0) over the top to the tail
+        angles = [-lift + (math.pi + 2 * lift) * k / steps for k in range(steps + 1)]
+    arch = [(sx, 0.34 + ARCH * math.sin(a), axle + ARCH * math.cos(a)) for a in angles]
+    centre = [sum(p[i] for p in corners) / 4 for i in range(3)]
+    centre[1] += 0.12  # the visible metal is above the arch
+    ref = (0.0, centre[1], centre[2])
+    return _face(corners + arch, ref, None, center=centre)
+
+
 def car_faces() -> list[dict]:
     """The car, front towards +z, its left side towards +x, the ground at y = 0 (metres)."""
     f: list[dict] = []
@@ -86,7 +106,8 @@ def car_faces() -> list[dict]:
     ref = (0.0, 0.58, 1.57)
     f.append(_face([(-0.9, 0.86, 2.0), (0.9, 0.86, 2.0), (0.9, 0.95, 1.15), (-0.9, 0.95, 1.15)], ref, "hood"))
     for sx, zone in ((0.9, "front_left_fender"), (-0.9, "front_right_fender")):
-        f.append(_face([(sx, 0.24, 2.0), (sx, 0.86, 2.0), (sx, 0.95, 1.15), (sx, 0.24, 1.15)], ref, zone))
+        panel = _fender(sx, [(sx, 0.24, 2.0), (sx, 0.86, 2.0), (sx, 0.95, 1.15), (sx, 0.24, 1.15)], WHEEL_Z)
+        f.append({**panel, "zone": zone})
     f.append(_face([(0.5, 0.62, 2.0), (0.9, 0.62, 2.0), (0.9, 0.86, 2.0), (0.5, 0.86, 2.0)], ref, "front_left_light", "light"))
     f.append(_face([(-0.5, 0.62, 2.0), (0.5, 0.62, 2.0), (0.5, 0.86, 2.0), (-0.5, 0.86, 2.0)], ref, "front_bumper", "grille"))
     f.append(_face([(-0.9, 0.62, 2.0), (-0.5, 0.62, 2.0), (-0.5, 0.86, 2.0), (-0.9, 0.86, 2.0)], ref, "front_right_light", "light"))
@@ -103,7 +124,8 @@ def car_faces() -> list[dict]:
     ref = (0.0, 0.58, -1.57)
     f.append(_face([(-0.9, 0.95, -1.15), (0.9, 0.95, -1.15), (0.9, 0.9, -2.0), (-0.9, 0.9, -2.0)], ref, "trunk"))
     for sx, zone in ((0.9, "rear_left_fender"), (-0.9, "rear_right_fender")):
-        f.append(_face([(sx, 0.24, -2.0), (sx, 0.9, -2.0), (sx, 0.95, -1.15), (sx, 0.24, -1.15)], ref, zone))
+        panel = _fender(sx, [(sx, 0.24, -2.0), (sx, 0.9, -2.0), (sx, 0.95, -1.15), (sx, 0.24, -1.15)], -WHEEL_Z)
+        f.append({**panel, "zone": zone})
     f.append(_face([(0.5, 0.62, -2.0), (0.9, 0.62, -2.0), (0.9, 0.9, -2.0), (0.5, 0.9, -2.0)], ref, "rear_left_light", "taillight"))
     f.append(_face([(-0.5, 0.62, -2.0), (0.5, 0.62, -2.0), (0.5, 0.9, -2.0), (-0.5, 0.9, -2.0)], ref, "trunk"))
     f.append(_face([(-0.9, 0.62, -2.0), (-0.5, 0.62, -2.0), (-0.5, 0.9, -2.0), (-0.9, 0.9, -2.0)], ref, "rear_right_light", "taillight"))
@@ -119,11 +141,12 @@ def car_faces() -> list[dict]:
         f.append(_face([(sx, 0.95, 0.0), (tx, 1.46, 0.0), (tx, 1.46, -0.75), (sx, 0.95, -1.15)], ref, rear_zone, "glass"))
 
     # mirrors
-    f += _box(0.9, 1.1, 0.95, 1.08, 0.92, 1.1, "left_mirror")
-    f += _box(-1.1, -0.9, 0.95, 1.08, 0.92, 1.1, "right_mirror")
+    # mirrors: the housing reaches into the window, so it reads as attached to the door
+    f += _box(0.8, 1.04, 0.97, 1.05, 0.97, 1.06, "left_mirror")
+    f += _box(-1.04, -0.8, 0.97, 1.05, 0.97, 1.06, "right_mirror")
 
     # wheels
-    for i, (x, z) in enumerate(((0.86, 1.42), (-0.86, 1.42), (0.86, -1.42), (-0.86, -1.42))):
+    for i, (x, z) in enumerate(((0.86, WHEEL_Z), (-0.86, WHEEL_Z), (0.86, -WHEEL_Z), (-0.86, -WHEEL_Z))):
         f += _wheel(i, x, z)
     return f
 
@@ -263,7 +286,12 @@ function draw(now){
   const [w,h] = fit(), t = (now - t0)/1000;
   if (!still && !touched) yaw = yaw0 + 0.32*Math.sin(t*0.45);
   const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-  const f = Math.min(w*1.3, h*2.6);
+  let f = Math.min(w*1.2, h*2.2);
+  // keep the whole turntable inside the frame: shrink the lens if its near edge would fall off
+  let low = 0, high = 0, wide = 0;
+  for (let k=0;k<32;k++){ const a = k/32*Math.PI*2, s = proj(view([2.55*Math.cos(a),0,2.55*Math.sin(a)],cy,sy,cp,sp),w,h,f);
+    low = Math.max(low, s[1] - h*0.52); wide = Math.max(wide, Math.abs(s[0] - w/2)); }
+  f *= Math.min(1, (h*0.48 - 6)/low, (w/2 - 6)/wide);
   cx.clearRect(0,0,w,h);
 
   // the bay: a soft pool of light, the floor grid and the turntable
@@ -284,7 +312,7 @@ function draw(now){
   }
   cx.beginPath();
   for (let k=0;k<=64;k++){
-    const a = k/64*Math.PI*2, s = proj(view([2.9*Math.cos(a),0,2.9*Math.sin(a)],cy,sy,cp,sp),w,h,f);
+    const a = k/64*Math.PI*2, s = proj(view([2.55*Math.cos(a),0,2.55*Math.sin(a)],cy,sy,cp,sp),w,h,f);
     k ? cx.lineTo(s[0],s[1]) : cx.moveTo(s[0],s[1]);
   }
   cx.strokeStyle = 'rgba(246,207,63,0.45)'; cx.lineWidth = 1.5; cx.stroke();
@@ -296,7 +324,7 @@ function draw(now){
   // the panels, far to near
   const L = [-0.35, 0.78, 0.52], pulse = still ? 0.8 : 0.68 + 0.22*Math.sin(t*3.2);
   const wheelNear = [0,1,2,3].map(i => {
-    const c = [[0.86,0.34,1.42],[-0.86,0.34,1.42],[0.86,0.34,-1.42],[-0.86,0.34,-1.42]][i];
+    const c = [[0.86,0.34,1.55],[-0.86,0.34,1.55],[0.86,0.34,-1.55],[-0.86,0.34,-1.55]][i];
     return view(c,cy,sy,cp,sp)[2] > view([0,0.34,c[2]],cy,sy,cp,sp)[2];
   });
   const list = [];
@@ -365,7 +393,7 @@ function draw(now){
   });
   if (!D.legend){
     cx.font = '12px system-ui, "Segoe UI", Roboto, sans-serif'; cx.fillStyle = 'rgba(147,163,198,0.8)';
-    cx.textAlign = 'right'; cx.fillText('Drag to turn the car', w - 10, h - 12); cx.textAlign = 'left';
+    cx.textAlign = 'right'; cx.fillText('Drag to turn the car', w - 10, 16); cx.textAlign = 'left';
   }
   if (!still || drag) requestAnimationFrame(draw);
 }

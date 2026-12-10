@@ -171,6 +171,8 @@ def test_landing_numbers_come_from_results():
     a = files["final"]["all_four_fields"]
     assert numbers[0][0] == f"{a['k']} / {a['n']}"
     assert numbers[1][0] == str(files["metrics"]["splits"]["heldout"]["decision"]["decisions_with_invalid_citation"])
+    fraud = files["final"]["fraud_high"]["recall"]
+    assert numbers[2][:2] == (f"{fraud['k']} / {fraud['n']}", "fraud cases flagged")
 
 
 def test_the_car_has_a_shape_for_every_zone_and_marks_each_source():
@@ -322,4 +324,4 @@ def test_testing_a_claim_and_recording_a_review_in_the_page():
     next(r for r in at.radio if r.label == "Decision").set_value("Refer to the fraud team")
     next(b for b in at.button if b.label == "Record the decision").click().run()
     assert at.session_state["review_log"][0]["reviewer_decision"] == "Refer to the fraud team"
-    assert "1 decision(s)" in at.sidebar.markdown[0].value
+    assert at.sidebar.markdown[0].value.endswith(": 1 decision")

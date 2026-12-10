@@ -96,6 +96,9 @@ h4 { color: var(--ink); }
 .vc-swatch { display:inline-block; width:0.8rem; height:0.8rem; border-radius:3px; margin-right:0.5rem; vertical-align:-0.08rem; }
 .vc-flag { color:#ff8a8d; font-weight:650; background:rgba(255,90,95,0.12); }
 .vc-muted { color:var(--ink2); }
+.vc-keys { list-style:none; display:flex; flex-wrap:wrap; gap:0.3rem 1.2rem; padding:0; margin:0.5rem 0 0; font-size:0.88rem; color:var(--ink); }
+.vc-keys i { display:inline-block; width:0.75rem; height:0.75rem; border-radius:3px; margin-right:0.45rem; vertical-align:-0.05rem; box-shadow:0 0 8px currentColor; }
+.block-container { padding-bottom:2.5rem !important; }
 .vc-zoneline { margin:0.75rem 0 0.3rem; font-size:0.95rem; padding:0.55rem 0.8rem; border-radius:6px; background:var(--paper); border:1px solid var(--rule); }
 .vc-zoneline.vc-bad { background:rgba(255,90,95,0.12); border-color:rgba(255,90,95,0.45); color:#ff8a8d; font-weight:650; }
 .vc-zoneline.vc-ok { background:rgba(60,207,142,0.10); border-color:rgba(60,207,142,0.4); color:var(--pay); }
@@ -131,7 +134,7 @@ h4 { color: var(--ink); }
 /* landing: the inspection bay, the live claim's car turning on its turntable */
 .st-key-hero { background:radial-gradient(120% 90% at 78% 60%, rgba(64,96,170,0.32), transparent 60%), var(--deep);
                border:1px solid var(--rule); border-radius:16px; padding:1.6rem 1.8rem 1.2rem; margin-bottom:1.3rem; }
-.vc-hero-text h1 { font-size:3.2rem; line-height:1.02; color:#f4f7fd; margin:0 0 1.1rem; max-width:16ch; font-weight:700; padding:0; }
+.vc-hero-text h1 { font-size:2.9rem; line-height:1.04; color:#f4f7fd; margin:0 0 1.1rem; max-width:20ch; font-weight:700; padding:0; }
 .vc-hero-text h1::after { content:""; display:block; width:4.5rem; height:0.35rem; background:var(--yellow); border-radius:2px; margin-top:1.1rem; }
 .vc-hero-text p { color:var(--ink2); font-size:1.06rem; line-height:1.6; max-width:46ch; margin:0; }
 .vc-specimen { display:flex; gap:1rem; align-items:flex-start; padding:0.2rem 0.4rem; }
@@ -243,18 +246,31 @@ def car_3d(readings: dict[str, list[str]], focus: str | None = None, height: int
                     height=height + (40 if legend else 4))
 
 
+def car_legend(c, colors: dict[str, str]) -> str:
+    """Under the car: which colour is which source, then where each one puts the damage and the verdict."""
+    from portal.car import SOURCE_LABELS
+
+    keys = "".join(f'<li><i style="background:{colors[r.source]};color:{colors[r.source]}"></i>{SOURCE_LABELS[r.source]}'
+                   + ("" if r.present else ' <span class="vc-muted">(not provided)</span>') + "</li>"
+                   for r in c.readings)
+    mod = {"consistent": "ok", "mismatch": "bad"}.get(c.zone_verdict, "na")
+    return f'<ul class="vc-keys">{keys}</ul><p class="vc-zoneline vc-{mod}">{escape(c.line)}</p>'
+
+
 def section(title: str, note: str = "") -> None:
     st.html(f'<div class="vc-section"><h3>{escape(title)}</h3>' + (f"<p>{escape(note)}</p>" if note else "") + "</div>")
 
 
 def compare_panel(store, focus_id: str | None = None) -> None:
     from portal.car import SOURCE_COLORS, SOURCE_LABELS, car_img
+    from portal.scene import SOURCE_COLORS as COLORS_3D
 
     c = R.compare_sources(store)
     section("Compare sources", "Where the form, the estimate and the photo place the damage, and what they say.")
     view = st.segmented_control("Car view", ["3D view", "2D view"], default="3D view", key="car-view",
                                 label_visibility="collapsed") or "3D view"
     readings = {r.source: r.zones for r in c.readings}
+    colors = COLORS_3D if view == "3D view" else SOURCE_COLORS  # legend and table match the car shown
     focus = R.source_of(focus_id) if focus_id else None
     if view == "3D view":  # the car gets the full width, the table goes under it
         left, right = st.container(), st.container()
@@ -265,6 +281,7 @@ def compare_panel(store, focus_id: str | None = None) -> None:
             car_3d(readings, focus=focus, height=400, legend=False)
         else:
             st.html(f'<div class="vc-car">{car_img(readings, focus=focus)}</div>')
+        st.html(car_legend(c, colors))
         if focus:
             st.caption(f"Highlighted: the {R.SOURCE_NAMES[focus]}, picked in the evidence trail below.")
     with right:
@@ -276,7 +293,7 @@ def compare_panel(store, focus_id: str | None = None) -> None:
 
         rows = []
         for r in c.readings:
-            swatch = f'<span class="vc-swatch" style="background:{SOURCE_COLORS[r.source]}"></span>'
+            swatch = f'<span class="vc-swatch" style="background:{colors[r.source]}"></span>'
             if not r.present:
                 rows.append(f'<tr><th>{swatch}{SOURCE_LABELS[r.source]}</th>'
                             '<td colspan="4" class="vc-muted">not provided</td></tr>')
@@ -286,13 +303,11 @@ def compare_panel(store, focus_id: str | None = None) -> None:
                         + cell(r, "severity", r.severity)
                         + cell(r, "amount", None if r.amount is None else f"{r.amount:,.0f} EUR")
                         + cell(r, "date", r.date) + "</tr>")
-        verdict_mod = {"consistent": "ok", "mismatch": "bad"}.get(c.zone_verdict, "na")
         st.html(f"""
 <table class="vc-compare">
   <thead><tr><th>Source</th><th>Damage zone</th><th>Severity</th><th>Amount</th><th>Date</th></tr></thead>
   <tbody>{"".join(rows)}</tbody>
-</table>
-<p class="vc-zoneline vc-{verdict_mod}">{escape(c.line)}</p>""")
+</table>""")
         if c.findings:
             st.markdown("**What the pipeline found between the sources**")
             for f in c.findings:
@@ -561,7 +576,7 @@ def page_overview() -> None:
         with text:
             st.html("""
 <div class="vc-hero-text">
-  <h1>Every claim decision, traced back to the line it rests on.</h1>
+  <h1>Three sources, one blind arbiter, every citation checked.</h1>
   <p>VeriClaim reads a car claim: the form, the repair estimate, the photos and the policy. It pays, refuses or
   hands the claim to a person, and cites every piece of evidence it used. The arbiter reads only that evidence,
   never the files.</p>
@@ -570,6 +585,8 @@ def page_overview() -> None:
             st.html(f'<div class="vc-specimen-meta">Live example, decided just now: <b>claim {escape(d.claim_id)}</b>, '
                     f'{result_ms(specimen)} ms</div>')
             car_3d({r.source: r.zones for r in comparison.readings}, height=300, legend=False)
+            from portal.scene import SOURCE_COLORS as COLORS_3D
+            st.html(car_legend(comparison, COLORS_3D))
             st.html(f"""
 <div class="vc-specimen vc-{mod}" aria-label="A live example: claim {escape(d.claim_id)}">
   <span class="vc-stamp">{label}</span>
@@ -585,7 +602,7 @@ def page_overview() -> None:
               on_click=lambda: st.session_state.update(page="Claims queue"))
     c2.button("Try to break a claim", icon=":material/shield:", width="stretch",
               on_click=lambda: st.session_state.update(page="Attack lab"))
-    c3.button("See how it was measured", icon=":material/monitoring:", width="stretch",
+    c3.button("How it was measured", icon=":material/monitoring:", width="stretch",
               on_click=lambda: st.session_state.update(page="Evaluation"))
     st.caption("Synthetic claims generated for the hackathon. Each decision is a draft for a person to review, "
                "not a real insurance decision.")
@@ -960,7 +977,7 @@ with st.sidebar:
 
 with log_box:
     log = review_log()
-    st.markdown(f"**Reviewer log**: {len(log)} decision(s)")
+    st.markdown(f"**Reviewer log**: {len(log)} decision{'s' if len(log) > 1 else ''}" if log else "**Reviewer log**: no decisions yet")
     if log:
         st.download_button("Download the log (JSON)", json.dumps(log, indent=2, ensure_ascii=False),
                            file_name="review-log.json", mime="application/json")

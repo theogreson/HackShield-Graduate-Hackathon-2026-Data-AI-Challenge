@@ -720,8 +720,13 @@ def headline_numbers(files: dict[str, Any]) -> list[tuple[str, str, str]]:
         h = metrics["splits"]["heldout"]
         out.append((str(h["decision"]["decisions_with_invalid_citation"]), "decisions with an invalid citation",
                     f"of {h['decision']['cases']} held-out claims, {h['decision']['citations_total']} citations checked"))
-        out.append((f"{h['fraud']['high_vs_not_high']['recall']:.0%}", "fraud recall at the 0.5 threshold",
-                    f"precision {h['fraud']['high_vs_not_high']['precision']:.0%} on the held-out set"))
+        if not (final and "fraud_high" in final):
+            out.append((f"{h['fraud']['high_vs_not_high']['recall']:.0%}", "fraud recall at the 0.5 threshold",
+                        f"precision {h['fraud']['high_vs_not_high']['precision']:.0%} on the held-out set"))
+    if final and "fraud_high" in final:  # 50 fraud cases, not the held-out set's 10: an interval worth quoting
+        r = final["fraud_high"]["recall"]
+        out.insert(2 if metrics else 1, (f"{r['k']} / {r['n']}", "fraud cases flagged",
+                                         f"95 % interval {r['ci95'][0]:.1%}–{r['ci95'][1]:.0%}, final test"))
     if att:
         sw = att["sweeps"]
         changed = sw["identity"]["changed"] + sw["injection"]["changed"]
