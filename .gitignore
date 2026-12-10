@@ -17,6 +17,8 @@ data/vehide/*
 !data/vehide/README.md
 results/runs/
 models/*.pt
+# the trained VehiDE damage model (about 7 MB): committed, so real photos work after pip install ultralytics
+!models/vehide-yolov8n-seg.pt
 demo-backup.txt
 # LaTeX build files
 docs/report/*.aux

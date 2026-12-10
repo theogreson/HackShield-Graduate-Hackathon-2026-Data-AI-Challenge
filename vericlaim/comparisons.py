@@ -160,19 +160,22 @@ def _zones(store: EvidenceStore) -> list[Finding]:
         findings.append(Finding("zone_mismatch", "Damage located on different parts of the car: "
                                 + "; ".join(parts) + ".", ids, MATERIAL, "inconsistent", True))
 
-    images = store.by_source(SourceType.IMAGE)
+    # Only a photo read as intact counts here. The damage model's "nothing found" on a real
+    # photo is damage_found=None: a model can miss damage, so that is not proof of anything.
+    intact = [e for e in store.by_source(SourceType.IMAGE) if e.attributes.get("damage_found") is False]
     claimed = declared or estimate
-    if images and not photos and claimed:
-        ids = [e.evidence_id for e in images] + ([DECLARED_DAMAGE] if declared else [ESTIMATE_ZONE])
+    if intact and not photos and claimed:
+        ids = [e.evidence_id for e in intact] + ([DECLARED_DAMAGE] if declared else [ESTIMATE_ZONE])
         findings.append(Finding("damage_not_visible",
-                                f"Damage is claimed on {claimed}, but none of the {len(images)} photo(s) "
+                                f"Damage is claimed on {claimed}, but none of the {len(intact)} photo(s) "
                                 "shows a damage marking.", ids, WEAK, "ambiguous"))
     return findings
 
 
 def _severity(store: EvidenceStore) -> list[Finding]:
     declared = _attr(store, DECLARED_DAMAGE, "severity")
-    photos = damage_images(store)
+    # Photos with a rated severity only: the damage model rates none (severity None).
+    photos = [e for e in damage_images(store) if e.attributes.get("severity") in SEVERITY_RANK]
     if declared not in ("major", "minor") or not photos:
         return []
     seen = max(photos, key=lambda e: SEVERITY_RANK.get(e.attributes.get("severity"), 0))
