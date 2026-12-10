@@ -1,6 +1,7 @@
 """End to end: the 4 required cases through the CLI, files written, report and exit code."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -81,7 +82,9 @@ def test_run_writes_one_file_per_claim_without_local_paths(tmp_path):
     data = json.loads(text)
     assert set(data) == {"claim_id", "decision", "letter", "letter_withheld_citations", "evidence_store", "trace"}
     assert "total_seconds" not in data["trace"]  # committed files only change with decisions
-    assert "\\\\" not in text and ":/" not in text.replace("https:/", "") and str(Path.home().name) not in text
+    assert "\\\\" not in text and ":/" not in text.replace("https:/", "")
+    # the user name as a path component (on CI it is "runner", which "runner_up_score" contains)
+    assert not re.search(rf'[\\/]{re.escape(Path.home().name)}(?:[\\/"]|$)', text)
 
 
 def test_run_synthetic_reports_a_case_that_did_not_run(tmp_path, capsys):
