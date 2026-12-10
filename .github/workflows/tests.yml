@@ -1,0 +1,50 @@
+# Fresh install and full test run on Linux, macOS and Windows, as the README describes.
+name: tests
+
+on:
+  push:
+    branches: [BRANCH_2bsy]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, python: "3.11"}
+          - {os: ubuntu-latest, python: "3.12", portal: true}
+          - {os: ubuntu-latest, python: "3.13"}
+          - {os: macos-latest, python: "3.12"}
+          - {os: windows-latest, python: "3.12"}
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Cairo for pycairo (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libcairo2-dev pkg-config
+      - name: Cairo for pycairo (macOS)
+        if: runner.os == 'macOS'
+        run: brew install cairo pkg-config
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: Tests
+        run: pytest
+      - name: The 4 required cases
+        run: python -m vericlaim run-synthetic
+      - name: Traceability check on all 44 decisions
+        run: python scripts/traceability_check.py --all
+      - name: Review portal
+        if: matrix.portal
+        run: |
+          pip install -r portal/requirements.txt
+          pytest tests/test_portal.py

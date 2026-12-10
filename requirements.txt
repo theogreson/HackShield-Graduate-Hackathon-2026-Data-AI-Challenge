@@ -5,7 +5,8 @@ pypdf>=7.3,<8
 numpy>=2.0,<3  # 2.5+ needs Python 3.12; 2.0-2.4 keep Python 3.11 working
 pillow>=13,<14
 
-# SVG rasterization (pure pip on Windows/Linux/macOS, no native Cairo DLL needed)
+# SVG rasterization. pycairo has a wheel for Windows only: on macOS run `brew install cairo pkg-config`,
+# on Debian/Ubuntu `sudo apt-get install libcairo2-dev pkg-config` first (see the README)
 svglib>=2.5,<3
 reportlab>=5.1,<6
 rlPyCairo>=0.4,<1

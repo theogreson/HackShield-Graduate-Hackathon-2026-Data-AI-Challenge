@@ -256,8 +256,9 @@ personal data is used anywhere: every name, policy and amount is invented.
 
 \textbf{Software.} Python 3.11+ with Pydantic (MIT), rank-bm25 (Apache 2.0), pypdf (BSD-3), NumPy
 (BSD-3), Pillow (MIT-CMU), svglib (LGPL-3.0), ReportLab and rlPyCairo (BSD), pycairo (LGPL-2.1 or
-MPL-1.1), jsonschema (MIT) and pytest (MIT). Everything installs with \id{pip}; no API key and no
-native library is needed. For real photos, optionally: Ultralytics (AGPL-3.0) and PyTorch (BSD-3);
+MPL-1.1), jsonschema (MIT) and pytest (MIT). Everything installs with \id{pip} and needs no API key;
+on macOS and Linux the Cairo library must be installed first (one \id{brew} or \id{apt-get} line),
+since \id{pycairo} ships a prebuilt wheel only for Windows. For real photos, optionally: Ultralytics (AGPL-3.0) and PyTorch (BSD-3);
 the weights we trained are in \id{models/vehide-yolov8n-seg.pt}.
 
 % ---------------------------------------------------------------------------------------
