@@ -28,6 +28,7 @@
 \input{generated/numbers.tex}
 \input{generated/vehide-numbers.tex}
 \input{generated/attacks-numbers.tex}
+\input{generated/final-numbers.tex}
 \newcommand{\id}[1]{\nolinkurl{#1}} % monospace, may break at - _ / . (no spaces)
 \newcommand{\cmd}[1]{\texttt{\detokenize{#1}}}     % a command line, spaces kept
 
@@ -78,6 +79,7 @@
 \begin{tabular}{@{}l l@{}}
 Decision, route, fraud risk and required clauses all correct & \HOallfour{} of cases \\
 Decisions with an invalid citation & \HOinvalid{} (all \HOcitations{} citations resolve) \\
+Final test: \FTcases{} fresh cases, drawn once & \FTrate{} all four correct (95\,\% interval \FTlow{}--100\,\%) \\
 Fraud review, \id{high} versus not \id{high} & F1 \HOfraudF{} \\
 Sent to a person (human or fraud review) & \HOreview{} \\
 Degraded inputs handled as designed & \PerturbationsOK{} of \Perturbations{} scenarios \\
@@ -379,6 +381,10 @@ before. The tests stub the model, so the results do not depend on what is instal
 \item \textbf{Dev and held-out sets.} We tuned only on dev (\DEVcases{} cases). The held-out set
   (\HOcases{} cases) is run only by \cmd{python -m eval.run_eval}, and its scores are never used as a
   test target. Tests assert only invariants on it (no crash, no invalid citation).
+\item \textbf{A final test} (\id{eval/final_test.py}): \FTcases{} new cases from the same
+  \FTtemplates{} templates (\FTper{} each), drawn once after the last rule change with a seed fixed
+  before the first run (\FTseed), run exactly like the held-out set and reported as they came, with
+  95\,\% Wilson intervals (section~\ref{sec:final}).
 \item \textbf{Boundary probes} (\id{eval/probes.py}): twelve hand-made changes to \id{CLM-SYN-001}
   judged against what a claims handler would expect rather than against our rule table. This is
   where real failure modes show up (section~\ref{sec:examples}).
@@ -416,6 +422,19 @@ to find failures the labels cannot.}}
 
 \subsection{The 4 required cases}
 {\small\input{generated/required-cases.tex}}
+
+\subsection{Final test: \FTcases{} fresh cases}
+\label{sec:final}
+
+On \HOcases{} cases, a perfect score only says that the true rate is above about 91\,\% (95\,\%
+Wilson interval). The final test draws \FTcases{} new cases from the same templates, with a seed
+fixed before the first run, and nothing was tuned on them: \FTcorrect{} of \FTcases{} are correct on
+all four fields, so the interval narrows to \FTlow{}--100\,\%. There are \FTwrong{} wrong decisions,
+\FTcrashes{} crashes and \FTinvalid{} invalid citations among \FTcitations. The templates and labels
+are those of dev and held-out, so this measures the variety inside each template (amounts, dates,
+zones, wording, layouts), not new kinds of claims: the validity statement above still applies.
+
+\begin{center}\small\input{generated/final-test.tex}\end{center}
 
 \subsection{Decision and routing}
 {\small\input{generated/decision.tex}}

@@ -34,8 +34,8 @@ def test_every_file_the_report_inputs_is_generated(generated):
 def test_every_number_macro_the_report_uses_is_defined(generated):
     tex = (REPORT / "report.tex").read_text(encoding="utf-8")
     numbers = "".join((generated / n).read_text(encoding="utf-8")
-                      for n in ("numbers.tex", "vehide-numbers.tex", "attacks-numbers.tex"))
-    used = set(re.findall(r"\\((?:HO|DEV|VD|AT)[A-Za-z]+)", tex))
+                      for n in ("numbers.tex", "vehide-numbers.tex", "attacks-numbers.tex", "final-numbers.tex"))
+    used = set(re.findall(r"\\((?:HO|DEV|VD|AT|FT)[A-Za-z]+)", tex))
     defined = set(re.findall(r"\\newcommand\{\\([A-Za-z]+)\}", numbers))
     assert used <= defined, used - defined
 
