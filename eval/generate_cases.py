@@ -30,8 +30,10 @@ from pathlib import Path
 from typing import Any, Callable
 
 EVAL_DIR = Path(__file__).resolve().parent
-SEEDS = {"dev": 20261209, "heldout": 91262021}
-PER_TEMPLATE = {"dev": 1, "heldout": 2}
+SEEDS = {"dev": 20261209, "heldout": 91262021, "final": 20261211}
+PER_TEMPLATE = {"dev": 1, "heldout": 2, "final": 10}
+# "final" is never written to eval/: eval/final_test.py draws it into a temporary folder
+PREFIX = {"dev": "DEV", "heldout": "HO", "final": "FT"}
 MANIFEST = "MANIFEST.sha256"
 
 # --- vocabulary ---------------------------------------------------------------
@@ -583,7 +585,7 @@ TEMPLATES: list[tuple[str, Callable[[Case], None]]] = [
 
 def build_split(split: str) -> list[Case]:
     rng = random.Random(SEEDS[split])
-    prefix = "DEV" if split == "dev" else "HO"
+    prefix = PREFIX[split]
     plan = [name for name, _ in TEMPLATES for _ in range(PER_TEMPLATE[split])]
     rng.shuffle(plan)  # case ids do not reveal the template
     builders = dict(TEMPLATES)

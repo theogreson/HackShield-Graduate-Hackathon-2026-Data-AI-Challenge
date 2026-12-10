@@ -89,13 +89,14 @@ cannot settle goes to a person.
 | :--- | :--- |
 | The 4 required cases | 4 / 4: decision, route, fraud risk and required clauses as expected |
 | Held-out set: 40 cases, frozen before any rule existed | 100 % all four fields correct; 0 invalid citations among 203 |
+| Final test: 200 fresh cases, drawn once, nothing tuned on them | 100 % all four fields correct (95 % interval 98.1-100 %); 0 wrong decisions, 0 crashes |
 | Fraud review, high versus not high (held-out) | precision 1.00, recall 1.00 |
 | Degraded inputs (missing file, unreadable photo, invented citation...) | 7 / 7 handled as designed, 0 crashes |
 | Attacks: prompt injection, tampering, out-of-domain, fairness | 21 / 21 pass; 3 bugs found and fixed; 0 of 220 identity or injection variants change a decision |
-| Real-photo damage model, on VehiDE's test split | outline mAP50 0.41, box mAP50 0.45 |
+| Real-photo damage model, on VehiDE's validation split (never trained on) | outline mAP50 0.41, box mAP50 0.45 |
 | Time and cost per claim | about 100 ms on one CPU, 0 EUR: no API key, no LLM |
 
-The cases are synthetic and their labels follow the arbiter's rule table, so a perfect score shows the
+The cases are synthetic (the final test's too) and their labels follow the arbiter's rule table, so a perfect score shows the
 rules and the error handling work as designed, not real-world fraud detection (report section 8).
 VehiDE's are the only labels we did not write.
 
@@ -103,6 +104,7 @@ VehiDE's are the only labels we did not write.
 | :--- | :--- |
 | [docs/report/report.pdf](docs/report/report.pdf) | the report: architecture, protocol, results, examples, fraud, limits |
 | [results/metrics.md](results/metrics.md) | every metric, held-out and dev |
+| [results/final-test.md](results/final-test.md) | the final test: 200 fresh cases, with 95 % intervals |
 | [results/synthetic-test-results.md](results/synthetic-test-results.md) | the 4 required cases and 7 perturbations |
 | [results/attacks.md](results/attacks.md) | 21 attacks: prompt injection, tampered estimates, non-car claims, the claimant's identity, other layouts |
 | [results/example-decision.json](results/example-decision.json) | one decision file (`CLM-SYN-001`) |
@@ -238,6 +240,7 @@ python -m vericlaim run-synthetic     # results/synthetic-test-results.md, examp
 python -m eval.run_eval               # results/metrics.md + metrics.json (held-out headline, dev separately)
 python -m eval.probes                 # the 12 boundary probes quoted in the report
 python -m eval.attacks                # results/attacks.md + attacks.json: the 21 attacks and the 2 sweeps (~30 s)
+python -m eval.final_test             # results/final-test.md + .json: 200 fresh cases, 95 % intervals (~25 s)
 python scripts/traceability_check.py --all   # the jury's traceability check on all 44 decisions
 python docs/report/build.py           # regenerates the report's tables and charts, then the PDF (needs XeLaTeX)
 python scripts/check_phase.py all     # every phase: its tests, then a short readable demo

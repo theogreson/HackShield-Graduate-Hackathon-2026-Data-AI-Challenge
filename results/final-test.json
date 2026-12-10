@@ -1,0 +1,115 @@
+{
+  "seed": 20261211,
+  "templates": 20,
+  "per_template": 10,
+  "cases": 200,
+  "all_four_fields": {
+    "k": 200,
+    "n": 200,
+    "rate": 1.0,
+    "ci95": [
+      0.9812,
+      1.0
+    ]
+  },
+  "rule": {
+    "k": 200,
+    "n": 200,
+    "rate": 1.0,
+    "ci95": [
+      0.9812,
+      1.0
+    ]
+  },
+  "routes": {
+    "automatic": {
+      "precision": {
+        "k": 70,
+        "n": 70,
+        "rate": 1.0,
+        "ci95": [
+          0.948,
+          1.0
+        ]
+      },
+      "recall": {
+        "k": 70,
+        "n": 70,
+        "rate": 1.0,
+        "ci95": [
+          0.948,
+          1.0
+        ]
+      }
+    },
+    "human_review": {
+      "precision": {
+        "k": 90,
+        "n": 90,
+        "rate": 1.0,
+        "ci95": [
+          0.9591,
+          1.0
+        ]
+      },
+      "recall": {
+        "k": 90,
+        "n": 90,
+        "rate": 1.0,
+        "ci95": [
+          0.9591,
+          1.0
+        ]
+      }
+    },
+    "fraud_review": {
+      "precision": {
+        "k": 40,
+        "n": 40,
+        "rate": 1.0,
+        "ci95": [
+          0.9124,
+          1.0
+        ]
+      },
+      "recall": {
+        "k": 40,
+        "n": 40,
+        "rate": 1.0,
+        "ci95": [
+          0.9124,
+          1.0
+        ]
+      }
+    }
+  },
+  "fraud_high": {
+    "precision": {
+      "k": 50,
+      "n": 50,
+      "rate": 1.0,
+      "ci95": [
+        0.9287,
+        1.0
+      ]
+    },
+    "recall": {
+      "k": 50,
+      "n": 50,
+      "rate": 1.0,
+      "ci95": [
+        0.9287,
+        1.0
+      ]
+    }
+  },
+  "decisions_with_invalid_citation": 0,
+  "citations_total": 1005,
+  "human_review_rate": 0.65,
+  "crashes": 0,
+  "latency_ms": {
+    "mean": 96.6,
+    "p95": 187.1
+  },
+  "wrong_decisions": []
+}

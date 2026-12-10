@@ -37,6 +37,16 @@ def test_heldout_numbers():
     assert h["operations"]["crashes"] == 0
 
 
+def test_final_test():
+    f = _json("results/final-test.json")
+    a = f["all_four_fields"]
+    lo, hi = a["ci95"]
+    assert f"Final test: {f['cases']} fresh cases" in GLANCE
+    assert row("Final test") == (f"{a['rate'] * 100:.0f} % all four fields correct "
+                                 f"(95 % interval {lo * 100:.1f}-{hi * 100:.0f} %); "
+                                 f"{len(f['wrong_decisions'])} wrong decisions, {f['crashes']} crashes")
+
+
 def test_degraded_inputs():
     p = _json("results/metrics.json")["perturbations"]
     assert row("Degraded inputs").startswith(f"{sum(x['ok'] for x in p)} / {len(p)} handled as designed, 0 crashes")
@@ -63,4 +73,4 @@ def test_damage_model():
 
 def test_no_number_is_left_unchecked():
     numbers = re.findall(r"\d+(?:\.\d+)?", GLANCE.split("The cases are synthetic")[0])
-    assert len(numbers) == 23, numbers  # a new number needs a check above
+    assert len(numbers) == 30, numbers  # a new number needs a check above

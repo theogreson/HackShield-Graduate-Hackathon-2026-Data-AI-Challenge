@@ -11,7 +11,8 @@ Inputs:
 - the boundary probes (``eval/probes.py``), run live on temporary copies,
 - ``results/example-decision.json``,
 - ``results/vehide/metrics.json`` (the damage model, from ``models/vehide_train.ipynb`` on Kaggle),
-- ``results/attacks.json`` (run ``python -m eval.attacks``; ``tests/test_attacks.py`` checks it is current).
+- ``results/attacks.json`` (run ``python -m eval.attacks``; ``tests/test_attacks.py`` checks it is current),
+- ``results/final-test.json`` (run ``python -m eval.final_test``; ``tests/test_final_test.py`` checks it is current).
 
 Needs XeLaTeX (MiKTeX or TeX Live) with pgfplots, booktabs, tabularx, listings.
 """
@@ -327,6 +328,33 @@ def attacks() -> None:
     write("attacks-numbers.tex", "\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in macros.items()))
 
 
+def _ci(r: dict) -> str:
+    lo, hi = r["ci95"]
+    return f"{100 * r['rate']:.0f}\\,\\% & {100 * lo:.1f}--{100 * hi:.1f}\\,\\%"
+
+
+def final_test() -> None:
+    """The 200 fresh cases of eval/final_test.py, with 95 % Wilson intervals."""
+    res = json.loads((REPO_ROOT / "results/final-test.json").read_text(encoding="utf-8"))
+    rows = [("Decision, route, fraud risk and required clauses", res["all_four_fields"]),
+            ("Arbiter rule as labelled", res["rule"])]
+    for route, r in res["routes"].items():
+        rows += [(f"Route {code(route)}: precision", r["precision"]), (f"Route {code(route)}: recall", r["recall"])]
+    rows += [("Fraud review (high vs not high): precision", res["fraud_high"]["precision"]),
+             ("Fraud review (high vs not high): recall", res["fraud_high"]["recall"])]
+    write("final-test.tex", "\n".join([
+        r"\begin{tabular}{@{}l r r r@{}}", r"\toprule", r"Measure & Correct & Rate & 95\,\% interval \\", r"\midrule",
+        *[f"{what} & {r['k']} / {r['n']} & {_ci(r)} \\\\" for what, r in rows],
+        r"\bottomrule", r"\end{tabular}"]))
+    a = res["all_four_fields"]
+    macros = {"FTcases": res["cases"], "FTtemplates": res["templates"], "FTper": res["per_template"],
+              "FTseed": res["seed"], "FTcorrect": a["k"], "FTrate": f"{100 * a['rate']:.0f}\\,\\%",
+              "FTlow": f"{100 * a['ci95'][0]:.1f}\\,\\%", "FTwrong": len(res["wrong_decisions"]),
+              "FTcrashes": res["crashes"], "FTinvalid": res["decisions_with_invalid_citation"],
+              "FTcitations": f"{res['citations_total']:,}".replace(",", "\\,")}
+    write("final-numbers.tex", "\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in macros.items()))
+
+
 def example_decision() -> None:
     data = json.loads((REPO_ROOT / "results/example-decision.json").read_text(encoding="utf-8"))
     keep = ("claim_id", "decision", "route", "fraud_score", "fraud_risk", "fraud_signals", "eligible_amount_eur",
@@ -355,6 +383,7 @@ def generate() -> None:
     example_decision()
     vehide()
     attacks()
+    final_test()
 
 
 CONTACTS = HERE / "contacts.tex"  # gitignored: \newcommand{\SamnaEmail}{...} and \NassimEmail
