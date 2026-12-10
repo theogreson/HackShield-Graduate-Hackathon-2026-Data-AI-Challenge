@@ -39,56 +39,127 @@ PAGE_ICONS = {"Overview": ":material/home:", "Claims queue": ":material/inbox:",
 # palette: paper, ink, rules; one hue per source (car.py); route colours only on the stamp
 CSS = """
 <style>
-:root { --ink:#14213d; --ink2:#4a5874; --rule:#d5dbe6; --paper:#ffffff; --wash:#f4f6fa;
-        --pay:#1e7b4f; --refuse:#5b6578; --human:#b25a0e; --fraud:#b3261e; }
-.vc-card { border:1px solid var(--rule); border-left:6px solid var(--refuse); border-radius:6px;
-           padding:1.1rem 1.4rem 0.9rem; background:var(--paper); margin:0.2rem 0 0.8rem; }
-.vc-pay { border-left-color:var(--pay); } .vc-refuse { border-left-color:var(--refuse); }
-.vc-human { border-left-color:var(--human); } .vc-fraud { border-left-color:var(--fraud); }
+:root { --ink:#0f1f45; --ink2:#4b5a7a; --rule:#c9d4ea; --paper:#ffffff; --wash:#eef2fa;
+        --blue:#1f4fb8; --yellow:#f6cf3f; --yellow2:#fdf3c4;
+        --pay:#16794a; --refuse:#56627a; --human:#c25e0c; --fraud:#c0262d;
+        --display: Bahnschrift, "DIN Alternate", "DIN 2014", "Barlow Semi Condensed", "Roboto Condensed", "Arial Narrow", sans-serif; }
+
+/* type: DIN-style display for headings, figures and the stamp */
+h1, h2, h3, h4, .vc-headline, .vc-figure b, .vc-stamp, .vc-hero h1 { font-family: var(--display); font-stretch: 92%; }
+h4 { color: var(--blue); }
+
+/* sections of a claim file: a short yellow bar marks where each part of the file starts */
+.vc-section { display:flex; align-items:baseline; gap:0.6rem; margin:1.6rem 0 0.4rem; }
+.vc-section::before { content:""; width:1.1rem; height:0.32rem; background:var(--yellow); border-radius:2px; transform:translateY(-0.2rem); }
+.vc-section h3 { margin:0; padding:0; font-size:1.3rem; color:var(--blue); }
+.vc-section p { margin:0; color:var(--ink2); font-size:0.88rem; }
+
+/* the decision card: a sheet of the claim file, coloured by where the claim goes */
+.vc-card { background:var(--paper); border:1px solid var(--rule); border-top:6px solid var(--refuse);
+           border-radius:8px; padding:1.2rem 1.5rem 1rem; margin:0.3rem 0 0.9rem; position:relative; }
+.vc-pay { border-top-color:var(--pay); } .vc-refuse { border-top-color:var(--refuse); }
+.vc-human { border-top-color:var(--human); } .vc-fraud { border-top-color:var(--fraud); }
 .vc-card-top { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
-.vc-claim-id { color:var(--ink2); font-size:0.9rem; font-variant-numeric:tabular-nums; }
-.vc-proto { font-size:0.75rem; color:var(--ink2); border:1px dashed var(--ink2); border-radius:999px; padding:0.1rem 0.6rem; }
-.vc-headline { font-size:1.55rem; line-height:1.25; font-weight:650; color:var(--ink); margin:0.45rem 0 0.7rem;
-               max-width:52ch; letter-spacing:-0.01em; }
-.vc-badges { display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center; }
-.vc-chip { font-size:0.8rem; color:var(--ink); background:var(--wash); border:1px solid var(--rule);
-           border-radius:4px; padding:0.12rem 0.5rem; font-variant-numeric:tabular-nums; }
-.vc-stamp { font-size:0.82rem; font-weight:650; color:#fff; border-radius:4px; padding:0.16rem 0.6rem; background:var(--refuse); }
-.vc-pay .vc-stamp { background:var(--pay); } .vc-human .vc-stamp { background:var(--human); }
-.vc-fraud .vc-stamp { background:var(--fraud); }
-.vc-pay-ink { background:var(--pay); } .vc-refuse-ink { background:var(--refuse); }
-.vc-human-ink { background:var(--human); } .vc-fraud-ink { background:var(--fraud); }
-.vc-stats { display:flex; flex-wrap:wrap; gap:0 2.2rem; margin:0.9rem 0 0; padding-top:0.7rem; border-top:1px solid var(--rule); }
-.vc-stats dt { font-size:0.78rem; color:var(--ink2); }
-.vc-stats dd { margin:0; font-size:1.05rem; color:var(--ink); font-variant-numeric:tabular-nums; }
-.vc-stats small { color:var(--ink2); font-size:0.78rem; }
-.vc-car { display:flex; justify-content:center; }
-.vc-compare { width:100%; border-collapse:collapse; font-size:0.9rem; color:var(--ink); }
-.vc-compare th, .vc-compare td { text-align:left; padding:0.45rem 0.6rem; border-bottom:1px solid var(--rule); }
-.vc-compare thead th { font-weight:500; color:var(--ink2); font-size:0.8rem; }
+.vc-claim-id { color:var(--ink2); font-size:0.92rem; font-variant-numeric:tabular-nums; }
+.vc-proto { font-size:0.76rem; color:#6a5300; background:var(--yellow2); border:1px solid #ecd26a; border-radius:999px; padding:0.12rem 0.65rem; }
+.vc-headline { font-size:1.75rem; line-height:1.2; font-weight:650; color:var(--ink); margin:0.5rem 0 0.8rem; max-width:40ch; }
+.vc-badges { display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center; }
+.vc-chip { font-size:0.82rem; color:var(--blue); background:#e7eefb; border-radius:4px; padding:0.14rem 0.55rem; font-variant-numeric:tabular-nums; }
+
+/* the rubber stamp of the claims office: only place the route colours are used at full strength */
+.vc-stamp { display:inline-block; font-size:0.95rem; font-weight:700; color:var(--refuse); border:2.5px solid currentColor;
+            border-radius:5px; padding:0.1rem 0.6rem; transform:rotate(-3deg); background:transparent; letter-spacing:0.01em; }
+.vc-pay .vc-stamp, .vc-stamp.vc-pay-ink { color:var(--pay); } .vc-human .vc-stamp, .vc-stamp.vc-human-ink { color:var(--human); }
+.vc-fraud .vc-stamp, .vc-stamp.vc-fraud-ink { color:var(--fraud); } .vc-stamp.vc-refuse-ink { color:var(--refuse); }
+.vc-card .vc-stamp, .vc-specimen .vc-stamp { animation: vc-stamp 420ms cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes vc-stamp { from { transform:scale(1.6) rotate(-9deg); opacity:0; } to { transform:scale(1) rotate(-3deg); opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .vc-card .vc-stamp, .vc-specimen .vc-stamp { animation:none; } }
+
+.vc-stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(9rem, 1fr)); gap:0.6rem 1.5rem; margin:1rem 0 0; padding-top:0.8rem; border-top:1px dashed var(--rule); }
+.vc-stats dt { font-size:0.8rem; color:var(--ink2); }
+.vc-stats dd { margin:0.1rem 0 0; font-size:1.25rem; color:var(--ink); font-family:var(--display); font-variant-numeric:tabular-nums; }
+.vc-stats small { color:var(--ink2); font-size:0.78rem; font-family:system-ui, sans-serif; }
+
+/* compare sources */
+.vc-sheet { background:var(--paper); border:1px solid var(--rule); border-radius:8px; padding:1rem 1.2rem; }
+.vc-car { display:flex; justify-content:center; background:var(--paper); border:1px solid var(--rule); border-radius:8px; padding:0.8rem 0.4rem; }
+.vc-compare { width:100%; border-collapse:collapse; font-size:0.92rem; color:var(--ink); background:var(--paper); border-radius:8px; overflow:hidden; border:1px solid var(--rule); }
+.vc-compare th, .vc-compare td { text-align:left; padding:0.55rem 0.75rem; border-bottom:1px solid var(--rule); }
+.vc-compare thead th { font-weight:600; color:var(--ink2); font-size:0.8rem; background:#f6f8fd; }
+.vc-compare tbody tr:last-child th, .vc-compare tbody tr:last-child td { border-bottom:none; }
 .vc-compare tbody th { font-weight:600; white-space:nowrap; }
-.vc-swatch { display:inline-block; width:0.7rem; height:0.7rem; border-radius:2px; margin-right:0.45rem; vertical-align:-0.05rem; }
-.vc-flag { color:var(--fraud); font-weight:600; }
+.vc-swatch { display:inline-block; width:0.8rem; height:0.8rem; border-radius:3px; margin-right:0.5rem; vertical-align:-0.08rem; }
+.vc-flag { color:var(--fraud); font-weight:650; background:#fdeeee; }
 .vc-muted { color:var(--ink2); }
-.vc-zoneline { margin:0.7rem 0 0.2rem; font-size:0.92rem; padding:0.45rem 0.7rem; border-radius:4px; background:var(--wash); }
-.vc-zoneline.vc-bad { background:#fbeceb; color:var(--fraud); font-weight:600; }
-.vc-zoneline.vc-ok { color:var(--pay); }
-.vc-trail { list-style:none; display:flex; flex-wrap:wrap; gap:0; padding:0; margin:0.3rem 0 0.8rem; font-size:0.88rem; }
-.vc-trail li { background:var(--wash); color:var(--ink); padding:0.35rem 0.8rem 0.35rem 1.1rem; margin-right:0.25rem;
-               clip-path:polygon(0 0, calc(100% - 0.6rem) 0, 100% 50%, calc(100% - 0.6rem) 100%, 0 100%, 0.6rem 50%); }
-.vc-trail li:first-child { padding-left:0.8rem; clip-path:polygon(0 0, calc(100% - 0.6rem) 0, 100% 50%, calc(100% - 0.6rem) 100%, 0 100%); }
-.vc-trail li:last-child { background:var(--ink); color:#fff; }
-.vc-whatif { display:flex; gap:0.8rem; align-items:flex-start; padding:0.55rem 0; border-bottom:1px solid var(--rule); font-size:0.9rem; color:var(--ink); }
-.vc-whatif .vc-stamp { flex:0 0 9.5rem; text-align:center; }
-.vc-hero { padding:0.6rem 0 1.2rem; }
-.vc-hero h1 { font-size:2.3rem; line-height:1.15; color:var(--ink); margin:0 0 0.6rem; max-width:24ch; letter-spacing:-0.02em; }
-.vc-hero p { color:var(--ink2); font-size:1.05rem; max-width:62ch; margin:0; }
-.vc-figures { display:grid; grid-template-columns:repeat(auto-fit, minmax(13rem, 1fr)); gap:1.2rem; margin:0.4rem 0 1rem; }
-.vc-figure { border-top:3px solid var(--ink); padding-top:0.55rem; }
-.vc-figure b { display:block; font-size:2rem; color:var(--ink); font-variant-numeric:tabular-nums; font-weight:650; }
-.vc-figure span { display:block; color:var(--ink); font-size:0.92rem; }
-.vc-figure small { display:block; color:var(--ink2); font-size:0.8rem; margin-top:0.2rem; }
-@media (max-width: 640px) { .vc-headline { font-size:1.25rem; } .vc-hero h1 { font-size:1.7rem; } }
+.vc-zoneline { margin:0.75rem 0 0.3rem; font-size:0.95rem; padding:0.55rem 0.8rem; border-radius:6px; background:var(--paper); border:1px solid var(--rule); }
+.vc-zoneline.vc-bad { background:#fdeeee; border-color:#f1b9bb; color:var(--fraud); font-weight:650; }
+.vc-zoneline.vc-ok { background:#e8f5ee; border-color:#b5dcc6; color:var(--pay); }
+
+/* evidence trail: the decision, followed back to the file */
+.vc-trail { list-style:none; display:flex; flex-wrap:wrap; gap:0; padding:0; margin:0.4rem 0 0.9rem; font-size:0.9rem; }
+.vc-trail li { background:#dfe7f6; color:var(--ink); padding:0.45rem 0.9rem 0.45rem 1.25rem; margin-right:0.2rem;
+               clip-path:polygon(0 0, calc(100% - 0.7rem) 0, 100% 50%, calc(100% - 0.7rem) 100%, 0 100%, 0.7rem 50%); }
+.vc-trail li:first-child { padding-left:0.9rem; clip-path:polygon(0 0, calc(100% - 0.7rem) 0, 100% 50%, calc(100% - 0.7rem) 100%, 0 100%); }
+.vc-trail li:nth-child(2) { background:#c9d6f1; } .vc-trail li:nth-child(3) { background:#9fb6e6; }
+.vc-trail li:last-child { background:var(--blue); color:#fff; font-weight:600; }
+
+.vc-whatif { display:flex; gap:1rem; align-items:center; padding:0.7rem 0.9rem; margin-bottom:0.45rem; background:var(--paper);
+             border:1px solid var(--rule); border-radius:8px; font-size:0.92rem; color:var(--ink); }
+.vc-whatif .vc-stamp { flex:0 0 auto; min-width:9.5rem; text-align:center; background:var(--paper); }
+.vc-whatif.vc-moved { border-left:5px solid var(--yellow); }
+
+/* decision replay: the run's own trace, one orchestrated reveal; the stamp lands when it ends */
+.vc-replay { list-style:none; display:grid; grid-template-columns:0.8fr 1.5fr repeat(5, 1fr); gap:0.45rem; padding:0; margin:0.3rem 0 0.8rem; }
+.vc-replay > li { display:flex; flex-direction:column; gap:0.35rem; animation: vc-light 380ms ease-out both; }
+.vc-step { background:var(--paper); border:1px solid var(--rule); border-radius:6px; padding:0.45rem 0.55rem; font-size:0.78rem; color:var(--ink2); position:relative; }
+.vc-step b { display:block; color:var(--ink); font-size:0.84rem; font-family:var(--display); }
+.vc-step .vc-ms { position:absolute; top:0.45rem; right:0.55rem; font-variant-numeric:tabular-nums; color:var(--blue); font-weight:600; }
+.vc-step .vc-note { display:block; margin-top:0.15rem; line-height:1.3; }
+.vc-ids { display:flex; flex-wrap:wrap; gap:0.2rem; margin-top:0.3rem; }
+.vc-ids code { font-size:0.68rem; background:#e7eefb; color:var(--blue); padding:0.05rem 0.3rem; border-radius:3px; }
+.vc-step-arbiter { border:2px solid var(--blue); background:#f6f8fe; }
+.vc-step-bad { border-color:#f1b9bb; background:#fdeeee; }
+@keyframes vc-light { from { opacity:0.15; transform:translateY(4px); filter:saturate(0); } to { opacity:1; transform:none; filter:none; } }
+@media (prefers-reduced-motion: reduce) { .vc-replay > li { animation:none; } .vc-card .vc-stamp { animation-delay:0s !important; } }
+@media (max-width: 900px) { .vc-replay { grid-template-columns:1fr 1fr; } }
+.vc-pick { animation: vc-pick 900ms ease-out both; transform-origin:center; transform-box:fill-box; }
+@keyframes vc-pick { from { opacity:1; transform:scale(1); } to { opacity:0; transform:scale(1.35); } }
+@media (prefers-reduced-motion: reduce) { .vc-pick { animation:none; opacity:0; } }
+
+/* landing: the hero is a live claim, drawn like a filled-in accident statement */
+.vc-hero { display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr); gap:0; border-radius:12px; overflow:hidden;
+           border:1px solid var(--rule); margin:0.2rem 0 1.4rem; background:var(--paper); }
+.vc-hero-text { background:var(--yellow); padding:2.4rem 2.4rem 2.1rem; display:flex; flex-direction:column; justify-content:center; }
+.vc-hero h1 { font-size:2.9rem; line-height:1.04; color:var(--blue); margin:0 0 1rem; max-width:15ch; font-weight:700; padding:0; }
+.vc-hero-text p { color:var(--ink); font-size:1.06rem; line-height:1.55; max-width:46ch; margin:0; }
+.vc-specimen { padding:1.4rem 1.6rem; display:grid; grid-template-columns:auto 1fr; gap:0.4rem 1.3rem; align-items:center;
+               background:repeating-linear-gradient(0deg, transparent 0 27px, #e9eef8 27px 28px), var(--paper); }
+.vc-specimen-meta { font-size:0.82rem; color:var(--ink2); grid-column:1 / -1; }
+.vc-specimen-meta b { color:var(--blue); font-weight:600; }
+.vc-specimen-body p { font-family:var(--display); font-size:1.2rem; line-height:1.25; color:var(--ink); margin:0.8rem 0 0.7rem; }
+.vc-specimen-body ul { margin:0; padding-left:1.05rem; font-size:0.85rem; color:var(--ink2); }
+.vc-specimen-body li { margin-bottom:0.25rem; }
+.vc-band { background:var(--blue); border-radius:12px; padding:1.4rem 1.6rem; display:grid;
+           grid-template-columns:repeat(auto-fit, minmax(12rem, 1fr)); gap:1.4rem 2rem; margin-bottom:1.2rem; }
+.vc-figure b { display:block; font-size:2.5rem; line-height:1; color:#fff; font-variant-numeric:tabular-nums; font-weight:700; }
+.vc-figure span { display:block; color:#fff; font-size:0.95rem; margin-top:0.45rem; }
+.vc-figure small { display:block; color:#c9d7f6; font-size:0.8rem; margin-top:0.25rem; }
+.vc-figure { border-left:4px solid var(--yellow); padding-left:0.9rem; }
+
+/* how it works: the pipeline is a real sequence, so its steps are numbered */
+.vc-track { list-style:none; counter-reset:step; display:grid; grid-template-columns:repeat(auto-fit, minmax(10.5rem, 1fr));
+            gap:0.7rem; padding:0; margin:0.6rem 0 1.2rem; }
+.vc-track li { counter-increment:step; background:var(--paper); border:1px solid var(--rule); border-radius:8px; padding:0.8rem 0.9rem; font-size:0.88rem; color:var(--ink2); }
+.vc-track li::before { content:counter(step); display:inline-grid; place-items:center; width:1.6rem; height:1.6rem; border-radius:50%;
+                       background:var(--blue); color:#fff; font-family:var(--display); font-weight:700; margin-bottom:0.45rem; }
+.vc-track li b { display:block; color:var(--ink); font-size:0.98rem; margin-bottom:0.2rem; }
+.vc-track li.vc-blind { border:2px solid var(--blue); }
+
+@media (max-width: 760px) {
+  .vc-hero { grid-template-columns:1fr; } .vc-hero h1 { font-size:2.1rem; } .vc-headline { font-size:1.35rem; }
+  .vc-specimen { grid-template-columns:1fr; }
+}
+:focus-visible { outline:3px solid var(--yellow) !important; outline-offset:2px; }
 </style>
 """
 DECISION_LABELS = {"covered": "Covered", "not_covered": "Not covered", "undetermined": "Undetermined"}
@@ -136,7 +207,7 @@ def _stamp(decision) -> tuple[str, str]:
     return STAMP.get(key, ("Automatic", "refuse"))
 
 
-def decision_card(run: R.ClaimRun) -> None:
+def decision_card(run: R.ClaimRun, delay: float = 0.0, take: int = 0) -> None:
     result, d = run.result, run.result.decision
     label, mod = _stamp(d)
     clauses = [c for c in d.citations if not c.startswith("ev-")]
@@ -154,7 +225,7 @@ def decision_card(run: R.ClaimRun) -> None:
   </div>
   <p class="vc-headline">{escape(R.headline(d, result.store))}</p>
   <div class="vc-badges">
-    <span class="vc-stamp">{label}</span>
+    <span class="vc-stamp" style="animation-delay:{delay:.2f}s" data-take="{take}">{label}</span>
     <span class="vc-chip">{DECISION_LABELS[d.decision.value]}</span>
     <span class="vc-chip">Rule {d.rule}</span>{chips}
   </div>
@@ -162,14 +233,21 @@ def decision_card(run: R.ClaimRun) -> None:
 </section>""")
 
 
-def compare_panel(store) -> None:
+def section(title: str, note: str = "") -> None:
+    st.html(f'<div class="vc-section"><h3>{escape(title)}</h3>' + (f"<p>{escape(note)}</p>" if note else "") + "</div>")
+
+
+def compare_panel(store, focus_id: str | None = None) -> None:
     from portal.car import SOURCE_COLORS, SOURCE_LABELS, car_svg
 
     c = R.compare_sources(store)
-    st.markdown("#### Compare sources")
+    section("Compare sources", "Where the form, the estimate and the photo place the damage, and what they say.")
     left, right = st.columns([2, 5], vertical_alignment="top")
     with left:
-        st.html(f'<div class="vc-car">{car_svg({r.source: r.zones for r in c.readings})}</div>')
+        focus = R.source_of(focus_id) if focus_id else None
+        st.html(f'<div class="vc-car">{car_svg({r.source: r.zones for r in c.readings}, focus=focus)}</div>')
+        if focus:
+            st.caption(f"Highlighted: the {R.SOURCE_NAMES[focus]}, picked in the evidence trail below.")
     with right:
         def cell(reading, field, value):
             flagged = reading.source in c.flagged.get(field, set())
@@ -206,8 +284,7 @@ def compare_panel(store) -> None:
 
 def trail_panel(run: R.ClaimRun, key: str) -> None:
     d = run.result.decision
-    st.markdown("#### Evidence trail")
-    st.caption("Every citation was checked by the validator. Pick one to follow it back to the file it was read from.")
+    section("Evidence trail", "Every citation was checked by the validator. Pick one to follow it back to its file.")
     picked = st.selectbox("Citation", d.citations, key=f"{key}-trail-{d.claim_id}", label_visibility="collapsed")
     steps = R.trail(run, picked)
     st.html('<ol class="vc-trail">' + "".join(f"<li>{escape(s)}</li>" for s in steps) + "</ol>")
@@ -224,21 +301,78 @@ def what_ifs(claim_id: str) -> list[R.WhatIf]:
 
 
 def what_if_panel(claim_id: str) -> None:
-    st.markdown("#### What would change this?")
-    st.caption("Each line is one real change to the claim, run through the whole pipeline on a temporary copy.")
+    section("What would change this?", "Each line is one real change to the claim, run through the whole pipeline.")
     for w in what_ifs(claim_id):
         d = w.run.result.decision
         label, mod = _stamp(d)
         moved = "changes the route" if w.route_changed else ("changes the decision details" if w.diff else "changes nothing")
         detail = "; ".join(f"{f}: {a} → {b}" for f, a, b in w.diff) or "same decision"
-        st.html(f'<div class="vc-whatif"><span class="vc-stamp vc-{mod}-ink">{label}</span>'
+        st.html(f'<div class="vc-whatif{" vc-moved" if w.route_changed else ""}"><span class="vc-stamp vc-{mod}-ink">{label}</span>'
                 f'<div><strong>{escape(w.change)}</strong> {moved}.<br><span class="vc-muted">{escape(detail)}</span></div></div>')
+
+
+REPLAY_STEP_S = 0.16  # each step lights up this long, plus a share of its real time
+
+
+def replay_panel(result, key: str) -> float:
+    """The run replayed from its own trace; returns when it ends, so the stamp lands after it."""
+    steps = R.replay(result)
+    take = st.session_state.get(f"{key}-replay", 0)
+    groups, t = [], 0.0
+    i = 0
+    while i < len(steps):  # the four specialists ran at the same time: one column, one start
+        if steps[i].parallel:
+            j = i
+            while j < len(steps) and steps[j].parallel:
+                j += 1
+            groups.append((t, steps[i:j]))
+            t += REPLAY_STEP_S + min(max(s.ms for s in steps[i:j]), 200) / 200 * 0.5
+            i = j
+        else:
+            groups.append((t, [steps[i]]))
+            t += REPLAY_STEP_S + min(steps[i].ms, 200) / 200 * 0.5
+            i += 1
+
+    def card(s) -> str:
+        ids = "".join(f"<code>{escape(e)}</code>" for e in s.wrote[:3]) + (f"<code>+{len(s.wrote) - 3}</code>" if len(s.wrote) > 3 else "")
+        mod = " vc-step-bad" if s.status != "ok" else (" vc-step-arbiter" if s.step == "arbiter" else "")
+        return (f'<div class="vc-step{mod}"><b>{escape(s.label)}</b><span class="vc-ms">{s.ms:g} ms</span>'
+                f'<span class="vc-note">{escape(s.note)}</span>{f"<div class=vc-ids>{ids}</div>" if ids else ""}</div>')
+
+    cols = "".join(f'<li style="animation-delay:{start:.2f}s">{"".join(card(s) for s in group)}</li>' for start, group in groups)
+    st.html(f'<ol class="vc-replay" data-take="{take}" aria-label="The pipeline, replayed from this run">{cols}</ol>')
+    return t
+
+
+def tamper_panel(run: R.ClaimRun, key: str) -> None:
+    claim_id = run.result.claim_id
+    section("Tamper with this claim", "Try what a fraudster would. The claim is decided again by the real pipeline.")
+    options = list(R.tamper_options(claim_id))
+    c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
+    picked = c1.selectbox("Tampering", options, key=f"{key}-tamper-pick-{claim_id}", label_visibility="collapsed")
+    state = f"{key}-tamper-{claim_id}"
+    if c2.button("Tamper and decide again", key=f"{key}-tamper-go-{claim_id}", icon=":material/gavel:", width="stretch"):
+        with st.spinner("Deciding the tampered claim..."):
+            st.session_state[state] = R.tamper(claim_id, picked, run.result)
+    done = st.session_state.get(state)
+    if not done or done.change != picked:
+        return
+    verdict, sentence = R.tamper_verdict(run.result, done.run.result)
+    (st.success if verdict == "ok" else st.error)(sentence)
+    decision_card(done.run)
+    if done.diff:
+        st.dataframe(pd.DataFrame(done.diff, columns=["Field", "Before", "After tampering"]), hide_index=True, width="stretch")
 
 
 def claim_file(run: R.ClaimRun, key: str) -> None:
     result, d, store = run.result, run.result.decision, run.result.store
 
-    decision_card(run)
+    head, replay_btn = st.columns([5, 1], vertical_alignment="bottom")
+    head.html(f'<div class="vc-section"><h3>How this claim was decided</h3><p>Replayed from this run\'s own trace.</p></div>')
+    if replay_btn.button("Replay", key=f"{key}-replay-btn-{d.claim_id}", icon=":material/replay:", width="stretch"):
+        st.session_state[f"{key}-replay"] = st.session_state.get(f"{key}-replay", 0) + 1
+    ends = replay_panel(result, key)
+    decision_card(run, delay=ends, take=st.session_state.get(f"{key}-replay", 0))
     if run.perturbation:
         st.caption(":material/science: Evaluation case: the harness makes the document agent return invalid "
                    f"output {run.perturbation.get('times', 1)} time(s), as `eval.run_eval` does.")
@@ -254,9 +388,10 @@ def claim_file(run: R.ClaimRun, key: str) -> None:
         st.warning(f"The validator rejected {result.citation_report.rejected_outputs} arbiter output(s): "
                    + " / ".join(result.citation_report.rejections))
 
-    compare_panel(store)
+    compare_panel(store, st.session_state.get(f"{key}-trail-{d.claim_id}"))
     trail_panel(run, key)
     if run.folder == R.REQUIRED and d.claim_id in R.required_claims():
+        tamper_panel(run, key)
         what_if_panel(d.claim_id)
 
     tabs = st.tabs(["Claim and attachments", "Fraud and consistency", "Evidence store", "Pipeline and errors",
@@ -396,19 +531,51 @@ def _review_form(run: R.ClaimRun, key: str) -> None:
 
 
 def page_overview() -> None:
+    from portal.car import car_svg
+
     files = result_files()
-    st.html("""<div class="vc-hero"><h1>Every claim decision, traced back to the line it rests on.</h1>
-<p>VeriClaim reads a car claim (the form, the repair estimate, the photos and the policy), decides or hands it to a
-person, and cites every piece of evidence it used. The arbiter reads only that evidence, never the files.</p></div>""")
+    specimen = next(r for r in dataset_runs("Required cases (4)") if r.result.claim_id == "CLM-SYN-003")
+    d, store = specimen.result.decision, specimen.result.store
+    label, mod = _stamp(d)
+    comparison = R.compare_sources(store)
+    reasons = "".join(f"<li>{escape(f.reason)}</li>" for f in comparison.findings[:3])
+    car = car_svg({r.source: r.zones for r in comparison.readings}, width=150)
+    st.html(f"""
+<section class="vc-hero">
+  <div class="vc-hero-text">
+    <h1>Every claim decision, traced back to the line it rests on.</h1>
+    <p>VeriClaim reads a car claim: the form, the repair estimate, the photos and the policy. It pays, refuses or
+    hands the claim to a person, and cites every piece of evidence it used. The arbiter reads only that evidence,
+    never the files.</p>
+  </div>
+  <div class="vc-specimen vc-{mod}" aria-label="A live example: claim {escape(d.claim_id)}">
+    <div class="vc-specimen-meta">Live example, decided just now: <b>claim {escape(d.claim_id)}</b>, {result_ms(specimen)} ms</div>
+    <div>{car}</div>
+    <div class="vc-specimen-body">
+      <span class="vc-stamp">{label}</span>
+      <p>{escape(R.headline(d, store))}</p>
+      <ul>{reasons}</ul>
+    </div>
+  </div>
+</section>""")
     figures = R.headline_numbers(files)
     if figures:
-        st.html('<div class="vc-figures">' + "".join(
+        st.html('<div class="vc-band">' + "".join(
             f"<div class=\"vc-figure\"><b>{escape(v)}</b><span>{escape(label)}</span><small>{escape(detail)}</small></div>"
             for v, label, detail in figures) + "</div>")
-    st.button("Open the claims queue", type="primary", icon=":material/inbox:",
+    c1, c2, c3, _ = st.columns([1.2, 1.2, 1.2, 2])
+    c1.button("Open the claims queue", type="primary", icon=":material/inbox:", width="stretch",
               on_click=lambda: st.session_state.update(page="Claims queue"))
+    c2.button("Try to break a claim", icon=":material/shield:", width="stretch",
+              on_click=lambda: st.session_state.update(page="Attack lab"))
+    c3.button("See how it was measured", icon=":material/monitoring:", width="stretch",
+              on_click=lambda: st.session_state.update(page="Evaluation"))
     st.caption("Synthetic claims generated for the hackathon. Each decision is a draft for a person to review, "
                "not a real insurance decision.")
+
+
+def result_ms(run: R.ClaimRun) -> str:
+    return f"{run.result.seconds * 1000:,.0f}"
 
 
 @st.cache_resource(show_spinner="Running the untouched claim...")
@@ -472,8 +639,9 @@ def page_queue() -> None:
     table = pd.DataFrame(R.queue_rows(runs))
     if not s["labelled"]:
         table = table.drop(columns=["Matches label"])
+    styled = table.style.map(lambda v: f"color: {ROUTE_INK.get(v, 'inherit')}; font-weight: 600", subset=["Route"])
     event = st.dataframe(
-        table, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
+        styled, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
         key=f"queue-{name}-{show}",
         column_config={
             "Fraud score": st.column_config.ProgressColumn(min_value=0.0, max_value=1.0, format="%.2f"),
@@ -588,6 +756,7 @@ def _final_test(f: dict) -> None:
                      hide_index=True, width="stretch")
 
 
+ROUTE_INK = {"Automatic": "#16794a", "Human review": "#c25e0c", "Fraud review": "#c0262d"}
 RISK_COLORS = alt.Scale(domain=["low", "high", "unknown"], range=["#1e7b4f", "#b3261e", "#b25a0e"])
 
 
@@ -720,6 +889,17 @@ def page_evaluation() -> None:
                "Details in docs/report/report.pdf.")
 
 
+PIPELINE = [  # the real order of vericlaim/orchestrator.py
+    ("Ingestion", "reads and validates the claim, its files and the policy"),
+    ("Four specialists", "form, policy, estimate and photo, at the same time; each writes evidence with an id"),
+    ("Contract search", "finds the clauses that apply and checks the coverage and the policy period"),
+    ("Fraud and consistency", "compare the evidence: amounts, dates, damage zones, severity"),
+    ("Blind arbiter", "reads only the evidence store and applies the rule table"),
+    ("Citation validator", "rejects any citation that is not in the store or the contract"),
+    ("Decision and letter", "the route, the amount and a draft letter for a person to check"),
+]
+
+
 def page_how() -> None:
     st.title("How it works")
     st.markdown(
@@ -727,9 +907,8 @@ def page_how() -> None:
         "**evidences** into an EvidenceStore. A contract retriever adds the clauses, then the fraud score and the "
         "consistency check compare the evidences. The **arbiter is blind**: it reads only the store and applies a "
         "fixed rule table, and a **validator** rejects any citation that is not in the store or the contract.")
-    st.code("claim -> ingestion -> form | policy | document | image agents (at the same time) -> EvidenceStore\n"
-            "      -> contract RAG, fraud score, consistency -> blind arbiter -> citation validator\n"
-            "      -> decision, route, draft letter", language=None)
+    st.html('<ol class="vc-track">' + "".join(
+        f'<li class="{"vc-blind" if title == "Blind arbiter" else ""}"><b>{title}</b>{what}</li>' for title, what in PIPELINE) + "</ol>")
     st.markdown("The four specialists read only the claim, never each other's output, so they run in parallel, each "
                 "on its own empty store; their evidence is merged in a fixed order, so the result is the same as a "
                 "one-by-one run.")
