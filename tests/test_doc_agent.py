@@ -142,3 +142,37 @@ def test_date_label_may_put_date_anywhere(label):
 
 def test_validated_is_not_a_date_label():
     assert "estimate_date" not in doc_agent.regex_extract("Validated: 2026-11-18\n")
+
+
+@pytest.mark.parametrize("text", [
+    "Total HT: 1541.67 EUR\nTVA: 308.33 EUR\nTotal: 1850 EUR",
+    "Montant HT: 1541,67 EUR\nMontant TTC: 1850 EUR",
+    "Total excl. VAT: 1541.67 EUR\nTotal incl. VAT: 1850 EUR",
+    "Total pieces: 800 EUR\nTotal main d'oeuvre: 1050 EUR\nTotal: 1850 EUR",
+    "Total parts: 800 EUR\nTotal labour: 1050 EUR\nTotal due: 1850 EUR",
+    "Montant total: 1850 EUR\nTotal pieces: 800 EUR",
+])
+def test_the_grand_total_wins_over_tax_free_and_item_totals(text):
+    out = doc_agent.regex_extract(text)
+    assert out["amount_eur"] == 1850 and out["conflicts"] == {}
+
+
+def test_two_different_grand_totals_are_a_conflict(tmp_path):
+    store, res = run(claim_with(tmp_path, "devis.txt", ESTIMATE + "\nMontant total TTC: 9850 EUR\n"))
+    amount = store.get("ev-pdf-estimate-amount")
+    assert amount.confidence == doc_agent.CONFLICT_CONFIDENCE < 0.6
+    assert amount.attributes["conflict"] == "two different totals: 1850 EUR, 9850 EUR"
+    assert "a person must check which is right" in amount.claim
+    assert states(store) == [ErrorState.EXTRACTION_FAILED]
+
+
+def test_the_same_total_written_twice_is_not_a_conflict():
+    assert doc_agent.regex_extract("Total: 1850 EUR\nTotal: 1 850,00 EUR")["conflicts"] == {}
+
+
+def test_two_different_estimate_dates_are_a_conflict():
+    out = doc_agent.regex_extract("Total: 1850 EUR\nDate du devis: 2026-11-18\nDate du devis: 2026-11-10\n")
+    assert out["estimate_date"] == "2026-11-18"
+    assert out["conflicts"]["estimate_date"] == "two different values for 'Date du devis': 2026-11-10, 2026-11-18"
+    other = doc_agent.regex_extract("Total: 1850 EUR\nDate du devis: 2026-11-18\nDate de validite: 2026-12-18\n")
+    assert other["conflicts"] == {}  # another label is another date

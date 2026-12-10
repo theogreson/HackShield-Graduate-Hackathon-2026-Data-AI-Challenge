@@ -57,3 +57,28 @@ def test_keyword_helpers():
     assert form_agent.declared_severity("Rayure légère") == "minor"
     assert form_agent.declared_severity("Light scratch on the rear bumper") == "minor"
     assert form_agent.declared_severity("Impact on the hood") is None
+
+
+def _damage(tmp_path, description):
+    result = parse_claim({"claim_id": "CLM-X", "policy_id": "P",
+                          "incident": {"date": "2026-11-17", "type": "collision", "description": description}},
+                         tmp_path, "x.json", {})
+    return run(result).get("ev-form-declared-damage")
+
+
+def test_a_description_with_no_vehicle_is_flagged(tmp_path):
+    damage = _damage(tmp_path, "Kitchen fire in my apartment destroyed the oven and the walls.")
+    assert damage.attributes["other_line_words"] == ["apartment", "kitchen"]
+    assert damage.attributes["vehicle_words"] == []
+    assert "mentions ['apartment', 'kitchen'] and no vehicle" in damage.claim
+
+
+def test_a_car_claim_that_names_a_house_is_not_flagged(tmp_path):
+    damage = _damage(tmp_path, "Reversed into my neighbour's house wall while parking.")
+    assert damage.attributes["other_line_words"] == ["house"] and damage.attributes["vehicle_words"]
+    assert "no vehicle" not in damage.claim
+
+
+def test_ordinary_car_descriptions_record_no_domain_words(tmp_path):
+    for text in ("Hail dented the roof.", "Rayure sur la portiere avant gauche.", "Impact on the hood"):
+        assert "other_line_words" not in _damage(tmp_path, text).attributes, text

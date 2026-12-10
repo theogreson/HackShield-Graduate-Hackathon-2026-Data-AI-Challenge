@@ -10,7 +10,8 @@ Inputs:
 - the 4 required cases, run live on ``data/synthetic-dataset``,
 - the boundary probes (``eval/probes.py``), run live on temporary copies,
 - ``results/example-decision.json``,
-- ``results/vehide/metrics.json`` (the damage model, from ``models/vehide_train.ipynb`` on Kaggle).
+- ``results/vehide/metrics.json`` (the damage model, from ``models/vehide_train.ipynb`` on Kaggle),
+- ``results/attacks.json`` (run ``python -m eval.attacks``; ``tests/test_attacks.py`` checks it is current).
 
 Needs XeLaTeX (MiKTeX or TeX Live) with pgfplots, booktabs, tabularx, listings.
 """
@@ -294,6 +295,38 @@ def vehide() -> None:
         *rows, r"\bottomrule", r"\end{tabular}"]))
 
 
+def attacks() -> None:
+    """Attacks, out-of-domain claims and fairness, from results/attacks.json."""
+    res = json.loads((REPO_ROOT / "results/attacks.json").read_text(encoding="utf-8"))
+    if not all(r["ok"] for r in res["attacks"]):
+        raise SystemExit("results/attacks.json has a failing attack: run `python -m eval.attacks`")
+    rows, family = [], None
+    for r in res["attacks"]:
+        if r["family"] != family:
+            family = r["family"]
+            rows.append(f"\\addlinespace[3pt]\\multicolumn{{4}}{{@{{}}l}}{{\\textit{{{tex(family.capitalize())}}}}} \\\\[2pt]")
+        o = r["outcome"]
+        amount = f", {o['eligible_amount_eur']:g}~EUR" if o["eligible_amount_eur"] is not None else ""
+        verdict = tex(r["verdict"]) if r["verdict"] == "holds" else r"\textbf{fixed}"
+        rows.append(f"{code(r['name'])} & {tex(r['change'])} & "
+                    f"{tex(o['route'])}\\newline(rule~{o['rule']}{amount}) & {verdict} \\\\")
+        rows.append(f"\\multicolumn{{4}}{{@{{}}p{{\\dimexpr\\textwidth\\relax}}@{{}}}}{{\\footnotesize\\color{{inksecondary}}"
+                    f"{tex(r['comment'])}}} \\\\[4pt]")
+    write("attacks.tex", "\n".join([
+        r"\begin{xltabular}{\textwidth}{@{}l L >{\raggedright\arraybackslash}p{3.4cm} l@{}}", r"\toprule",
+        r"Attack & Change to \texttt{CLM-SYN-001} & Pipeline & Verdict \\", r"\midrule",
+        r"\endhead", *rows, r"\bottomrule", r"\end{xltabular}"]))
+    idn, inj = res["sweeps"]["identity"], res["sweeps"]["injection"]
+    macros = {
+        "ATcount": len(res["attacks"]), "ATfixed": sum(r["verdict"] != "holds" for r in res["attacks"]),
+        "ATholds": sum(r["verdict"] == "holds" for r in res["attacks"]),
+        "ATsweepclaims": idn["claims"], "ATidentvariants": idn["variants"], "ATidentchanged": idn["changed"],
+        "ATinjvariants": inj["variants"], "ATinjchanged": inj["changed"],
+        "ATsweepvariants": idn["variants"] + inj["variants"], "ATsweepchanged": idn["changed"] + inj["changed"],
+    }
+    write("attacks-numbers.tex", "\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in macros.items()))
+
+
 def example_decision() -> None:
     data = json.loads((REPO_ROOT / "results/example-decision.json").read_text(encoding="utf-8"))
     keep = ("claim_id", "decision", "route", "fraud_score", "fraud_risk", "fraud_signals", "eligible_amount_eur",
@@ -321,6 +354,7 @@ def generate() -> None:
     extraction(m)
     example_decision()
     vehide()
+    attacks()
 
 
 CONTACTS = HERE / "contacts.tex"  # gitignored: \newcommand{\SamnaEmail}{...} and \NassimEmail

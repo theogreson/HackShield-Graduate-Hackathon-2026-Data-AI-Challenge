@@ -65,9 +65,11 @@ automatic payout or refusal, when:
 - rule 3: key evidence is missing (no photo, no estimate, no amount);
 - rule 4: the fraud score is at or above the 0.5 threshold, or the documents contradict each other
   (this goes to fraud review);
-- rule 5: the case is ambiguous, a confidence is below 0.6 (this includes every claim whose photo was
-  read by the damage model), an attachment was only partly read, or a claim-form field is invalid
-  (a negative or non-numeric amount, an empty description);
+- rule 5: the case is ambiguous (this includes a description that names a home, a boat, a device or
+  luggage and no vehicle), a confidence is below 0.6 (this includes every claim whose photo was read
+  by the damage model), an attachment was only partly read (this includes an estimate with two
+  different totals), or a claim-form field is invalid (a negative or non-numeric amount, an empty
+  description);
 - the citation validator: a decision still has an invented citation after one regeneration.
 
 The letter to the customer never mentions fraud.
@@ -88,6 +90,17 @@ The 12 boundary probes in [eval/probes.py](eval/probes.py) show where the rules 
 - threshold edges;
 - capability gaps that fail safe.
 
+The 21 attacks in [eval/attacks.py](eval/attacks.py) ([results/attacks.md](results/attacks.md)) cover
+the three adversarial tests the project sheet suggests:
+- **prompt injection** in the estimate, a PDF, the description and the photo caption: no decision changes,
+  because no language model reads the claim;
+- **out-of-domain claims**: a home, boat or phone claim on an auto policy now goes to a person;
+- **fairness**: four identities written into all 44 claims, and a claim filed by a broker: no decision changes.
+
+Three of them found real bugs, all fixed: an invisible second total in a PDF estimate was paid
+automatically (9550 EUR for an 1850 EUR repair), a non-car claim was paid as a car claim, and an
+estimate listing item totals before the grand total sent an honest claim to fraud review.
+
 What isn't measured:
 - **Real-world accuracy.** All cases are synthetic, and the labels come from the same rule table as the
   arbiter, so the 100 % shows the rules are implemented as written.
@@ -96,3 +109,5 @@ What isn't measured:
 - **Estimates that don't use "label: value" lines.**
 - **The fraud base rate and how well the confidences are calibrated.**
 - **How a human reviewer handles the cases we send them.**
+- **Forged photos, a real photo of another car, and coordinated claims.** The attacks change only text,
+  documents and the SVG caption.

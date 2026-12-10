@@ -24,6 +24,8 @@ from vericlaim.zones import parse_zones
 
 AGENT = "doc_agent"
 log = logging.getLogger("vericlaim.doc_agent")
+# A field the estimate gives twice with different values: below the arbiter's 0.6 threshold.
+CONFLICT_CONFIDENCE = 0.5
 
 Extractor = Callable[[str, int], Any]
 
@@ -38,6 +40,9 @@ class EstimateExtraction(BaseModel):
     zone_text: str | None = None
     reference: str | None = None
     labels: dict[str, str] = Field(default_factory=dict)  # field -> line label, for source_ref
+    # field -> what conflicts: the same field given two different values (e.g. two grand
+    # totals). The first value is kept for comparison, but a person must check which is right.
+    conflicts: dict[str, str] = Field(default_factory=dict)
 
 
 # --- reading --------------------------------------------------------------------
@@ -108,17 +113,45 @@ def parse_date(raw: str) -> str | None:
         return None
 
 
+# Which "total" line is the amount to pay: the grand total first ("Montant total TTC", "Total due",
+# "Net a payer"), then a plain "Total" or "Montant total", then item totals ("Total pieces"), and
+# last a total before tax ("Total HT"), which is never the amount paid.
+_GRAND = re.compile(r"\b(ttc|toutes taxes|net a payer|total due|amount due|incl\w*\.? (vat|tax\w*))\b")
+_BEFORE_TAX = re.compile(r"\b(ht|hors taxes?|excl\w*\.?( vat| tax\w*)?|before tax|pre-?tax|net of tax)\b")
+_PLAIN_TOTAL = {"total", "montant", "montant total", "total amount", "amount", "total a payer", "montant a payer"}
+
+
+def _rank(match: tuple[str, str]) -> int:
+    label = " ".join(match[0].lower().split())
+    if _BEFORE_TAX.search(label):
+        return 0
+    if _GRAND.search(label):
+        return 3
+    return 2 if label in _PLAIN_TOTAL else 1 if "total" in label else 0
+
+
 def regex_extract(text: str, attempt: int = 1) -> dict[str, Any]:
-    out: dict[str, Any] = {"labels": {}}
+    out: dict[str, Any] = {"labels": {}, "conflicts": {}}
     amounts = _AMOUNT.findall(text)
     if amounts:
-        # Prefer the grand total ("Montant total TTC") over line items.
-        label, raw = max(amounts, key=lambda m: ("total" in m[0].lower()) + ("ttc" in m[0].lower()))
+        best = max(_rank(m) for m in amounts)
+        top = [m for m in amounts if _rank(m) == best]
+        label, raw = top[0]
         out["amount_eur"] = parse_amount(raw)
         out["labels"]["amount_eur"] = label.strip()
-    if m := _DATE.search(text):
-        out["estimate_date"] = parse_date(m.group(2))
-        out["labels"]["estimate_date"] = m.group(1).strip()
+        # Two different grand totals (a tampered or badly merged estimate): do not pick one silently.
+        values = sorted({v for v in (parse_amount(r) for _, r in top) if v is not None})
+        if len(values) > 1:
+            out["conflicts"]["amount_eur"] = "two different totals: " + ", ".join(f"{v:g} EUR" for v in values)
+    dates = _DATE.findall(text)
+    if dates:
+        label, raw = dates[0]
+        out["estimate_date"] = parse_date(raw)
+        out["labels"]["estimate_date"] = label.strip()
+        # The same date line twice with different values (a "Date de validite" line is a different label).
+        same = sorted({parse_date(r) or r for lab, r in dates if lab.strip().lower() == label.strip().lower()})
+        if len(same) > 1:
+            out["conflicts"]["estimate_date"] = f"two different values for '{label.strip()}': {', '.join(same)}"
     if m := _ZONE.search(text):
         out["zone_text"] = m.group(2)
         out["labels"]["zone_text"] = m.group(1).strip()
@@ -166,6 +199,10 @@ def _process(att: Attachment, suffix: str, store: EvidenceStore, extractor: Extr
 
     def add(name: str, field: str, text_: str, confidence: float, **attributes) -> None:
         label = ext.labels.get(field, field)
+        if conflict := ext.conflicts.get(field):  # kept for the comparisons, but not trusted
+            text_ = f"{text_.rstrip('.')} (the first of {conflict}; a person must check which is right)."
+            confidence = min(confidence, CONFLICT_CONFIDENCE)
+            attributes["conflict"] = conflict
         ev = Evidence(
             evidence_id=f"ev-pdf-estimate-{name}{suffix}",
             source_type=SourceType.PDF,
@@ -175,6 +212,10 @@ def _process(att: Attachment, suffix: str, store: EvidenceStore, extractor: Extr
             attributes={**attributes, "reference": ext.reference},
         )
         result.evidences.append(store.add(ev))
+
+    for conflict in ext.conflicts.values():
+        store.add_error(ErrorState.EXTRACTION_FAILED, AGENT,
+                        f"estimate {ref}: {conflict}; a person must check which is right", ref)
 
     if ext.amount_eur is not None:
         add("amount", "amount_eur", f"The repair estimate total is {ext.amount_eur:g} EUR.", 0.95,

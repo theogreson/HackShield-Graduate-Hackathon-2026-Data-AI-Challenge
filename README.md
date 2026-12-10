@@ -88,6 +88,7 @@ cannot settle goes to a person.
 | [docs/report/report.pdf](docs/report/report.pdf) | the report: architecture, protocol, results, examples, fraud, limits |
 | [results/metrics.md](results/metrics.md) | every metric, held-out and dev |
 | [results/synthetic-test-results.md](results/synthetic-test-results.md) | the 4 required cases and 7 perturbations |
+| [results/attacks.md](results/attacks.md) | 21 attacks: prompt injection, tampered estimates, non-car claims, the claimant's identity, other layouts |
 | [results/example-decision.json](results/example-decision.json) | one decision file (`CLM-SYN-001`) |
 | [SUBMISSION.md](SUBMISSION.md) | the checklist, with our answers to the defense questions |
 | [Demo video (3 min)](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing) | a suspicious claim, a missing file, a real photo read by our damage model, the traceability check |
@@ -119,11 +120,11 @@ Each claim ends with a decision, a plain-language reason, and the recorded error
 | Criterion (points) | Where it is | How to check it |
 | :--- | :--- | :--- |
 | Prototype works and complete (25) | the full chain in [vericlaim/orchestrator.py](vericlaim/orchestrator.py): fixed order, a crashed step retried once then recorded as an error state; one JSON file per claim | `run-synthetic` (exit code 1 on any mismatch); the perturbed test above; report sections 7–8 |
-| Multimodal approach (20) | form (JSON), repair estimate (`.txt`/`.pdf`, [doc_agent](vericlaim/agents/doc_agent.py)), photos (SVG pixel rules in [image_agent](vericlaim/agents/image_agent.py); real photos through our VehiDE model, [photo_model](vericlaim/agents/photo_model.py)), contract ([contract_rag](vericlaim/agents/contract_rag.py)); conflicts between them in [comparisons.py](vericlaim/comparisons.py): amount, dates, damage zone, severity | `python -m vericlaim demo --case suspect`; report sections 3, 5 and 5.1 (VehiDE test metrics) |
+| Multimodal approach (20) | form (JSON), repair estimate (`.txt`/`.pdf`, [doc_agent](vericlaim/agents/doc_agent.py)), photos (SVG pixel rules in [image_agent](vericlaim/agents/image_agent.py); real photos through our VehiDE model, [photo_model](vericlaim/agents/photo_model.py)), contract ([contract_rag](vericlaim/agents/contract_rag.py)); conflicts between them in [comparisons.py](vericlaim/comparisons.py): amount, dates, damage zone, severity, a description that names no vehicle | `python -m vericlaim demo --case suspect`; report sections 3, 5 and 5.1 (VehiDE test metrics) |
 | Fraud and decision (15) | [fraud.py](vericlaim/fraud.py): fixed weights, each signal with its reason and evidence ids, review threshold 0.5; the [arbiter](vericlaim/arbiter.py)'s rule table; a person decides every uncertain case | report section 10 (precision, recall, confusion matrix, score distribution) and 9.2 (a false positive and the other failure modes) |
-| Evaluation and metrics (15) | held-out set frozen before any rule existed ([eval/heldout](eval/heldout), hash-checked), dev set, 7 perturbations, failure rate per agent, 12 boundary probes | `python -m eval.run_eval` → [results/metrics.md](results/metrics.md); `python -m eval.probes`; report sections 7–9 |
+| Evaluation and metrics (15) | held-out set frozen before any rule existed ([eval/heldout](eval/heldout), hash-checked), dev set, 7 perturbations, failure rate per agent, 12 boundary probes, 21 attacks (prompt injection, tampering, out-of-domain, fairness) with two sweeps over all 44 claims: 0 of 220 decisions changed | `python -m eval.run_eval` → [results/metrics.md](results/metrics.md); `python -m eval.probes`; `python -m eval.attacks` → [results/attacks.md](results/attacks.md); report sections 7–9 |
 | Traceability (10) | schema [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json) and [schemas.py](vericlaim/schemas.py); the validator that rejects a citation not in the store or the contract ([citations.py](vericlaim/citations.py)); the blind arbiter, `arbitrate(store)` | `python scripts/traceability_check.py --all`; [tests/test_blind_arbiter.py](tests/test_blind_arbiter.py) |
-| Code and docs (10) | more than 470 tests, the schemas, every error state and design choice documented ([PLAN.md](PLAN.md), the report) | `pytest` |
+| Code and docs (10) | more than 500 tests, the schemas, every error state and design choice documented ([PLAN.md](PLAN.md), the report) | `pytest` |
 | Presentation (5) | the [demo video](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing), the report, the `demo` command, [SUBMISSION.md](SUBMISSION.md) with our answers to the defense questions | |
 
 The numbers come from synthetic cases we generated: they show the rules and the error handling work as
@@ -180,6 +181,7 @@ retrieved clause), `--pause` (Enter between cases), `--no-color`.
 python -m vericlaim run-synthetic     # results/synthetic-test-results.md, example-decision.json, CLM-*.json
 python -m eval.run_eval               # results/metrics.md + metrics.json (held-out headline, dev separately)
 python -m eval.probes                 # the 12 boundary probes quoted in the report
+python -m eval.attacks                # results/attacks.md + attacks.json: the 21 attacks and the 2 sweeps (~30 s)
 python scripts/traceability_check.py --all   # the jury's traceability check on all 44 decisions
 python docs/report/build.py           # regenerates the report's tables and charts, then the PDF (needs XeLaTeX)
 python scripts/check_phase.py all     # every phase: its tests, then a short readable demo
@@ -209,7 +211,8 @@ The coordinator is code (`vericlaim/orchestrator.py`): a fixed order, every step
 retried once and then recorded as an error state in the store. The arbiter (`vericlaim/arbiter.py`)
 applies a fixed rule table (first match wins, coverage before fraud): 0 input or pipeline error,
 1 excluded, 2 outside the policy period, 3 key evidence missing, 4 fraud signals or contradictions,
-5 ambiguous, low confidence, an attachment only partly read or an invalid claim-form field, 6 covered. The validator
+5 ambiguous (including a description that names no vehicle), low confidence, an attachment only partly
+read (including two different totals in one estimate) or an invalid claim-form field, 6 covered. The validator
 (`vericlaim/citations.py`) rejects any citation that is not in the store or the contract.
 
 **Deterministic and probabilistic parts.** Everything is deterministic: regular expressions, a pixel
@@ -242,9 +245,18 @@ decide on their own.
   and thresholds are fixed a priori with no base rate; the evaluation is circular (labels and arbiter
   share one rule table), so the headline 100 % shows the rules are implemented as written, not
   real-world performance. The boundary probes (`eval/probes.py`) show the real failure modes.
+- **Attacks** (`eval/attacks.py`, report section 9.3): no language model reads the claim, so an
+  instruction hidden in the estimate, a PDF, the description or a photo caption has nothing to obey; the
+  claimant's identity changes no decision on any of the 44 claims. Three bugs were found and fixed: a
+  second, invisible total in a PDF estimate used to be paid automatically (9550 EUR for an 1850 EUR
+  repair); a kitchen fire, boat or phone described on an auto policy used to be paid as a car claim;
+  and an estimate listing item totals before the grand total was read as the first item, which sent an
+  honest claim to fraud review.
+  Not tested: forged photos and coordinated claims.
 - **Risks**: an automatic payout that should have been checked is the costly error, so every uncertain
-  case goes to a person, including any claim with an attachment read only in part or an invalid
-  claim-form field (a negative amount, an empty description). A fraud signal is
+  case goes to a person, including any claim with an attachment read only in part, two different
+  totals in one estimate, a description that names no vehicle, or an invalid claim-form field (a
+  negative amount, an empty description). A fraud signal is
   never presented as proof: the letter never mentions fraud.
 
 ## Team workflow (team 2bsy)

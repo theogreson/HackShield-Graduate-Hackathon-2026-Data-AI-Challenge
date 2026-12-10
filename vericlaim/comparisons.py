@@ -209,7 +209,17 @@ def _wording(store: EvidenceStore) -> list[Finding]:
     return []
 
 
-COMPARISONS = (_amounts, _dates, _zones, _severity, _policy_timing, _wording)
+def _domain(store: EvidenceStore) -> list[Finding]:
+    """An auto claim whose description talks about a home, a boat, a phone or luggage, and
+    never about a vehicle: probably the wrong form or the wrong policy. Not a fraud signal."""
+    other = _attr(store, DECLARED_DAMAGE, "other_line_words")
+    if other and not _attr(store, DECLARED_DAMAGE, "vehicle_words"):
+        return [Finding("not_a_vehicle_claim", f"The description mentions {', '.join(other)} and no vehicle: "
+                        "it may not be a car claim.", [DECLARED_DAMAGE], consistency="ambiguous")]
+    return []
+
+
+COMPARISONS = (_amounts, _dates, _zones, _severity, _policy_timing, _wording, _domain)
 
 
 def compare(store: EvidenceStore) -> list[Finding]:

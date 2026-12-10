@@ -27,6 +27,28 @@ SEVERITY_KEYWORDS = {
     "minor": ["minor", "light", "small", "scratch", "scrape", "leger", "legere", "rayure", "petit"],
 }
 HEDGE_KEYWORDS = ["alleged", "allegedly", "supposedly", "apparently", "presume", "pretendu", "soi-disant"]
+# Out-of-domain check: words naming what another line of insurance covers (home, boat, device,
+# luggage). They only count when the description has no vehicle or driving word at all, so
+# "reversed into the neighbour's house" stays a car claim. "roof" is left out: hail on a car roof
+# is a car claim. Accents are stripped before matching.
+OTHER_LINE_KEYWORDS = [
+    "house", "apartment", "kitchen", "bathroom", "bedroom", "living room", "ceiling", "basement",
+    "maison", "appartement", "cuisine", "salle de bain", "chambre", "salon", "toiture", "plafond", "sous-sol",
+    "boat", "yacht", "sailboat", "marina", "hull", "bateau", "voilier", "port de plaisance",
+    "phone", "smartphone", "laptop", "tablet", "television", "telephone", "ordinateur", "tablette",
+    "luggage", "baggage", "suitcase", "bagage", "bagages", "valise",
+]
+VEHICLE_KEYWORDS = [
+    "car", "cars", "vehicle", "auto", "automobile", "voiture", "vehicule", "truck", "camion", "van",
+    "motorbike", "moto", "scooter", "bus", "taxi",
+    "bumper", "pare-choc", "pare-chocs", "door", "portiere", "fender", "aile", "hood", "capot", "trunk",
+    "coffre", "windshield", "windscreen", "pare-brise", "mirror", "retroviseur", "wheel", "roue", "tyre",
+    "tire", "pneu", "headlight", "phare", "engine", "moteur", "gearbox",
+    "parking", "parked", "car park", "garer", "garant", "gare", "stationnement", "reversing", "reversed",
+    "marche arriere", "driving", "drove", "driver", "conducteur", "road", "route", "motorway", "highway",
+    "autoroute", "traffic", "circulation", "roundabout", "rond-point", "intersection", "carrefour",
+    "collision", "crash", "accrochage", "garage",
+]
 
 
 def _find(text: str, words: list[str]) -> list[str]:
@@ -87,9 +109,14 @@ def run(claim: Claim, store: EvidenceStore) -> AgentResult:
                  f"severity '{severity}'" if severity else "no stated severity"]
         if hedges:
             parts.append(f"hedged wording {hedges}")
+        domain: dict[str, list[str]] = {}
+        if other := _find(inc.description, OTHER_LINE_KEYWORDS):  # recorded only when present
+            domain = {"other_line_words": other, "vehicle_words": _find(inc.description, VEHICLE_KEYWORDS)}
+            if not domain["vehicle_words"]:
+                parts.append(f"mentions {other} and no vehicle")
         add("ev-form-declared-damage", "/incident/description",
             "Damage as declared in the description: " + ", ".join(parts) + ".", 0.8,
-            zones=zones, severity=severity, hedged=bool(hedges), hedge_words=hedges)
+            zones=zones, severity=severity, hedged=bool(hedges), hedge_words=hedges, **domain)
 
     if claim.declared_amount_eur is not None:
         pointer = "/incident/estimated_amount_eur" if claim.source_format == "sample" else "/estimated_amount_eur"
