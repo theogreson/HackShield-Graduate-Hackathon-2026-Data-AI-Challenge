@@ -38,7 +38,9 @@ cases.
 analysis of the SVG photos, BM25 retrieval over the contract clauses, fixed fraud weights and a rule
 table. No model is sampled and no LLM is called, so the same claim always gives the same decision. The
 confidences are fixed per kind of extraction and compared with a 0.6 threshold. They are not
-calibrated probabilities.
+calibrated probabilities. The one learned component is the optional VehiDE damage model for real
+photos (YOLOv8n-seg). Its inference is deterministic too, but its output is a statistical estimate, so
+its readings get a fixed confidence of 0.5, below the threshold, and never decide on their own.
 
 **2. How is the arbiter kept away from raw files?** `arbitrate(store)` in
 [vericlaim/arbiter.py](vericlaim/arbiter.py) takes only the EvidenceStore. It gets no path and no
@@ -61,7 +63,8 @@ automatic payout or refusal, when:
 - rule 3: key evidence is missing (no photo, no estimate, no amount);
 - rule 4: the fraud score is at or above the 0.5 threshold, or the documents contradict each other
   (this goes to fraud review);
-- rule 5: the case is ambiguous, a confidence is below 0.6, or an attachment was only partly read;
+- rule 5: the case is ambiguous, a confidence is below 0.6 (this includes every claim whose photo was
+  read by the damage model), or an attachment was only partly read;
 - the citation validator: a decision still has an invented citation after one regeneration.
 
 The letter to the customer never mentions fraud.
@@ -72,7 +75,10 @@ The letter to the customer never mentions fraud.
 - citation validity, and the human-review rate;
 - fraud precision, recall and F1;
 - errors per pipeline stage, and latency per stage;
-- 7 degraded scenarios.
+- 7 degraded scenarios;
+- the VehiDE damage model on VehiDE's validation split, which it never trained on (precision, recall
+  and mAP per damage type, in [results/vehide/metrics.json](results/vehide/metrics.json)): the only
+  numbers measured against labels we did not write.
 
 The 12 boundary probes in [eval/probes.py](eval/probes.py) show where the rules break:
 - a false positive, from a one-day date typo;
@@ -82,7 +88,8 @@ The 12 boundary probes in [eval/probes.py](eval/probes.py) show where the rules 
 What isn't measured:
 - **Real-world accuracy.** All cases are synthetic, and the labels come from the same rule table as the
   arbiter, so the 100 % shows the rules are implemented as written.
-- **Real photos.** These go to human review.
+- **The damage model on real insurance claims.** It is measured on VehiDE's photos only, and it gives
+  no car part and no severity, so a claim with a real photo always goes to a person.
 - **Estimates that don't use "label: value" lines.**
 - **The fraud base rate and how well the confidences are calibrated.**
 - **How a human reviewer handles the cases we send them.**

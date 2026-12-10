@@ -26,3 +26,5 @@ docs/report/*.log
 docs/report/*.out
 docs/report/*.toc
 docs/report/*.xdv
+docs/report/*.fls
+docs/report/*.fdb_latexmk

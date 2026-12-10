@@ -33,10 +33,19 @@ def test_every_file_the_report_inputs_is_generated(generated):
 
 def test_every_number_macro_the_report_uses_is_defined(generated):
     tex = (REPORT / "report.tex").read_text(encoding="utf-8")
-    numbers = (generated / "numbers.tex").read_text(encoding="utf-8")
-    used = set(re.findall(r"\\((?:HO|DEV)[A-Za-z]+)", tex))
+    numbers = "".join((generated / n).read_text(encoding="utf-8") for n in ("numbers.tex", "vehide-numbers.tex"))
+    used = set(re.findall(r"\\((?:HO|DEV|VD)[A-Za-z]+)", tex))
     defined = set(re.findall(r"\\newcommand\{\\([A-Za-z]+)\}", numbers))
     assert used <= defined, used - defined
+
+
+def test_damage_model_numbers_come_from_the_kaggle_run(generated):
+    v = json.loads((ROOT / "results/vehide/metrics.json").read_text(encoding="utf-8"))
+    numbers = (generated / "vehide-numbers.tex").read_text(encoding="utf-8")
+    assert v["smoke_test"] is False
+    assert rf"\newcommand{{\VDmaskmap}}{{{v['test']['mask']['mAP50']:.2f}}}" in numbers
+    assert rf"\newcommand{{\VDboxmap}}{{{v['test']['box']['mAP50']:.2f}}}" in numbers
+    assert rf"\newcommand{{\VDepochs}}{{{v['epochs_run']}}}" in numbers
 
 
 def test_headline_numbers_match_metrics(generated):

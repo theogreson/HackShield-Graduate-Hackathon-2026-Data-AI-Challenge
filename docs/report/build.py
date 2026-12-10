@@ -7,7 +7,8 @@ Inputs:
 - ``results/metrics.json`` (run ``python -m eval.run_eval`` first),
 - the 4 required cases, run live on ``data/synthetic-dataset``,
 - the boundary probes (``eval/probes.py``), run live on temporary copies,
-- ``results/example-decision.json``.
+- ``results/example-decision.json``,
+- ``results/vehide/metrics.json`` (the damage model, from ``models/vehide_train.ipynb`` on Kaggle).
 
 Needs XeLaTeX (MiKTeX or TeX Live) with pgfplots, booktabs, tabularx, listings.
 """
@@ -246,6 +247,51 @@ def extraction(m: dict) -> None:
     write("rejections.tex", f"Rejected agent outputs: {tex(rej)}. Regenerations: {tex(reg)}.")
 
 
+VEHIDE = REPO_ROOT / "results/vehide/metrics.json"
+
+
+def two(x: float | None) -> str:
+    return "--" if x is None else f"{x:.2f}"
+
+
+def vehide() -> None:
+    """The VehiDE damage model, measured on VehiDE's official validation split (never trained on)."""
+    v = json.loads(VEHIDE.read_text(encoding="utf-8"))
+    if v.get("smoke_test"):
+        raise SystemExit("results/vehide/metrics.json comes from the notebook's smoke test, not the real run")
+    t, data, cpu = v["test"], v["data"], v["cpu_latency"]
+    macros = {
+        "VDepochs": v["epochs_run"], "VDhours": f"{v['train_hours_budget']:g}", "VDtrainmin": f"{v['train_minutes']:.0f}",
+        "VDgpu": tex(v["gpu"]), "VDtrainimgs": f"{data['images']['train']:,}".replace(",", "\\,"),
+        "VDvalimgs": f"{data['images']['val']:,}".replace(",", "\\,"),
+        "VDtestimgs": f"{data['images']['test']:,}".replace(",", "\\,"),
+        "VDtestinst": f"{sum(data['instances']['test'].values()):,}".replace(",", "\\,"),
+        "VDboxP": two(t["box"]["precision"]), "VDboxR": two(t["box"]["recall"]),
+        "VDboxmap": two(t["box"]["mAP50"]), "VDboxmapnf": two(t["box"]["mAP50_95"]),
+        "VDmaskP": two(t["mask"]["precision"]), "VDmaskR": two(t["mask"]["recall"]),
+        "VDmaskmap": two(t["mask"]["mAP50"]), "VDmaskmapnf": two(t["mask"]["mAP50_95"]),
+        "VDbadimgs": data["unreadable_or_missing_images"] + sum(
+            n for why, n in data["skipped_outlines"].items() if why.startswith("image_error")),
+        "VDcpums": f"{cpu['mean_ms']:.0f}", "VDcpupms": f"{cpu['p95_ms']:.0f}", "VDcpus": cpu["cpu_count"],
+    }
+    write("vehide-numbers.tex", "\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in macros.items()))
+
+    rows = [f"{what} & {two(t[key]['precision'])} & {two(t[key]['recall'])} & {two(t[key]['mAP50'])} & "
+            f"{two(t[key]['mAP50_95'])} \\\\" for what, key in (("Boxes", "box"), ("Outlines (masks)", "mask"))]
+    write("vehide-overall.tex", "\n".join([
+        r"\begin{tabular}{@{}l r r r r@{}}", r"\toprule",
+        r"Test split & Precision & Recall & mAP50 & mAP50--95 \\", r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"]))
+
+    codes = v["classes"]  # English name -> VehiDE code
+    per_class = sorted(t["per_class"].items(), key=lambda kv: -kv[1]["instances"])
+    rows = [f"{tex(name.replace('_', ' '))} & {code(codes.get(name, ''))} & {r['instances']} & "
+            f"{two(r.get('box_AP50'))} & {two(r.get('mask_AP50'))} \\\\" for name, r in per_class]
+    write("vehide-classes.tex", "\n".join([
+        r"\begin{tabular}{@{}l l r r r@{}}", r"\toprule",
+        r"Damage type & VehiDE label & Test instances & Box AP50 & Outline AP50 \\", r"\midrule",
+        *rows, r"\bottomrule", r"\end{tabular}"]))
+
+
 def example_decision() -> None:
     data = json.loads((REPO_ROOT / "results/example-decision.json").read_text(encoding="utf-8"))
     keep = ("claim_id", "decision", "route", "fraud_score", "fraud_risk", "fraud_signals", "eligible_amount_eur",
@@ -272,6 +318,7 @@ def generate() -> None:
     latency(m)
     extraction(m)
     example_decision()
+    vehide()
 
 
 def build_pdf() -> int:

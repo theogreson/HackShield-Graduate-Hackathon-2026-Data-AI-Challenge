@@ -17,6 +17,6 @@ jsonschema>=4.26,<5
 pytest>=9.2,<10
 
 # Optional, install when needed:
-#   ultralytics   - VehiDE YOLOv8 image model (Phase 6)
+#   ultralytics   - real photos: runs models/vehide-yolov8n-seg.pt (brings PyTorch; see README)
 #   streamlit     - review UI / demo (Phase 11)
 #   litellm       - optional local LLM via Ollama (letter / explanations)
