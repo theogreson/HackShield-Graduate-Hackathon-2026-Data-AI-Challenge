@@ -30,7 +30,7 @@ from vericlaim.fraud import HIGH_THRESHOLD  # noqa: E402
 
 logging.basicConfig(level=logging.ERROR)  # degraded claims log warnings by design: the page shows them
 
-SERIES = "#257de0"  # one hue for single-series charts
+SERIES = "#5b8cff"  # one hue for single-series charts
 PAGES = ["Overview", "Claims queue", "Test a claim", "Attack lab", "Evaluation", "How it works"]
 PAGE_ICONS = {"Overview": ":material/home:", "Claims queue": ":material/inbox:", "Test a claim": ":material/edit_note:",
               "Attack lab": ":material/shield:", "Evaluation": ":material/monitoring:",
@@ -39,36 +39,41 @@ PAGE_ICONS = {"Overview": ":material/home:", "Claims queue": ":material/inbox:",
 # palette: paper, ink, rules; one hue per source (car.py); route colours only on the stamp
 CSS = """
 <style>
-:root { --ink:#0f1f45; --ink2:#4b5a7a; --rule:#c9d4ea; --paper:#ffffff; --wash:#eef2fa;
-        --blue:#1f4fb8; --yellow:#f6cf3f; --yellow2:#fdf3c4;
-        --pay:#16794a; --refuse:#56627a; --human:#c25e0c; --fraud:#c0262d;
+/* night inspection bay: deep blue-black, the accident statement's yellow as the one accent,
+   the three sources glowing in their own colours (scene.py); route colours only on the stamp */
+:root { --ink:#e6ecf8; --ink2:#93a3c6; --rule:#22355c; --paper:#101d38; --wash:#0a1428; --deep:#0c1730;
+        --blue:#5b8cff; --yellow:#f6cf3f; --yellow2:rgba(246,207,63,0.12);
+        --pay:#3ccf8e; --refuse:#9aa6bf; --human:#ff9a3c; --fraud:#ff5a5f;
         --display: Bahnschrift, "DIN Alternate", "DIN 2014", "Barlow Semi Condensed", "Roboto Condensed", "Arial Narrow", sans-serif; }
 
-/* type: DIN-style display for headings, figures and the stamp */
-h1, h2, h3, h4, .vc-headline, .vc-figure b, .vc-stamp, .vc-hero h1 { font-family: var(--display); font-stretch: 92%; }
-h4 { color: var(--blue); }
+h1, h2, h3, h4, .vc-headline, .vc-figure b, .vc-stamp, .vc-hero-text h1 { font-family: var(--display); font-stretch: 92%; }
+h4 { color: var(--ink); }
 
-/* sections of a claim file: a short yellow bar marks where each part of the file starts */
-.vc-section { display:flex; align-items:baseline; gap:0.6rem; margin:1.6rem 0 0.4rem; }
+.vc-section { display:flex; align-items:baseline; gap:0.6rem; margin:1.7rem 0 0.5rem; }
 .vc-section::before { content:""; width:1.1rem; height:0.32rem; background:var(--yellow); border-radius:2px; transform:translateY(-0.2rem); }
-.vc-section h3 { margin:0; padding:0; font-size:1.3rem; color:var(--blue); }
+.vc-section h3 { margin:0; padding:0; font-size:1.3rem; color:#f4f7fd; }
 .vc-section p { margin:0; color:var(--ink2); font-size:0.88rem; }
 
-/* the decision card: a sheet of the claim file, coloured by where the claim goes */
-.vc-card { background:var(--paper); border:1px solid var(--rule); border-top:6px solid var(--refuse);
-           border-radius:8px; padding:1.2rem 1.5rem 1rem; margin:0.3rem 0 0.9rem; position:relative; }
-.vc-pay { border-top-color:var(--pay); } .vc-refuse { border-top-color:var(--refuse); }
-.vc-human { border-top-color:var(--human); } .vc-fraud { border-top-color:var(--fraud); }
+/* the decision card: lit from the top edge in the colour of where the claim goes */
+.vc-card { background:linear-gradient(180deg, rgba(255,255,255,0.03), transparent 40%), var(--paper); border:1px solid var(--rule);
+           border-top:4px solid var(--refuse); border-radius:10px; padding:1.25rem 1.5rem 1rem; margin:0.3rem 0 0.9rem; position:relative; }
+.vc-pay { border-top-color:var(--pay); }
+.vc-card.vc-pay { box-shadow:0 -12px 40px -24px var(--pay); }
+.vc-refuse { border-top-color:var(--refuse); }
+.vc-human { border-top-color:var(--human); }
+.vc-card.vc-human { box-shadow:0 -12px 40px -24px var(--human); }
+.vc-fraud { border-top-color:var(--fraud); }
+.vc-card.vc-fraud { box-shadow:0 -12px 40px -24px var(--fraud); }
 .vc-card-top { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
 .vc-claim-id { color:var(--ink2); font-size:0.92rem; font-variant-numeric:tabular-nums; }
-.vc-proto { font-size:0.76rem; color:#6a5300; background:var(--yellow2); border:1px solid #ecd26a; border-radius:999px; padding:0.12rem 0.65rem; }
-.vc-headline { font-size:1.75rem; line-height:1.2; font-weight:650; color:var(--ink); margin:0.5rem 0 0.8rem; max-width:40ch; }
+.vc-proto { font-size:0.76rem; color:var(--yellow); background:var(--yellow2); border:1px solid rgba(246,207,63,0.35); border-radius:999px; padding:0.12rem 0.65rem; }
+.vc-headline { font-size:1.75rem; line-height:1.2; font-weight:650; color:#f4f7fd; margin:0.5rem 0 0.8rem; max-width:40ch; }
 .vc-badges { display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center; }
-.vc-chip { font-size:0.82rem; color:var(--blue); background:#e7eefb; border-radius:4px; padding:0.14rem 0.55rem; font-variant-numeric:tabular-nums; }
+.vc-chip { font-size:0.82rem; color:#b9cbff; background:rgba(91,140,255,0.14); border:1px solid rgba(91,140,255,0.25); border-radius:4px; padding:0.12rem 0.55rem; font-variant-numeric:tabular-nums; }
 
-/* the rubber stamp of the claims office: only place the route colours are used at full strength */
 .vc-stamp { display:inline-block; font-size:0.95rem; font-weight:700; color:var(--refuse); border:2.5px solid currentColor;
-            border-radius:5px; padding:0.1rem 0.6rem; transform:rotate(-3deg); background:transparent; letter-spacing:0.01em; }
+            border-radius:5px; padding:0.1rem 0.6rem; transform:rotate(-3deg); background:transparent; letter-spacing:0.01em;
+            text-shadow:0 0 12px currentColor; box-shadow:0 0 14px -4px currentColor, inset 0 0 10px -6px currentColor; }
 .vc-pay .vc-stamp, .vc-stamp.vc-pay-ink { color:var(--pay); } .vc-human .vc-stamp, .vc-stamp.vc-human-ink { color:var(--human); }
 .vc-fraud .vc-stamp, .vc-stamp.vc-fraud-ink { color:var(--fraud); } .vc-stamp.vc-refuse-ink { color:var(--refuse); }
 .vc-card .vc-stamp, .vc-specimen .vc-stamp { animation: vc-stamp 420ms cubic-bezier(.2,.9,.3,1.2) both; }
@@ -77,85 +82,82 @@ h4 { color: var(--blue); }
 
 .vc-stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(9rem, 1fr)); gap:0.6rem 1.5rem; margin:1rem 0 0; padding-top:0.8rem; border-top:1px dashed var(--rule); }
 .vc-stats dt { font-size:0.8rem; color:var(--ink2); }
-.vc-stats dd { margin:0.1rem 0 0; font-size:1.25rem; color:var(--ink); font-family:var(--display); font-variant-numeric:tabular-nums; }
+.vc-stats dd { margin:0.1rem 0 0; font-size:1.25rem; color:#f4f7fd; font-family:var(--display); font-variant-numeric:tabular-nums; }
 .vc-stats small { color:var(--ink2); font-size:0.78rem; font-family:system-ui, sans-serif; }
 
 /* compare sources */
 .vc-sheet { background:var(--paper); border:1px solid var(--rule); border-radius:8px; padding:1rem 1.2rem; }
-.vc-car { display:flex; justify-content:center; background:var(--paper); border:1px solid var(--rule); border-radius:8px; padding:0.8rem 0.4rem; }
-.vc-compare { width:100%; border-collapse:collapse; font-size:0.92rem; color:var(--ink); background:var(--paper); border-radius:8px; overflow:hidden; border:1px solid var(--rule); }
-.vc-compare th, .vc-compare td { text-align:left; padding:0.55rem 0.75rem; border-bottom:1px solid var(--rule); }
-.vc-compare thead th { font-weight:600; color:var(--ink2); font-size:0.8rem; background:#f6f8fd; }
+.vc-car { display:flex; justify-content:center; background:#e9eef8; border:1px solid var(--rule); border-radius:10px; padding:0.8rem 0.4rem; }
+.vc-compare { width:100%; border-collapse:collapse; font-size:0.92rem; color:var(--ink); background:var(--paper); border-radius:10px; overflow:hidden; border:1px solid var(--rule); }
+.vc-compare th, .vc-compare td { text-align:left; padding:0.6rem 0.75rem; border-bottom:1px solid var(--rule); }
+.vc-compare thead th { font-weight:600; color:var(--ink2); font-size:0.8rem; background:var(--deep); }
 .vc-compare tbody tr:last-child th, .vc-compare tbody tr:last-child td { border-bottom:none; }
-.vc-compare tbody th { font-weight:600; white-space:nowrap; }
+.vc-compare tbody th { font-weight:600; white-space:nowrap; color:#f4f7fd; }
 .vc-swatch { display:inline-block; width:0.8rem; height:0.8rem; border-radius:3px; margin-right:0.5rem; vertical-align:-0.08rem; }
-.vc-flag { color:var(--fraud); font-weight:650; background:#fdeeee; }
+.vc-flag { color:#ff8a8d; font-weight:650; background:rgba(255,90,95,0.12); }
 .vc-muted { color:var(--ink2); }
 .vc-zoneline { margin:0.75rem 0 0.3rem; font-size:0.95rem; padding:0.55rem 0.8rem; border-radius:6px; background:var(--paper); border:1px solid var(--rule); }
-.vc-zoneline.vc-bad { background:#fdeeee; border-color:#f1b9bb; color:var(--fraud); font-weight:650; }
-.vc-zoneline.vc-ok { background:#e8f5ee; border-color:#b5dcc6; color:var(--pay); }
+.vc-zoneline.vc-bad { background:rgba(255,90,95,0.12); border-color:rgba(255,90,95,0.45); color:#ff8a8d; font-weight:650; }
+.vc-zoneline.vc-ok { background:rgba(60,207,142,0.10); border-color:rgba(60,207,142,0.4); color:var(--pay); }
 
-/* evidence trail: the decision, followed back to the file */
+/* evidence trail: brighter at every step towards the file */
 .vc-trail { list-style:none; display:flex; flex-wrap:wrap; gap:0; padding:0; margin:0.4rem 0 0.9rem; font-size:0.9rem; }
-.vc-trail li { background:#dfe7f6; color:var(--ink); padding:0.45rem 0.9rem 0.45rem 1.25rem; margin-right:0.2rem;
+.vc-trail li { background:#15254a; color:var(--ink); padding:0.45rem 0.9rem 0.45rem 1.25rem; margin-right:0.2rem;
                clip-path:polygon(0 0, calc(100% - 0.7rem) 0, 100% 50%, calc(100% - 0.7rem) 100%, 0 100%, 0.7rem 50%); }
 .vc-trail li:first-child { padding-left:0.9rem; clip-path:polygon(0 0, calc(100% - 0.7rem) 0, 100% 50%, calc(100% - 0.7rem) 100%, 0 100%); }
-.vc-trail li:nth-child(2) { background:#c9d6f1; } .vc-trail li:nth-child(3) { background:#9fb6e6; }
-.vc-trail li:last-child { background:var(--blue); color:#fff; font-weight:600; }
+.vc-trail li:nth-child(2) { background:#1d3266; } .vc-trail li:nth-child(3) { background:#2a4890; }
+.vc-trail li:last-child { background:var(--yellow); color:#0a1428; font-weight:650; }
 
 .vc-whatif { display:flex; gap:1rem; align-items:center; padding:0.7rem 0.9rem; margin-bottom:0.45rem; background:var(--paper);
              border:1px solid var(--rule); border-radius:8px; font-size:0.92rem; color:var(--ink); }
-.vc-whatif .vc-stamp { flex:0 0 auto; min-width:9.5rem; text-align:center; background:var(--paper); }
-.vc-whatif.vc-moved { border-left:5px solid var(--yellow); }
+.vc-whatif .vc-stamp { flex:0 0 auto; min-width:9.5rem; text-align:center; }
+.vc-whatif.vc-moved { border-left:4px solid var(--yellow); }
 
-/* decision replay: the run's own trace, one orchestrated reveal; the stamp lands when it ends */
+/* decision replay */
 .vc-replay { list-style:none; display:grid; grid-template-columns:0.8fr 1.5fr repeat(5, 1fr); gap:0.45rem; padding:0; margin:0.3rem 0 0.8rem; }
 .vc-replay > li { display:flex; flex-direction:column; gap:0.35rem; animation: vc-light 380ms ease-out both; }
 .vc-step { background:var(--paper); border:1px solid var(--rule); border-radius:6px; padding:0.45rem 0.55rem; font-size:0.78rem; color:var(--ink2); position:relative; }
-.vc-step b { display:block; color:var(--ink); font-size:0.84rem; font-family:var(--display); }
-.vc-step .vc-ms { position:absolute; top:0.45rem; right:0.55rem; font-variant-numeric:tabular-nums; color:var(--blue); font-weight:600; }
+.vc-step b { display:block; color:#f4f7fd; font-size:0.84rem; font-family:var(--display); }
+.vc-step .vc-ms { display:block; font-variant-numeric:tabular-nums; color:var(--yellow); font-weight:600; font-size:0.74rem; }
 .vc-step .vc-note { display:block; margin-top:0.15rem; line-height:1.3; }
 .vc-ids { display:flex; flex-wrap:wrap; gap:0.2rem; margin-top:0.3rem; }
-.vc-ids code { font-size:0.68rem; background:#e7eefb; color:var(--blue); padding:0.05rem 0.3rem; border-radius:3px; }
-.vc-step-arbiter { border:2px solid var(--blue); background:#f6f8fe; }
-.vc-step-bad { border-color:#f1b9bb; background:#fdeeee; }
+.vc-ids code { font-size:0.68rem; background:rgba(91,140,255,0.14); color:#b9cbff; padding:0.05rem 0.3rem; border-radius:3px; }
+.vc-step-arbiter { border:1.5px solid var(--yellow); background:rgba(246,207,63,0.06); }
+.vc-step-bad { border-color:rgba(255,90,95,0.5); background:rgba(255,90,95,0.10); }
 @keyframes vc-light { from { opacity:0.15; transform:translateY(4px); filter:saturate(0); } to { opacity:1; transform:none; filter:none; } }
 @media (prefers-reduced-motion: reduce) { .vc-replay > li { animation:none; } .vc-card .vc-stamp { animation-delay:0s !important; } }
 @media (max-width: 900px) { .vc-replay { grid-template-columns:1fr 1fr; } }
 
-/* landing: the hero is a live claim, drawn like a filled-in accident statement */
-.vc-hero { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.05fr); gap:0; border-radius:12px; overflow:hidden;
-           border:1px solid var(--rule); margin:0.2rem 0 1.4rem; background:var(--paper); }
-.vc-hero-text { background:var(--yellow); padding:2.4rem 2.4rem 2.1rem; display:flex; flex-direction:column; justify-content:center; }
-.vc-hero h1 { font-size:3.1rem; line-height:1.02; color:var(--blue); margin:0 0 1.1rem; max-width:19ch; font-weight:700; padding:0; }
-.vc-hero-text p { color:var(--ink); font-size:1.06rem; line-height:1.55; max-width:46ch; margin:0; }
-.vc-specimen { padding:1.5rem 1.8rem; display:grid; grid-template-columns:auto 1fr; gap:0.6rem 1.6rem; align-items:center;
-               background:var(--paper); }
-.vc-specimen-meta { font-size:0.82rem; color:var(--ink2); grid-column:1 / -1; }
-.vc-specimen-meta b { color:var(--blue); font-weight:600; }
-.vc-specimen-body p { font-family:var(--display); font-size:1.2rem; line-height:1.25; color:var(--ink); margin:0.8rem 0 0.7rem; }
-.vc-specimen-body ul { margin:0; padding-left:1.05rem; font-size:0.85rem; color:var(--ink2); }
-.vc-specimen-body li { margin-bottom:0.25rem; }
-.vc-band { background:var(--blue); border-radius:12px; padding:1.4rem 1.6rem; display:grid;
+/* landing: the inspection bay, the live claim's car turning on its turntable */
+.st-key-hero { background:radial-gradient(120% 90% at 78% 60%, rgba(64,96,170,0.32), transparent 60%), var(--deep);
+               border:1px solid var(--rule); border-radius:16px; padding:1.6rem 1.8rem 1.2rem; margin-bottom:1.3rem; }
+.vc-hero-text h1 { font-size:3.2rem; line-height:1.02; color:#f4f7fd; margin:0 0 1.1rem; max-width:16ch; font-weight:700; padding:0; }
+.vc-hero-text h1::after { content:""; display:block; width:4.5rem; height:0.35rem; background:var(--yellow); border-radius:2px; margin-top:1.1rem; }
+.vc-hero-text p { color:var(--ink2); font-size:1.06rem; line-height:1.6; max-width:46ch; margin:0; }
+.vc-specimen { display:flex; gap:1rem; align-items:flex-start; padding:0.2rem 0.4rem; }
+.vc-specimen .vc-stamp { flex:0 0 auto; margin-top:0.2rem; }
+.vc-specimen-meta { font-size:0.82rem; color:var(--ink2); }
+.vc-specimen-meta b { color:var(--yellow); font-weight:600; }
+.vc-specimen-body p { font-family:var(--display); font-size:1.12rem; line-height:1.3; color:#f4f7fd; margin:0 0 0.45rem; }
+.vc-specimen-body ul { margin:0; padding-left:1.05rem; font-size:0.84rem; color:var(--ink2); }
+.vc-specimen-body li { margin-bottom:0.2rem; }
+.vc-band { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:1.4rem 1.6rem; display:grid;
            grid-template-columns:repeat(auto-fit, minmax(12rem, 1fr)); gap:1.4rem 2rem; margin-bottom:1.2rem; }
-.vc-figure b { display:block; font-size:2.5rem; line-height:1; color:#fff; font-variant-numeric:tabular-nums; font-weight:700; }
-.vc-figure span { display:block; color:#fff; font-size:0.95rem; margin-top:0.45rem; }
-.vc-figure small { display:block; color:#c9d7f6; font-size:0.8rem; margin-top:0.25rem; }
-.vc-figure { border-left:4px solid var(--yellow); padding-left:0.9rem; }
+.vc-figure b { display:block; font-size:2.5rem; line-height:1; color:#f4f7fd; font-variant-numeric:tabular-nums; font-weight:700; }
+.vc-figure span { display:block; color:var(--ink); font-size:0.95rem; margin-top:0.45rem; }
+.vc-figure small { display:block; color:var(--ink2); font-size:0.8rem; margin-top:0.25rem; }
+.vc-figure { border-left:3px solid var(--yellow); padding-left:0.9rem; }
 
 /* how it works: the pipeline is a real sequence, so its steps are numbered */
 .vc-track { list-style:none; counter-reset:step; display:grid; grid-template-columns:repeat(auto-fit, minmax(10.5rem, 1fr));
             gap:0.7rem; padding:0; margin:0.6rem 0 1.2rem; }
 .vc-track li { counter-increment:step; background:var(--paper); border:1px solid var(--rule); border-radius:8px; padding:0.8rem 0.9rem; font-size:0.88rem; color:var(--ink2); }
 .vc-track li::before { content:counter(step); display:inline-grid; place-items:center; width:1.6rem; height:1.6rem; border-radius:50%;
-                       background:var(--blue); color:#fff; font-family:var(--display); font-weight:700; margin-bottom:0.45rem; }
-.vc-track li b { display:block; color:var(--ink); font-size:0.98rem; margin-bottom:0.2rem; }
-.vc-track li.vc-blind { border:2px solid var(--blue); }
+                       background:var(--yellow); color:#0a1428; font-family:var(--display); font-weight:700; margin-bottom:0.45rem; }
+.vc-track li b { display:block; color:#f4f7fd; font-size:0.98rem; margin-bottom:0.2rem; }
+.vc-track li.vc-blind { border:1.5px solid var(--yellow); }
 
-@media (max-width: 760px) {
-  .vc-hero { grid-template-columns:1fr; } .vc-hero h1 { font-size:2.1rem; } .vc-headline { font-size:1.35rem; }
-  .vc-specimen { grid-template-columns:1fr; }
-}
+@media (max-width: 760px) { .vc-hero-text h1 { font-size:2.2rem; } .vc-headline { font-size:1.35rem; } }
 :focus-visible { outline:3px solid var(--yellow) !important; outline-offset:2px; }
 </style>
 """
@@ -230,6 +232,17 @@ def decision_card(run: R.ClaimRun, delay: float = 0.0, take: int = 0) -> None:
 </section>""")
 
 
+def car_3d(readings: dict[str, list[str]], focus: str | None = None, height: int = 330, legend: bool = True) -> None:
+    """The 3D car (portal/scene.py) in its own frame, which is where Streamlit lets a script run."""
+    import streamlit.components.v1 as components
+
+    from portal.scene import car_scene_html
+
+    labels = {z: R.zone_label(z) for zones in readings.values() for z in zones}
+    components.html(car_scene_html(readings, labels, focus=focus, height=height, legend=legend),
+                    height=height + (40 if legend else 4))
+
+
 def section(title: str, note: str = "") -> None:
     st.html(f'<div class="vc-section"><h3>{escape(title)}</h3>' + (f"<p>{escape(note)}</p>" if note else "") + "</div>")
 
@@ -239,10 +252,19 @@ def compare_panel(store, focus_id: str | None = None) -> None:
 
     c = R.compare_sources(store)
     section("Compare sources", "Where the form, the estimate and the photo place the damage, and what they say.")
-    left, right = st.columns([2, 5], vertical_alignment="top")
+    view = st.segmented_control("Car view", ["3D view", "2D view"], default="3D view", key="car-view",
+                                label_visibility="collapsed") or "3D view"
+    readings = {r.source: r.zones for r in c.readings}
+    focus = R.source_of(focus_id) if focus_id else None
+    if view == "3D view":  # the car gets the full width, the table goes under it
+        left, right = st.container(), st.container()
+    else:
+        left, right = st.columns([2, 5], vertical_alignment="top")
     with left:
-        focus = R.source_of(focus_id) if focus_id else None
-        st.html(f'<div class="vc-car">{car_img({r.source: r.zones for r in c.readings}, focus=focus)}</div>')
+        if view == "3D view":
+            car_3d(readings, focus=focus, height=400, legend=False)
+        else:
+            st.html(f'<div class="vc-car">{car_img(readings, focus=focus)}</div>')
         if focus:
             st.caption(f"Highlighted: the {R.SOURCE_NAMES[focus]}, picked in the evidence trail below.")
     with right:
@@ -528,33 +550,31 @@ def _review_form(run: R.ClaimRun, key: str) -> None:
 
 
 def page_overview() -> None:
-    from portal.car import car_img
-
     files = result_files()
     specimen = next(r for r in dataset_runs("Required cases (4)") if r.result.claim_id == "CLM-SYN-003")
     d, store = specimen.result.decision, specimen.result.store
     label, mod = _stamp(d)
     comparison = R.compare_sources(store)
     reasons = "".join(f"<li>{escape(f.reason)}</li>" for f in comparison.findings[:3])
-    car = car_img({r.source: r.zones for r in comparison.readings}, width=170)
-    st.html(f"""
-<section class="vc-hero">
-  <div class="vc-hero-text">
-    <h1>Every claim decision, traced back to the line it rests on.</h1>
-    <p>VeriClaim reads a car claim: the form, the repair estimate, the photos and the policy. It pays, refuses or
-    hands the claim to a person, and cites every piece of evidence it used. The arbiter reads only that evidence,
-    never the files.</p>
-  </div>
-  <div class="vc-specimen vc-{mod}" aria-label="A live example: claim {escape(d.claim_id)}">
-    <div class="vc-specimen-meta">Live example, decided just now: <b>claim {escape(d.claim_id)}</b>, {result_ms(specimen)} ms</div>
-    <div>{car}</div>
-    <div class="vc-specimen-body">
-      <span class="vc-stamp">{label}</span>
-      <p>{escape(R.headline(d, store))}</p>
-      <ul>{reasons}</ul>
-    </div>
-  </div>
-</section>""")
+    with st.container(key="hero"):
+        text, bay = st.columns([1, 1.25], vertical_alignment="center", gap="large")
+        with text:
+            st.html("""
+<div class="vc-hero-text">
+  <h1>Every claim decision, traced back to the line it rests on.</h1>
+  <p>VeriClaim reads a car claim: the form, the repair estimate, the photos and the policy. It pays, refuses or
+  hands the claim to a person, and cites every piece of evidence it used. The arbiter reads only that evidence,
+  never the files.</p>
+</div>""")
+        with bay:
+            st.html(f'<div class="vc-specimen-meta">Live example, decided just now: <b>claim {escape(d.claim_id)}</b>, '
+                    f'{result_ms(specimen)} ms</div>')
+            car_3d({r.source: r.zones for r in comparison.readings}, height=300, legend=False)
+            st.html(f"""
+<div class="vc-specimen vc-{mod}" aria-label="A live example: claim {escape(d.claim_id)}">
+  <span class="vc-stamp">{label}</span>
+  <div class="vc-specimen-body"><p>{escape(R.headline(d, store))}</p><ul>{reasons}</ul></div>
+</div>""")
     figures = R.headline_numbers(files)
     if figures:
         st.html('<div class="vc-band">' + "".join(
@@ -753,8 +773,8 @@ def _final_test(f: dict) -> None:
                      hide_index=True, width="stretch")
 
 
-ROUTE_INK = {"Automatic": "#16794a", "Human review": "#c25e0c", "Fraud review": "#c0262d"}
-RISK_COLORS = alt.Scale(domain=["low", "high", "unknown"], range=["#1e7b4f", "#b3261e", "#b25a0e"])
+ROUTE_INK = {"Automatic": "#3ccf8e", "Human review": "#ff9a3c", "Fraud review": "#ff5a5f"}
+RISK_COLORS = alt.Scale(domain=["low", "high", "unknown"], range=["#3ccf8e", "#ff5a5f", "#ff9a3c"])
 
 
 def score_chart(fraud: dict) -> alt.Chart:
@@ -765,7 +785,7 @@ def score_chart(fraud: dict) -> alt.Chart:
         yOffset="jitter:Q", color=alt.Color("expected risk:N", scale=RISK_COLORS, legend=None),
         tooltip=["claim", "score", "expected risk"],
     ).transform_calculate(jitter="random()")
-    rule = alt.Chart(pd.DataFrame({"t": [fraud["threshold"]]})).mark_rule(color="#14213d", strokeDash=[4, 3]).encode(x="t:Q")
+    rule = alt.Chart(pd.DataFrame({"t": [fraud["threshold"]]})).mark_rule(color="#f6cf3f", strokeDash=[4, 3]).encode(x="t:Q")
     return (dots + rule).properties(height=170)
 
 
@@ -774,19 +794,19 @@ def confusion_chart(confusion: dict) -> alt.Chart:
     order = ["low", "high", "unknown"]
     base = alt.Chart(data).encode(x=alt.X("obtained:N", sort=order, title="Obtained"),
                                   y=alt.Y("expected:N", sort=order, title="Expected"))
-    cells = base.mark_rect(stroke="#ffffff", strokeWidth=2).encode(
-        color=alt.Color("claims:Q", scale=alt.Scale(range=["#f4f6fa", "#14213d"]), legend=None), tooltip=["expected", "obtained", "claims"])
+    cells = base.mark_rect(stroke="#0a1428", strokeWidth=2).encode(
+        color=alt.Color("claims:Q", scale=alt.Scale(range=["#13213f", "#5b8cff"]), legend=None), tooltip=["expected", "obtained", "claims"])
     text = base.mark_text(fontSize=15).encode(
-        text="claims:Q", color=alt.condition("datum.claims > 5", alt.value("#ffffff"), alt.value("#14213d")))
+        text="claims:Q", color=alt.condition("datum.claims > 5", alt.value("#0a1428"), alt.value("#e6ecf8")))
     return (cells + text).properties(height=210)
 
 
 def steps_chart(per_step: dict) -> alt.Chart:
     data = pd.DataFrame([{"step": k, "mean": v["mean"], "p95": v["p95"]} for k, v in per_step.items()])
     order = list(data.sort_values("mean", ascending=False)["step"])
-    bars = alt.Chart(data).mark_bar(color="#2f5fd0").encode(
+    bars = alt.Chart(data).mark_bar(color="#5b8cff").encode(
         y=alt.Y("step:N", sort=order, title=None), x=alt.X("mean:Q", title="Milliseconds"), tooltip=["step", "mean", "p95"])
-    ticks = alt.Chart(data.dropna()).mark_tick(color="#14213d", thickness=2, size=14).encode(
+    ticks = alt.Chart(data.dropna()).mark_tick(color="#f6cf3f", thickness=2, size=14).encode(
         y=alt.Y("step:N", sort=order), x="p95:Q")
     return (bars + ticks).properties(height=260)
 
@@ -795,10 +815,10 @@ def interval_chart(rows: list) -> alt.Chart:
     data = pd.DataFrame([{"measure": name, "rate": r["rate"], "low": r["ci95"][0], "high": r["ci95"][1],
                           "result": f"{r['k']} / {r['n']}"} for name, r in rows])
     y = alt.Y("measure:N", sort=None, title=None, axis=alt.Axis(labelLimit=320))
-    bars = alt.Chart(data).mark_errorbar(color="#4a5874", thickness=2).encode(
+    bars = alt.Chart(data).mark_errorbar(color="#93a3c6", thickness=2).encode(
         y=y, x=alt.X("low:Q", title="95 % interval", scale=alt.Scale(domain=[max(0.0, round(data["low"].min() - 0.03, 2)), 1.0]), axis=alt.Axis(format="%")),
         x2="high:Q")
-    points = alt.Chart(data).mark_point(filled=True, size=60, color="#14213d").encode(
+    points = alt.Chart(data).mark_point(filled=True, size=60, color="#f6cf3f").encode(
         y=y, x="rate:Q", tooltip=["measure", "result", alt.Tooltip("low:Q", format=".1%"), alt.Tooltip("high:Q", format=".1%")])
     return (bars + points).properties(height=26 * len(data) + 30)
 

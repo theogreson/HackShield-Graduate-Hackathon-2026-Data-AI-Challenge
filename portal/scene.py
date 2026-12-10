@@ -194,6 +194,7 @@ def car_scene_html(readings: dict[str, list[str]], labels: dict[str, str] | None
                    focus: str | None = None, height: int = 360, legend: bool = True) -> str:
     """A self-contained page (no external file or call) with the car, ready for components.html."""
     data = scene_data(readings, labels, focus)
+    data["legend"] = legend
     described = "; ".join(f"{SOURCE_LABELS[s]}: {', '.join(labels.get(z, z) if labels else z for z in zones) or 'nothing'}"
                           for s, zones in readings.items() if s in SOURCE_LABELS)
     keys = ""
@@ -256,13 +257,13 @@ function view(p, cy, sy, cp, sp){
   return [x1, y*cp - z1*sp, y*sp + z1*cp];                 // then tilt towards the camera
 }
 const DIST = 8.2;
-function proj(v, w, h, f){ const k = f/(DIST - v[2]); return [w/2 + v[0]*k, h*0.56 - v[1]*k]; }
+function proj(v, w, h, f){ const k = f/(DIST - v[2]); return [w/2 + v[0]*k, h*0.52 - v[1]*k]; }
 
 function draw(now){
   const [w,h] = fit(), t = (now - t0)/1000;
   if (!still && !touched) yaw = yaw0 + 0.32*Math.sin(t*0.45);
   const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-  const f = Math.min(w*1.05, h*2.25);
+  const f = Math.min(w*1.3, h*2.6);
   cx.clearRect(0,0,w,h);
 
   // the bay: a soft pool of light, the floor grid and the turntable
@@ -355,13 +356,17 @@ function draw(now){
     cx.beginPath(); cx.moveTo(s[0],s[1]); cx.lineTo(lx,ly); cx.stroke();
     cx.fillStyle = '#e6ecf8'; cx.beginPath(); cx.arc(s[0],s[1],3,0,Math.PI*2); cx.fill();
     const tw = cx.measureText(tag.text).width, dots = tag.sources.length*10, pw = tw + dots + 18;
-    const px = side < 0 ? lx - pw : lx, py = ly - 11;
+    const px = Math.max(4, Math.min(w - pw - 4, side < 0 ? lx - pw : lx)), py = Math.max(4, ly - 11);
     cx.fillStyle = 'rgba(8,16,34,0.86)'; cx.strokeStyle = 'rgba(150,175,225,0.5)';
     cx.beginPath(); cx.roundRect ? cx.roundRect(px,py,pw,22,11) : cx.rect(px,py,pw,22); cx.fill(); cx.stroke();
     tag.sources.forEach((src,j) => { cx.fillStyle = D.colors[src]; cx.beginPath(); cx.arc(px+11+j*10, ly, 3.6, 0, Math.PI*2); cx.fill(); });
     cx.fillStyle = '#e6ecf8'; cx.fillText(tag.text, px + 8 + dots + 4, ly + 0.5);
     cx.globalAlpha = 1;
   });
+  if (!D.legend){
+    cx.font = '12px system-ui, "Segoe UI", Roboto, sans-serif'; cx.fillStyle = 'rgba(147,163,198,0.8)';
+    cx.textAlign = 'right'; cx.fillText('Drag to turn the car', w - 10, h - 12); cx.textAlign = 'left';
+  }
   if (!still || drag) requestAnimationFrame(draw);
 }
 
