@@ -10,7 +10,7 @@
 - [x] cas d'erreur ou de revue humaine ; `python -m vericlaim demo --case missing-file`, [results/metrics.md](results/metrics.md) (perturbations)
 - [x] evaluation avec protocole et chiffres ; [eval/README.md](eval/README.md), [results/metrics.md](results/metrics.md), report sections 7–11
 - [x] limites, cout, latence et risques ; [README.md](README.md#latency-cost-limits-and-risks), report section 12
-- [x] presentation de 5 a 8 minutes ; [docs/demo-script.md](docs/demo-script.md)
+- [x] presentation de 5 a 8 minutes ; [docs/demo-script.md](docs/demo-script.md) ; [video de demonstration (3 min)](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing)
 - [x] aucune donnee personnelle ni secret dans le depot.
 
 ## Format de demonstration

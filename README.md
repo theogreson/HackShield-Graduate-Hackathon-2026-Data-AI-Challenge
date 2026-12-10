@@ -1,6 +1,6 @@
 # VeriClaim Hackathon
 
-> **Team 2bsy submission:** see [VeriClaim — team 2bsy](#vericlaim--team-2bsy) below (jury: start with [For the jury](#for-the-jury)) and the report, [docs/report/report.pdf](docs/report/report.pdf). The text above that section is the organizers' starter kit.
+> **Team 2bsy submission:** see [VeriClaim — team 2bsy](#vericlaim--team-2bsy) below (jury: start with [For the jury](#for-the-jury)), the [3-minute demo video](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing) and the report, [docs/report/report.pdf](docs/report/report.pdf). The text above that section is the organizers' starter kit.
 
 VeriClaim est un prototype de tri et d'arbitrage de sinistres d'assurance. Le systeme recoit un dossier de sinistre automobile et produit une decision traceable, un score de risque de fraude et un projet de lettre.
 
@@ -90,6 +90,7 @@ cannot settle goes to a person.
 | [results/synthetic-test-results.md](results/synthetic-test-results.md) | the 4 required cases and 7 perturbations |
 | [results/example-decision.json](results/example-decision.json) | one decision file (`CLM-SYN-001`) |
 | [SUBMISSION.md](SUBMISSION.md) | the checklist, with our answers to the defense questions |
+| [Demo video (3 min)](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing) | a suspicious claim, a missing file, a real photo read by our damage model, the traceability check |
 | [docs/demo-script.md](docs/demo-script.md) | the 5–8 minute demo |
 | [PLAN.md](PLAN.md) | design decisions and the phase-by-phase plan |
 
@@ -123,7 +124,7 @@ Each claim ends with a decision, a plain-language reason, and the recorded error
 | Evaluation and metrics (15) | held-out set frozen before any rule existed ([eval/heldout](eval/heldout), hash-checked), dev set, 7 perturbations, failure rate per agent, 12 boundary probes | `python -m eval.run_eval` → [results/metrics.md](results/metrics.md); `python -m eval.probes`; report sections 7–9 |
 | Traceability (10) | schema [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json) and [schemas.py](vericlaim/schemas.py); the validator that rejects a citation not in the store or the contract ([citations.py](vericlaim/citations.py)); the blind arbiter, `arbitrate(store)` | `python scripts/traceability_check.py --all`; [tests/test_blind_arbiter.py](tests/test_blind_arbiter.py) |
 | Code and docs (10) | more than 470 tests, the schemas, every error state and design choice documented ([PLAN.md](PLAN.md), the report) | `pytest` |
-| Presentation (5) | the report, the `demo` command, [SUBMISSION.md](SUBMISSION.md) with our answers to the defense questions | |
+| Presentation (5) | the [demo video](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing), the report, the `demo` command, [SUBMISSION.md](SUBMISSION.md) with our answers to the defense questions | |
 
 The numbers come from synthetic cases we generated: they show the rules and the error handling work as
 designed, not real-world fraud detection. The report says this up front (section 8); the VehiDE metrics
