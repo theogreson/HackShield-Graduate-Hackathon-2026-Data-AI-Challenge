@@ -1,6 +1,11 @@
 # Review portal (portal/app.py): theme and privacy settings
 [theme]
-primaryColor = "#257de0"
+base = "light"
+primaryColor = "#14213d"  # ink: buttons and selected navigation
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f4f6fa"
+textColor = "#14213d"
+borderColor = "#d5dbe6"
 
 [browser]
 gatherUsageStats = false

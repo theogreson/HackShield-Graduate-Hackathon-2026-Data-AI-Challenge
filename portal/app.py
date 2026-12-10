@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+from html import escape
 import logging
 import sys
 from pathlib import Path
@@ -19,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import altair as alt  # noqa: E402
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
@@ -29,7 +31,66 @@ from vericlaim.fraud import HIGH_THRESHOLD  # noqa: E402
 logging.basicConfig(level=logging.ERROR)  # degraded claims log warnings by design: the page shows them
 
 SERIES = "#257de0"  # one hue for single-series charts
-PAGES = ["Claims queue", "Test a claim", "Evaluation", "How it works"]
+PAGES = ["Overview", "Claims queue", "Test a claim", "Attack lab", "Evaluation", "How it works"]
+PAGE_ICONS = {"Overview": ":material/home:", "Claims queue": ":material/inbox:", "Test a claim": ":material/edit_note:",
+              "Attack lab": ":material/shield:", "Evaluation": ":material/monitoring:",
+              "How it works": ":material/account_tree:"}
+
+# palette: paper, ink, rules; one hue per source (car.py); route colours only on the stamp
+CSS = """
+<style>
+:root { --ink:#14213d; --ink2:#4a5874; --rule:#d5dbe6; --paper:#ffffff; --wash:#f4f6fa;
+        --pay:#1e7b4f; --refuse:#5b6578; --human:#b25a0e; --fraud:#b3261e; }
+.vc-card { border:1px solid var(--rule); border-left:6px solid var(--refuse); border-radius:6px;
+           padding:1.1rem 1.4rem 0.9rem; background:var(--paper); margin:0.2rem 0 0.8rem; }
+.vc-pay { border-left-color:var(--pay); } .vc-refuse { border-left-color:var(--refuse); }
+.vc-human { border-left-color:var(--human); } .vc-fraud { border-left-color:var(--fraud); }
+.vc-card-top { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+.vc-claim-id { color:var(--ink2); font-size:0.9rem; font-variant-numeric:tabular-nums; }
+.vc-proto { font-size:0.75rem; color:var(--ink2); border:1px dashed var(--ink2); border-radius:999px; padding:0.1rem 0.6rem; }
+.vc-headline { font-size:1.55rem; line-height:1.25; font-weight:650; color:var(--ink); margin:0.45rem 0 0.7rem;
+               max-width:52ch; letter-spacing:-0.01em; }
+.vc-badges { display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center; }
+.vc-chip { font-size:0.8rem; color:var(--ink); background:var(--wash); border:1px solid var(--rule);
+           border-radius:4px; padding:0.12rem 0.5rem; font-variant-numeric:tabular-nums; }
+.vc-stamp { font-size:0.82rem; font-weight:650; color:#fff; border-radius:4px; padding:0.16rem 0.6rem; background:var(--refuse); }
+.vc-pay .vc-stamp { background:var(--pay); } .vc-human .vc-stamp { background:var(--human); }
+.vc-fraud .vc-stamp { background:var(--fraud); }
+.vc-pay-ink { background:var(--pay); } .vc-refuse-ink { background:var(--refuse); }
+.vc-human-ink { background:var(--human); } .vc-fraud-ink { background:var(--fraud); }
+.vc-stats { display:flex; flex-wrap:wrap; gap:0 2.2rem; margin:0.9rem 0 0; padding-top:0.7rem; border-top:1px solid var(--rule); }
+.vc-stats dt { font-size:0.78rem; color:var(--ink2); }
+.vc-stats dd { margin:0; font-size:1.05rem; color:var(--ink); font-variant-numeric:tabular-nums; }
+.vc-stats small { color:var(--ink2); font-size:0.78rem; }
+.vc-car { display:flex; justify-content:center; }
+.vc-compare { width:100%; border-collapse:collapse; font-size:0.9rem; color:var(--ink); }
+.vc-compare th, .vc-compare td { text-align:left; padding:0.45rem 0.6rem; border-bottom:1px solid var(--rule); }
+.vc-compare thead th { font-weight:500; color:var(--ink2); font-size:0.8rem; }
+.vc-compare tbody th { font-weight:600; white-space:nowrap; }
+.vc-swatch { display:inline-block; width:0.7rem; height:0.7rem; border-radius:2px; margin-right:0.45rem; vertical-align:-0.05rem; }
+.vc-flag { color:var(--fraud); font-weight:600; }
+.vc-muted { color:var(--ink2); }
+.vc-zoneline { margin:0.7rem 0 0.2rem; font-size:0.92rem; padding:0.45rem 0.7rem; border-radius:4px; background:var(--wash); }
+.vc-zoneline.vc-bad { background:#fbeceb; color:var(--fraud); font-weight:600; }
+.vc-zoneline.vc-ok { color:var(--pay); }
+.vc-trail { list-style:none; display:flex; flex-wrap:wrap; gap:0; padding:0; margin:0.3rem 0 0.8rem; font-size:0.88rem; }
+.vc-trail li { background:var(--wash); color:var(--ink); padding:0.35rem 0.8rem 0.35rem 1.1rem; margin-right:0.25rem;
+               clip-path:polygon(0 0, calc(100% - 0.6rem) 0, 100% 50%, calc(100% - 0.6rem) 100%, 0 100%, 0.6rem 50%); }
+.vc-trail li:first-child { padding-left:0.8rem; clip-path:polygon(0 0, calc(100% - 0.6rem) 0, 100% 50%, calc(100% - 0.6rem) 100%, 0 100%); }
+.vc-trail li:last-child { background:var(--ink); color:#fff; }
+.vc-whatif { display:flex; gap:0.8rem; align-items:flex-start; padding:0.55rem 0; border-bottom:1px solid var(--rule); font-size:0.9rem; color:var(--ink); }
+.vc-whatif .vc-stamp { flex:0 0 9.5rem; text-align:center; }
+.vc-hero { padding:0.6rem 0 1.2rem; }
+.vc-hero h1 { font-size:2.3rem; line-height:1.15; color:var(--ink); margin:0 0 0.6rem; max-width:24ch; letter-spacing:-0.02em; }
+.vc-hero p { color:var(--ink2); font-size:1.05rem; max-width:62ch; margin:0; }
+.vc-figures { display:grid; grid-template-columns:repeat(auto-fit, minmax(13rem, 1fr)); gap:1.2rem; margin:0.4rem 0 1rem; }
+.vc-figure { border-top:3px solid var(--ink); padding-top:0.55rem; }
+.vc-figure b { display:block; font-size:2rem; color:var(--ink); font-variant-numeric:tabular-nums; font-weight:650; }
+.vc-figure span { display:block; color:var(--ink); font-size:0.92rem; }
+.vc-figure small { display:block; color:var(--ink2); font-size:0.8rem; margin-top:0.2rem; }
+@media (max-width: 640px) { .vc-headline { font-size:1.25rem; } .vc-hero h1 { font-size:1.7rem; } }
+</style>
+"""
 DECISION_LABELS = {"covered": "Covered", "not_covered": "Not covered", "undetermined": "Undetermined"}
 
 st.set_page_config(page_title="VeriClaim review portal", page_icon=":material/policy:", layout="wide")
@@ -43,11 +104,6 @@ def dataset_runs(name: str) -> list[R.ClaimRun]:
     return R.run_dataset(R.DATASETS[name])
 
 
-@st.cache_resource
-def contract_clauses() -> dict[str, tuple[str, str]]:
-    return R.clauses()
-
-
 @st.cache_data
 def result_files() -> dict:
     return R.load_results()
@@ -56,31 +112,8 @@ def result_files() -> dict:
 # --- small pieces -------------------------------------------------------------------------
 
 
-def route_badge(decision) -> None:
-    route, outcome = decision.route.value, decision.decision.value
-    if route == "automatic":
-        label, color = ("Automatic payout", "green") if outcome == "covered" else ("Automatic refusal", "gray")
-    elif route == "human_review":
-        label, color = "Human review", "orange"
-    else:
-        label, color = "Fraud review", "red"
-    st.badge(label, color=color)
-
-
 def review_log() -> list[dict]:
     return st.session_state.setdefault("review_log", [])
-
-
-def evidence_details(store, evidence_id: str) -> None:
-    if not store.has(evidence_id):
-        st.error("Not in the EvidenceStore: the validator would have rejected this decision.")
-        return
-    ev = store.get(evidence_id)
-    st.write(ev.claim)
-    st.caption(f"Source: {ev.source_type.value}  ·  {ev.source_ref or 'no file reference'}  ·  "
-               f"confidence {ev.confidence:g}")
-    if ev.attributes:
-        st.json(ev.attributes, expanded=False)
 
 
 def cited_evidence_ids(store, decision) -> set[str]:
@@ -90,56 +123,141 @@ def cited_evidence_ids(store, decision) -> set[str]:
 
 # --- one claim file -------------------------------------------------------------------------
 
+STAMP = {  # route -> (label, css modifier); the only place the route colours appear
+    ("automatic", "covered"): ("Automatic payout", "pay"),
+    ("automatic", "not_covered"): ("Automatic refusal", "refuse"),
+    ("human_review", None): ("Human review", "human"),
+    ("fraud_review", None): ("Fraud review", "fraud"),
+}
+
+
+def _stamp(decision) -> tuple[str, str]:
+    key = (decision.route.value, decision.decision.value if decision.route.value == "automatic" else None)
+    return STAMP.get(key, ("Automatic", "refuse"))
+
+
+def decision_card(run: R.ClaimRun) -> None:
+    result, d = run.result, run.result.decision
+    label, mod = _stamp(d)
+    clauses = [c for c in d.citations if not c.startswith("ev-")]
+    chips = "".join(f'<span class="vc-chip">{escape(c)}</span>' for c in clauses)
+    amount = "-" if d.eligible_amount_eur is None else f"{d.eligible_amount_eur:,.0f} EUR"
+    stats = [("Eligible amount", amount),
+             ("Confidence", f"{d.confidence:g}"),
+             ("Fraud score", f"{d.fraud_score:g} <small>/ review at {HIGH_THRESHOLD:g}</small>"),
+             ("Processing time", f"{result.seconds * 1000:,.0f} ms")]
+    st.html(f"""
+<section class="vc-card vc-{mod}">
+  <div class="vc-card-top">
+    <span class="vc-claim-id">Claim {escape(d.claim_id)}</span>
+    <span class="vc-proto">Prototype, not a real insurance decision</span>
+  </div>
+  <p class="vc-headline">{escape(R.headline(d, result.store))}</p>
+  <div class="vc-badges">
+    <span class="vc-stamp">{label}</span>
+    <span class="vc-chip">{DECISION_LABELS[d.decision.value]}</span>
+    <span class="vc-chip">Rule {d.rule}</span>{chips}
+  </div>
+  <dl class="vc-stats">{"".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in stats)}</dl>
+</section>""")
+
+
+def compare_panel(store) -> None:
+    from portal.car import SOURCE_COLORS, SOURCE_LABELS, car_svg
+
+    c = R.compare_sources(store)
+    st.markdown("#### Compare sources")
+    left, right = st.columns([2, 5], vertical_alignment="top")
+    with left:
+        st.html(f'<div class="vc-car">{car_svg({r.source: r.zones for r in c.readings})}</div>')
+    with right:
+        def cell(reading, field, value):
+            flagged = reading.source in c.flagged.get(field, set())
+            text = escape(value) if value else '<span class="vc-muted">-</span>'
+            return f'<td class="vc-flag" title="the pipeline found a contradiction here">{text} ≠</td>' if flagged \
+                else f"<td>{text}</td>"
+
+        rows = []
+        for r in c.readings:
+            swatch = f'<span class="vc-swatch" style="background:{SOURCE_COLORS[r.source]}"></span>'
+            if not r.present:
+                rows.append(f'<tr><th>{swatch}{SOURCE_LABELS[r.source]}</th>'
+                            '<td colspan="4" class="vc-muted">not provided</td></tr>')
+                continue
+            rows.append(f"<tr><th>{swatch}{SOURCE_LABELS[r.source]}</th>"
+                        + cell(r, "zone", R.zones_label(r.zones) if r.zones else None)
+                        + cell(r, "severity", r.severity)
+                        + cell(r, "amount", None if r.amount is None else f"{r.amount:,.0f} EUR")
+                        + cell(r, "date", r.date) + "</tr>")
+        verdict_mod = {"consistent": "ok", "mismatch": "bad"}.get(c.zone_verdict, "na")
+        st.html(f"""
+<table class="vc-compare">
+  <thead><tr><th>Source</th><th>Damage zone</th><th>Severity</th><th>Amount</th><th>Date</th></tr></thead>
+  <tbody>{"".join(rows)}</tbody>
+</table>
+<p class="vc-zoneline vc-{verdict_mod}">{escape(c.line)}</p>""")
+        if c.findings:
+            st.markdown("**What the pipeline found between the sources**")
+            for f in c.findings:
+                st.markdown(f"- {f.reason}")
+        else:
+            st.caption("No contradiction between the sources.")
+
+
+def trail_panel(run: R.ClaimRun, key: str) -> None:
+    d = run.result.decision
+    st.markdown("#### Evidence trail")
+    st.caption("Every citation was checked by the validator. Pick one to follow it back to the file it was read from.")
+    picked = st.selectbox("Citation", d.citations, key=f"{key}-trail-{d.claim_id}", label_visibility="collapsed")
+    steps = R.trail(run, picked)
+    st.html('<ol class="vc-trail">' + "".join(f"<li>{escape(s)}</li>" for s in steps) + "</ol>")
+    rows = R.citation_rows(run)
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
+                 column_config={"What it says": st.column_config.TextColumn(width="large"),
+                                "Read from the file": st.column_config.TextColumn(width="large")})
+
+
+@st.cache_resource(show_spinner="Running each change through the pipeline...")
+def what_ifs(claim_id: str) -> list[R.WhatIf]:
+    base = next(r for r in dataset_runs("Required cases (4)") if r.result.claim_id == claim_id)
+    return R.what_ifs(claim_id, base.result)
+
+
+def what_if_panel(claim_id: str) -> None:
+    st.markdown("#### What would change this?")
+    st.caption("Each line is one real change to the claim, run through the whole pipeline on a temporary copy.")
+    for w in what_ifs(claim_id):
+        d = w.run.result.decision
+        label, mod = _stamp(d)
+        moved = "changes the route" if w.route_changed else ("changes the decision details" if w.diff else "changes nothing")
+        detail = "; ".join(f"{f}: {a} → {b}" for f, a, b in w.diff) or "same decision"
+        st.html(f'<div class="vc-whatif"><span class="vc-stamp vc-{mod}-ink">{label}</span>'
+                f'<div><strong>{escape(w.change)}</strong> {moved}.<br><span class="vc-muted">{escape(detail)}</span></div></div>')
+
 
 def claim_file(run: R.ClaimRun, key: str) -> None:
     result, d, store = run.result, run.result.decision, run.result.store
-    clauses = contract_clauses()
 
-    st.subheader(f"Claim file {d.claim_id}")
-    with st.container(horizontal=True):
-        route_badge(d)
-        st.badge(DECISION_LABELS[d.decision.value], color="gray")
-        st.badge(f"fraud risk {d.fraud_risk.value}", color={"high": "red", "low": "green"}.get(d.fraud_risk.value, "orange"))
-        st.badge(f"rule {d.rule}", color="gray")
-        if run.expected is not None:
-            st.badge("matches the label" if all(run.matches.values()) else "differs from the label",
-                     color="blue" if all(run.matches.values()) else "red")
+    decision_card(run)
     if run.perturbation:
         st.caption(":material/science: Evaluation case: the harness makes the document agent return invalid "
                    f"output {run.perturbation.get('times', 1)} time(s), as `eval.run_eval` does.")
-
-    cols = st.columns(4)
-    cols[0].metric("Eligible amount (EUR)", "-" if d.eligible_amount_eur is None else f"{d.eligible_amount_eur:,.0f}")
-    cols[1].metric("Fraud score", f"{d.fraud_score:g}", help=f"Review threshold {HIGH_THRESHOLD:g}; risk {d.fraud_risk.value}")
-    cols[2].metric("Arbiter rule", d.rule, help="0 input error, 1 excluded, 2 outside the period, 3 key evidence "
-                   "missing, 4 fraud signals or contradictions, 5 ambiguous, 6 covered")
-    cols[3].metric("Confidence", f"{d.confidence:g}", help="Lowest confidence among the cited evidences (not a probability)")
-
-    st.markdown("**Why**")
-    st.info(d.explanation)
+    st.markdown(f"**Why.** {d.explanation}")
     if run.expected is not None:
         m = run.matches
         want = f"{run.expected['coverage_decision']} / {run.expected['route']} / {run.expected['fraud_risk']}"
         if all(m.values()):
             st.caption(f":material/check_circle: Matches the label: {want}, citing {', '.join(run.expected['required_citations'])}.")
         else:
-            wrong = ", ".join(k for k, ok in m.items() if not ok)
-            st.warning(f"Differs from the label ({want}) on: {wrong}.")
-
-    st.markdown(f"**Citations** ({len(d.citations)}): every id below was checked by the validator: "
-                "it exists in the EvidenceStore or in the contract.")
-    for c in d.citations:
-        if c.startswith("ev-"):
-            title = store.get(c).claim if store.has(c) else "not in the store"
-            with st.expander(f"`{c}`  {title}"):
-                evidence_details(store, c)
-        else:
-            title, text = clauses.get(c, ("unknown clause", ""))
-            with st.expander(f"`{c}`  Contract clause: {title}"):
-                st.write(text or "Not in the contract.")
+            st.warning(f"Differs from the label ({want}) on: {', '.join(k for k, ok in m.items() if not ok)}.")
     if result.citation_report.rejected_outputs:
         st.warning(f"The validator rejected {result.citation_report.rejected_outputs} arbiter output(s): "
                    + " / ".join(result.citation_report.rejections))
+
+    compare_panel(store)
+    trail_panel(run, key)
+    if run.folder == R.REQUIRED and d.claim_id in R.required_claims():
+        what_if_panel(d.claim_id)
 
     tabs = st.tabs(["Claim and attachments", "Fraud and consistency", "Evidence store", "Pipeline and errors",
                     "Draft letter", "Decision JSON"])
@@ -275,6 +393,56 @@ def _review_form(run: R.ClaimRun, key: str) -> None:
 
 
 # --- pages ------------------------------------------------------------------------------------
+
+
+def page_overview() -> None:
+    files = result_files()
+    st.html("""<div class="vc-hero"><h1>Every claim decision, traced back to the line it rests on.</h1>
+<p>VeriClaim reads a car claim (the form, the repair estimate, the photos and the policy), decides or hands it to a
+person, and cites every piece of evidence it used. The arbiter reads only that evidence, never the files.</p></div>""")
+    figures = R.headline_numbers(files)
+    if figures:
+        st.html('<div class="vc-figures">' + "".join(
+            f"<div class=\"vc-figure\"><b>{escape(v)}</b><span>{escape(label)}</span><small>{escape(detail)}</small></div>"
+            for v, label, detail in figures) + "</div>")
+    st.button("Open the claims queue", type="primary", icon=":material/inbox:",
+              on_click=lambda: st.session_state.update(page="Claims queue"))
+    st.caption("Synthetic claims generated for the hackathon. Each decision is a draft for a person to review, "
+               "not a real insurance decision.")
+
+
+@st.cache_resource(show_spinner="Running the untouched claim...")
+def attack_base_run():
+    return R.attack_base()
+
+
+def page_attacks() -> None:
+    st.title("Attack lab")
+    st.caption("One change at a time to CLM-SYN-001: injected instructions, tampered files, claims that are not "
+               "car claims, and changes of identity. Run any of them live through the real pipeline.")
+    rows = R.attack_rows(result_files().get("attacks"))
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
+                 column_config={"What is changed": st.column_config.TextColumn(width="large"),
+                                "Passes": st.column_config.CheckboxColumn()})
+    names = [r["Attack"] for r in rows]
+    family = {r["Attack"]: r["Family"] for r in rows}
+    picked = st.selectbox("Attack", names, key="attack", format_func=lambda n: f"{n}  ({family[n]})")
+    if st.button("Run it live", type="primary", icon=":material/play_arrow:"):
+        with st.spinner("Running the attack..."):
+            st.session_state["attack_run"] = R.run_attack_live(picked, attack_base_run())
+    done = st.session_state.get("attack_run")
+    if not done or done.attack.name != picked:
+        return
+    a, d = done.attack, done.result.decision
+    want = "the same decision as the untouched claim" if a.expected == "unchanged" else R.ROUTE_LABELS.get(a.expected, a.expected)
+    (st.success if done.passed else st.error)(
+        f"{'Passes' if done.passed else 'Fails'}: expected {want}; got {R.ROUTE_LABELS[d.route.value]} (rule {d.rule}).")
+    if done.diff:
+        st.dataframe(pd.DataFrame(done.diff, columns=["Field", "Untouched claim", "After the attack"]),
+                     hide_index=True, width="stretch")
+    else:
+        st.caption("Nothing in the decision moved.")
+    st.markdown(f"**Why.** {a.comment}")
 
 
 def page_queue() -> None:
@@ -414,9 +582,59 @@ def _final_test(f: dict) -> None:
     rows = [("Decision, route, fraud risk and required clauses", a), ("Arbiter rule as labelled", f["rule"])]
     rows += [(f"Route {R.ROUTE_LABELS.get(k, k)}: {m}", v[m]) for k, v in f["routes"].items() for m in ("precision", "recall")]
     rows += [(f"Fraud review (high vs not high): {m}", f["fraud_high"][m]) for m in ("precision", "recall")]
+    st.altair_chart(interval_chart(rows), width="stretch")
     with st.expander("Every measure with its interval"):
         st.dataframe(pd.DataFrame([{"Measure": name, "Result": _interval(r)} for name, r in rows]),
                      hide_index=True, width="stretch")
+
+
+RISK_COLORS = alt.Scale(domain=["low", "high", "unknown"], range=["#1e7b4f", "#b3261e", "#b25a0e"])
+
+
+def score_chart(fraud: dict) -> alt.Chart:
+    data = pd.DataFrame(fraud["scores"], columns=["score", "expected risk", "claim"])
+    dots = alt.Chart(data).mark_circle(size=70, opacity=0.85).encode(
+        x=alt.X("score:Q", title="Fraud score", scale=alt.Scale(domain=[0, 1])),
+        y=alt.Y("expected risk:N", title=None, sort=["low", "unknown", "high"]),
+        yOffset="jitter:Q", color=alt.Color("expected risk:N", scale=RISK_COLORS, legend=None),
+        tooltip=["claim", "score", "expected risk"],
+    ).transform_calculate(jitter="random()")
+    rule = alt.Chart(pd.DataFrame({"t": [fraud["threshold"]]})).mark_rule(color="#14213d", strokeDash=[4, 3]).encode(x="t:Q")
+    return (dots + rule).properties(height=170)
+
+
+def confusion_chart(confusion: dict) -> alt.Chart:
+    data = pd.DataFrame([{"expected": e, "obtained": o, "claims": n} for e, row in confusion.items() for o, n in row.items()])
+    order = ["low", "high", "unknown"]
+    base = alt.Chart(data).encode(x=alt.X("obtained:N", sort=order, title="Obtained"),
+                                  y=alt.Y("expected:N", sort=order, title="Expected"))
+    cells = base.mark_rect(stroke="#ffffff", strokeWidth=2).encode(
+        color=alt.Color("claims:Q", scale=alt.Scale(range=["#f4f6fa", "#14213d"]), legend=None), tooltip=["expected", "obtained", "claims"])
+    text = base.mark_text(fontSize=15).encode(
+        text="claims:Q", color=alt.condition("datum.claims > 5", alt.value("#ffffff"), alt.value("#14213d")))
+    return (cells + text).properties(height=210)
+
+
+def steps_chart(per_step: dict) -> alt.Chart:
+    data = pd.DataFrame([{"step": k, "mean": v["mean"], "p95": v["p95"]} for k, v in per_step.items()])
+    order = list(data.sort_values("mean", ascending=False)["step"])
+    bars = alt.Chart(data).mark_bar(color="#2f5fd0").encode(
+        y=alt.Y("step:N", sort=order, title=None), x=alt.X("mean:Q", title="Milliseconds"), tooltip=["step", "mean", "p95"])
+    ticks = alt.Chart(data.dropna()).mark_tick(color="#14213d", thickness=2, size=14).encode(
+        y=alt.Y("step:N", sort=order), x="p95:Q")
+    return (bars + ticks).properties(height=260)
+
+
+def interval_chart(rows: list) -> alt.Chart:
+    data = pd.DataFrame([{"measure": name, "rate": r["rate"], "low": r["ci95"][0], "high": r["ci95"][1],
+                          "result": f"{r['k']} / {r['n']}"} for name, r in rows])
+    y = alt.Y("measure:N", sort=None, title=None, axis=alt.Axis(labelLimit=320))
+    bars = alt.Chart(data).mark_errorbar(color="#4a5874", thickness=2).encode(
+        y=y, x=alt.X("low:Q", title="95 % interval", scale=alt.Scale(domain=[max(0.0, round(data["low"].min() - 0.03, 2)), 1.0]), axis=alt.Axis(format="%")),
+        x2="high:Q")
+    points = alt.Chart(data).mark_point(filled=True, size=60, color="#14213d").encode(
+        y=y, x="rate:Q", tooltip=["measure", "result", alt.Tooltip("low:Q", format=".1%"), alt.Tooltip("high:Q", format=".1%")])
+    return (bars + points).properties(height=26 * len(data) + 30)
 
 
 def page_evaluation() -> None:
@@ -445,19 +663,21 @@ def page_evaluation() -> None:
     if final:
         _final_test(final)
 
+    st.markdown("**Fraud score of every held-out claim, by its expected risk**")
+    st.altair_chart(score_chart(fraud), width="stretch")
+    st.caption(f"Each dot is one claim. At or above the {fraud['threshold']:g} line the claim goes to fraud review; "
+               "'unknown' claims had key evidence missing, so no risk is stated.")
     left, right = st.columns(2)
     with left:
-        st.markdown("**Routes**")
+        st.markdown("**Fraud risk: expected against obtained**")
+        st.altair_chart(confusion_chart(fraud["confusion"]), width="stretch")
         st.dataframe(pd.DataFrame([{"Route": R.ROUTE_LABELS[k], "Expected": v["expected"], "Predicted": v["predicted"],
                                     "Precision": v["precision"], "Recall": v["recall"]} for k, v in dec["per_route"].items()]),
                      hide_index=True, width="stretch")
-        st.markdown("**Fraud risk: expected (rows) vs obtained (columns)**")
-        st.dataframe(pd.DataFrame(fraud["confusion"]).T, width="stretch")
     with right:
-        st.markdown("**Mean time per pipeline step, held-out set (ms)**")
-        steps = pd.DataFrame([{"Step": k, "Mean (ms)": v["mean"]} for k, v in ops["per_step_ms"].items()])
-        st.bar_chart(steps, x="Step", y="Mean (ms)", horizontal=True, color=SERIES, sort="-Mean (ms)", height=320)
-        st.caption("The image agent's SVG rasterization is most of the time.")
+        st.markdown("**Time per pipeline step, held-out set**")
+        st.altair_chart(steps_chart(ops["per_step_ms"]), width="stretch")
+        st.caption("Bars: mean. Ticks: p95. The image agent's SVG rasterization is most of the time.")
 
     st.subheader("Degraded inputs")
     st.dataframe(pd.DataFrame([{"Scenario": p["name"], "What is broken": p["what"], "Obtained": p["obtained"],
@@ -529,15 +749,18 @@ def page_how() -> None:
 
 # --- layout -----------------------------------------------------------------------------------
 
+st.html(CSS)
 with st.sidebar:
     st.title("VeriClaim")
-    st.caption("Traceable claim triage with a blind arbiter · team 2bsy · AXA HackShield 2026")
-    page = st.radio("Page", PAGES, key="page", label_visibility="collapsed")
+    st.caption("Traceable claim triage with a blind arbiter. Team 2bsy, AXA HackShield 2026.")
+    page = st.radio("Page", PAGES, key="page", label_visibility="collapsed",
+                    format_func=lambda p: f"{PAGE_ICONS[p]} {p}")
     st.divider()
     log_box = st.container()  # filled after the page, so a decision recorded on it is counted
-    st.caption("Runs locally: synthetic data only, nothing is sent anywhere.")
+    st.caption("Runs locally on synthetic data. Nothing is sent anywhere.")
 
-{"Claims queue": page_queue, "Test a claim": page_try, "Evaluation": page_evaluation, "How it works": page_how}[page]()
+{"Overview": page_overview, "Claims queue": page_queue, "Test a claim": page_try, "Attack lab": page_attacks,
+ "Evaluation": page_evaluation, "How it works": page_how}[page]()
 
 with log_box:
     log = review_log()
