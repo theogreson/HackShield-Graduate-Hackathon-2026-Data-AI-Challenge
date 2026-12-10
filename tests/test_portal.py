@@ -220,6 +220,49 @@ PAGES = ("Overview", "Claims queue", "Test a claim", "Attack lab", "Evaluation",
 
 
 @pytest.mark.skipif(not HAS_STREAMLIT, reason="the portal needs: pip install -r portal/requirements.txt")
+def test_the_3d_car_has_a_panel_for_every_named_zone():
+    from portal.scene import GENERIC, PANEL_ZONES, expand
+    from vericlaim.zones import ZONES
+
+    assert set(ZONES) - GENERIC <= PANEL_ZONES
+    assert expand("left_side") >= {"front_left_door", "rear_left_door", "front_left_fender"}
+    assert "front_right_door" not in expand("left_side") and expand("unknown_zone") == set()
+
+
+def _readings(store):
+    return {r.source: r.zones for r in R.compare_sources(store).readings}
+
+
+def test_the_3d_car_lights_what_each_source_names(required):
+    from portal.scene import SOURCE_COLORS, car_scene_html, scene_data
+
+    readings = _readings(required["CLM-SYN-003"].result.store)
+    data = scene_data(readings)
+    assert data["marks"]["estimate"] == ["front_left_door", "front_left_fender"]
+    assert data["marks"]["photo"] == ["front_left_door"]
+    page = car_scene_html(readings)
+    assert all(color in page for color in SOURCE_COLORS.values())
+    assert '"zone":"front_left_door"' in page
+
+
+def test_the_3d_car_shows_a_zone_mismatch():
+    from portal.scene import scene_data
+
+    dev = {r.result.claim_id: r for r in R.run_dataset(R.DATASETS["Dev set (20)"])}
+    data = scene_data(_readings(dev["CLM-DEV-018"].result.store))
+    assert "trunk" in data["marks"]["photo"] and "trunk" not in data["marks"]["estimate"]
+    assert {t["zone"] for t in data["tags"]} >= {"trunk"}
+
+
+def test_the_3d_car_works_offline():
+    from portal.scene import car_scene_html
+
+    page = car_scene_html({"photo": ["hood"]}).lower()
+    assert "http:" not in page and "https:" not in page and " src=" not in page
+    with pytest.raises(ValueError):
+        car_scene_html({"photo": ["hood"]}, focus="witness")
+
+
 def test_every_page_renders_without_error():
     from streamlit.testing.v1 import AppTest
 
