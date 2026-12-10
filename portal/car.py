@@ -68,27 +68,36 @@ def _panels() -> str:
     return wheels + f'<path d="{_BODY}" fill="{PANEL}" stroke="{INK}" stroke-width="1.6"/>' + "".join(rects)
 
 
-def _marks(readings: dict[str, list[str]]) -> str:
+def _marks(readings: dict[str, list[str]], focus: str | None = None) -> str:
     """Each source's zones, outlined in its colour; a later source is drawn slightly inset so
-    two sources on the same zone stay visible."""
+    two sources on the same zone stay visible. With ``focus``, that source stands out and the
+    others fade back."""
     out = []
     for i, (source, zones) in enumerate(readings.items()):
         color, inset = SOURCE_COLORS[source], 2 + 4 * i
+        faded = focus is not None and source != focus
+        style = ' opacity="0.3"' if faded else ""
+        width = "3.6" if source == focus else "2.4"
         for zone in zones:
             for x, y, w, h in ZONE_SHAPES.get(zone, []):
                 iw, ih = max(w - 2 * inset, 6), max(h - 2 * inset, 6)
                 ix, iy = x + (w - iw) / 2, y + (h - ih) / 2
-                out.append(f'<rect x="{ix:g}" y="{iy:g}" width="{iw:g}" height="{ih:g}" rx="4" fill="{SOURCE_TINTS[source]}" '
-                           f'stroke="{color}" stroke-width="2.4">'
-                           f'<title>{escape(SOURCE_LABELS[source])}: {escape(zone)}</title></rect>')
+                rect = (f'<rect x="{ix:g}" y="{iy:g}" width="{iw:g}" height="{ih:g}" rx="4" fill="{SOURCE_TINTS[source]}" '
+                        f'stroke="{color}" stroke-width="{width}"{style}>'
+                        f'<title>{escape(SOURCE_LABELS[source])}: {escape(zone)}</title></rect>')
+                if source == focus:  # a ring that answers the reader's pick, once
+                    rect += (f'<rect class="vc-pick" x="{ix - 4:g}" y="{iy - 4:g}" width="{iw + 8:g}" height="{ih + 8:g}" '
+                             f'rx="7" fill="none" stroke="{color}" stroke-width="2"/>')
+                out.append(rect)
     return "".join(out)
 
 
-def car_svg(readings: dict[str, list[str]], width: int = 230) -> str:
-    """The car with each source's zones marked. ``readings`` maps form / estimate / photo to zones."""
+def car_svg(readings: dict[str, list[str]], width: int = 230, focus: str | None = None) -> str:
+    """The car with each source's zones marked. ``readings`` maps form / estimate / photo to zones;
+    ``focus`` names the source picked in the evidence trail."""
     named = ", ".join(f"{SOURCE_LABELS[s]} marks {', '.join(z) or 'nothing'}" for s, z in readings.items())
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -18 220 438" width="{width}" role="img" '
             f'aria-label="Top view of the car, front at the top. {escape(named)}">'
             f'<text x="110" y="-6" text-anchor="middle" font-size="8" fill="{LINE}" '
             f'font-family="system-ui, sans-serif">front</text>'
-            f'{_panels()}{_marks(readings)}</svg>')
+            f'{_panels()}{_marks(readings, focus)}</svg>')
