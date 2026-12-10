@@ -263,7 +263,7 @@ let yaw0 = D.yaw, yaw = D.yaw, pitch = 0.32, drag = null, touched = false, t0 = 
 function rgb(h){ return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]; }
 function mix(a,b,k){ return [a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k, a[2]+(b[2]-a[2])*k]; }
 function css(c,a){ return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a===undefined?1:a)+')'; }
-const BASE = {body:[176,189,214], glass:[34,52,88], grille:[26,32,46], light:[226,234,248], taillight:[190,40,52],
+const BASE = {body:[176,189,214], glass:[58,86,136], grille:[26,32,46], light:[226,234,248], taillight:[190,40,52],
               tyre:[18,22,30], rim:[120,132,156]};
 const byZone = {};   // zone -> sources that light it
 for (const s in D.marks) for (const z of D.marks[s]) (byZone[z] = byZone[z] || []).push(s);
@@ -323,10 +323,10 @@ function draw(now){
 
   // the panels, far to near
   const L = [-0.35, 0.78, 0.52], pulse = still ? 0.8 : 0.68 + 0.22*Math.sin(t*3.2);
-  const wheelNear = [0,1,2,3].map(i => {
-    const c = [[0.86,0.34,1.55],[-0.86,0.34,1.55],[0.86,0.34,-1.55],[-0.86,0.34,-1.55]][i];
-    return view(c,cy,sy,cp,sp)[2] > view([0,0.34,c[2]],cy,sy,cp,sp)[2];
-  });
+  // a wheel is drawn over its own side of the body only when that side really faces us; seen from
+  // the front or the back, plain depth order is right (the bumper hides the wheels behind it)
+  const leftFacing = view([1,0.72,0],cy,sy,cp,sp)[2];   // where the left side's normal points, towards us > 0
+  const wheelNear = [0,1,2,3].map(i => (i % 2 === 0 ? leftFacing : -leftFacing) > 0.35);
   const list = [];
   for (const face of D.faces){
     const c = view(face.c,cy,sy,cp,sp), n = view([face.n[0],face.n[1]+0.72,face.n[2]],cy,sy,cp,sp);
@@ -376,6 +376,8 @@ function draw(now){
     const toCam = [-c[0], -c[1], DIST - c[2]], len = Math.hypot(...toCam);
     const facing = (n[0]*toCam[0] + n[1]*toCam[1] + n[2]*toCam[2]) / len;
     if (facing < 0.08) return;
+    // a panel on the far half of the car is usually hidden by the cabin: no label unless it faces us squarely
+    if (c[2] < -0.35 && facing < 0.6) return;
     const a = Math.min(1, (facing - 0.08)*4);
     const s = proj(c,w,h,f), up = 46 + 26*(i % 2), side = s[0] < w/2 ? -1 : 1;
     const lx = s[0] + side*28, ly = s[1] - up;
