@@ -268,7 +268,7 @@ Notes from the first held-out run (2026-12-09, `python -m eval.run_eval`):
 
 - [x] **CLI demo (P1, required)**: readable console output per claim (specialist outputs → EvidenceStore ids → decision, citations, fraud signals) → **commit** · `python -m vericlaim demo`
 - [x] Demo script (5–8 min): normal case (SYN-001), suspect case (SYN-003), degraded case (missing file) → **commit** · [docs/demo-script.md](docs/demo-script.md)
-- [ ] *Stretch:* Streamlit app: pick or upload a claim → specialist outputs → EvidenceStore with ids → decision, citations (clickable to evidence/clause), fraud signals → human-review queue → metrics page → **commit**
+- [x] *Stretch:* Streamlit app: pick or upload a claim → specialist outputs → EvidenceStore with ids → decision, citations (clickable to evidence/clause), fraud signals → human-review queue → metrics page → **commit** · `portal/app.py` (UI) and `portal/review.py` (no Streamlit import, tested without it); the evaluation sets run with the harness's perturbation from `cases-meta.json`, as `eval.run_eval` does; "test a claim" runs on a temporary copy of `data/`; `tests/test_portal.py` (AppTest for the pages, skipped without Streamlit)
 
 ## Phase 12 — Documentation, report, submission (Thu evening)
 

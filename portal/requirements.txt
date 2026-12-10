@@ -1,0 +1,5 @@
+# The review portal: the pipeline's requirements plus Streamlit.
+#   pip install -r portal/requirements.txt
+#   streamlit run portal/app.py
+-r ../requirements.txt
+streamlit>=1.50,<2

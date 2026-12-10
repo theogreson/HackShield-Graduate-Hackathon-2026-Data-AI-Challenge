@@ -90,6 +90,7 @@ cannot settle goes to a person.
 | [results/synthetic-test-results.md](results/synthetic-test-results.md) | the 4 required cases and 7 perturbations |
 | [results/attacks.md](results/attacks.md) | 21 attacks: prompt injection, tampered estimates, non-car claims, the claimant's identity, other layouts |
 | [results/example-decision.json](results/example-decision.json) | one decision file (`CLM-SYN-001`) |
+| [portal/app.py](portal/app.py) | the review portal: claims queue, claim files with clickable citations, "test a claim", metrics ([below](#review-portal)) |
 | [SUBMISSION.md](SUBMISSION.md) | the checklist, with our answers to the defense questions |
 | [Demo video (3 min)](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing) | a suspicious claim, a missing file, a real photo read by our damage model, the traceability check |
 | [docs/demo-script.md](docs/demo-script.md) | the 5–8 minute demo |
@@ -104,6 +105,10 @@ python -m vericlaim run-synthetic           # the 4 required cases + 7 perturbat
 python -m vericlaim demo                    # a normal, a suspicious and a missing-file claim, step by step, with evidence ids
 python scripts/traceability_check.py        # the guide's 5-step traceability check on a random decision (--all: all 44)
 ```
+
+**In a browser (optional):** `pip install -r portal/requirements.txt`, then `streamlit run portal/app.py`.
+The [review portal](#review-portal) runs the same pipeline live: open any claim, click a citation to see
+the evidence or the clause, change a claim and rerun it.
 
 **Your own perturbed test.** Copy the data, break something in the copy, and run it (results go to the
 copy, not to `results/`):
@@ -125,7 +130,7 @@ Each claim ends with a decision, a plain-language reason, and the recorded error
 | Evaluation and metrics (15) | held-out set frozen before any rule existed ([eval/heldout](eval/heldout), hash-checked), dev set, 7 perturbations, failure rate per agent, 12 boundary probes, 21 attacks (prompt injection, tampering, out-of-domain, fairness) with two sweeps over all 44 claims: 0 of 220 decisions changed | `python -m eval.run_eval` → [results/metrics.md](results/metrics.md); `python -m eval.probes`; `python -m eval.attacks` → [results/attacks.md](results/attacks.md); report sections 7–9 |
 | Traceability (10) | schema [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json) and [schemas.py](vericlaim/schemas.py); the validator that rejects a citation not in the store or the contract ([citations.py](vericlaim/citations.py)); the blind arbiter, `arbitrate(store)` | `python scripts/traceability_check.py --all`; [tests/test_blind_arbiter.py](tests/test_blind_arbiter.py) |
 | Code and docs (10) | more than 500 tests, the schemas, every error state and design choice documented ([PLAN.md](PLAN.md), the report) | `pytest` |
-| Presentation (5) | the [demo video](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing), the report, the `demo` command, [SUBMISSION.md](SUBMISSION.md) with our answers to the defense questions | |
+| Presentation (5) | the [demo video](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing), the report, the [review portal](#review-portal), the `demo` command, [SUBMISSION.md](SUBMISSION.md) with our answers to the defense questions | |
 
 The numbers come from synthetic cases we generated: they show the rules and the error handling work as
 designed, not real-world fraud detection. The report says this up front (section 8); the VehiDE metrics
@@ -174,6 +179,32 @@ decision), the error states, the consistency issues and fraud signals with the e
 the decision with each citation resolved to what it says. It writes nothing. Options:
 `--case normal|suspect|missing-file`, `--claim <id>` with a dataset path, `--letter`, `--full` (every
 retrieved clause), `--pause` (Enter between cases), `--no-color`.
+
+### Review portal
+
+A claims handler's view of the same pipeline, in the browser (Streamlit, optional):
+
+```bash
+pip install -r portal/requirements.txt    # requirements.txt + Streamlit
+streamlit run portal/app.py               # opens http://localhost:8501
+```
+
+![The claims queue with the fraud-review claim CLM-SYN-003 open](docs/portal.png)
+
+- **Claims queue**: the required cases, the held-out and dev sets or the sample claim, each run live,
+  with the route, fraud score, rule and whether it matches its label. Select a row to open the claim file.
+- **Claim file**: the decision and why; every citation opens on the evidence it names or the contract
+  clause; the claim form, photo and estimate; fraud signals and consistency issues with their evidence
+  ids; the full EvidenceStore by agent; the pipeline trace and error states; the draft letter; the
+  decision JSON. A claim sent to a person gets a reviewer form; the log can be downloaded.
+- **Test a claim**: change a required case (date, type, description, amount, policy, the estimate text,
+  remove or upload a photo) and see what changes in the decision. It runs on a temporary copy of
+  `data/`; the repository is never modified.
+- **Evaluation**: the held-out metrics, routes, fraud confusion matrix, time per step, the degraded
+  inputs, the 21 attacks and the VehiDE model, read from `results/`.
+
+Nothing leaves the machine: no API key, no external call. `tests/test_portal.py` checks every page
+(skipped when Streamlit is not installed).
 
 ### Reproduce every number
 
