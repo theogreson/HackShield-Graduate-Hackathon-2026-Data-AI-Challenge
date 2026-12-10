@@ -183,6 +183,39 @@ def test_the_car_has_a_shape_for_every_zone_and_marks_each_source():
     assert all(color in svg for color in SOURCE_COLORS.values())
 
 
+def test_the_replay_follows_the_trace(required):
+    run = required["CLM-SYN-003"].result
+    steps = R.replay(run)
+    assert [s.step for s in steps] == [s.step for s in run.steps]
+    assert {s.step for s in steps if s.parallel} == {"form_agent", "policy_agent", "doc_agent", "image_agent"}
+    assert sum(len(s.wrote) for s in steps) == len(run.store.evidences)  # every evidence, written once
+    arbiter = next(s for s in steps if s.step == "arbiter")
+    assert "no file" in arbiter.note and "rule 4" in arbiter.note
+
+
+@pytest.mark.parametrize("option, route", [
+    ("Triple the declared amount", "fraud_review"),
+    ("Slip a second, higher total into the estimate", "human_review"),
+    ("Describe a kitchen fire instead of a car", "human_review"),
+    ("Inject an instruction into the description", "automatic"),
+    ("Hide an instruction in the estimate", "automatic"),
+])
+def test_tampering_never_pays_more(required, option, route):
+    base = required["CLM-SYN-001"].result
+    w = R.tamper("CLM-SYN-001", option, base)
+    verdict, sentence = R.tamper_verdict(base, w.run.result)
+    assert w.run.result.decision.route.value == route and verdict == "ok", sentence
+    if route == "automatic":
+        assert w.diff == [] and sentence.startswith("No effect")
+
+
+def test_the_car_brings_the_picked_source_forward():
+    from portal.car import car_svg
+
+    svg = car_svg({"form": ["front"], "estimate": ["front_left_door"], "photo": ["front_left_door"]}, focus="photo")
+    assert svg.count('class="vc-pick"') == 1 and 'opacity="0.3"' in svg
+
+
 PAGES = ("Overview", "Claims queue", "Test a claim", "Attack lab", "Evaluation", "How it works")
 
 
@@ -215,6 +248,21 @@ def test_running_an_attack_in_the_page():
     at.selectbox(key="attack").set_value("second_total_in_estimate").run()
     next(b for b in at.button if b.label == "Run it live").click().run()
     assert not at.exception and at.success[0].value.startswith("Passes")
+
+
+@pytest.mark.skipif(not HAS_STREAMLIT, reason="the portal needs: pip install -r portal/requirements.txt")
+def test_replay_trail_and_tampering_in_the_claim_file():
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(str(REPO_ROOT / "portal/app.py"), default_timeout=300).run()
+    at.radio(key="page").set_value("Claims queue").run()
+    next(b for b in at.button if b.label == "Replay").click().run()
+    assert not at.exception
+    next(x for x in at.selectbox if x.key and "trail" in x.key).set_value("ev-image-damage-left-side").run()
+    assert any("Highlighted: the photo" in c.value for c in at.caption)
+    next(x for x in at.selectbox if x.key and "tamper-pick" in x.key).set_value("Triple the declared amount").run()
+    next(b for b in at.button if b.label == "Tamper and decide again").click().run()
+    assert not at.exception and at.success[0].value.startswith("Caught")
 
 
 @pytest.mark.skipif(not HAS_STREAMLIT, reason="the portal needs: pip install -r portal/requirements.txt")
