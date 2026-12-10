@@ -1,11 +1,26 @@
-# Review portal (portal/app.py): theme and privacy settings
+# Review portal (portal/app.py): theme and privacy settings.
+# The palette follows the European accident statement (constat amiable): its printed blue, its yellow
+# copy, pale-blue paper and ink. System fonts only: nothing is loaded from a CDN.
 [theme]
 base = "light"
-primaryColor = "#14213d"  # ink: buttons and selected navigation
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f4f6fa"
-textColor = "#14213d"
-borderColor = "#d5dbe6"
+primaryColor = "#1f4fb8"  # form blue: buttons, selected widgets
+backgroundColor = "#eef2fa"  # pale-blue paper, so white cards read as sheets on it
+secondaryBackgroundColor = "#ffffff"
+textColor = "#0f1f45"  # ink
+borderColor = "#c9d4ea"
+baseRadius = "6px"
+font = "system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+# DIN, the lettering of road signs and official forms: Bahnschrift ships with Windows, DIN Alternate with macOS
+headingFont = "Bahnschrift, 'DIN Alternate', 'DIN 2014', 'Barlow Semi Condensed', 'Roboto Condensed', 'Arial Narrow', sans-serif"
+headingFontWeights = [650, 600]
+showSidebarBorder = false
+
+[theme.sidebar]
+backgroundColor = "#1f4fb8"
+secondaryBackgroundColor = "#2a5cc9"
+textColor = "#ffffff"
+primaryColor = "#f6cf3f"  # the yellow copy: the selected page
+borderColor = "#4f79d6"
 
 [browser]
 gatherUsageStats = false
