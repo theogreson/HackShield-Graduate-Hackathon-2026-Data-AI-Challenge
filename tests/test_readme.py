@@ -1,0 +1,66 @@
+"""The README's "At a glance" numbers are the ones in results/: a stale number fails here."""
+from __future__ import annotations
+
+import json
+import re
+
+from vericlaim.ingest import REPO_ROOT
+
+README = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+GLANCE = README[README.index("**At a glance**"):README.index("| Read | For |")]
+
+
+def _json(rel: str) -> dict:
+    return json.loads((REPO_ROOT / rel).read_text(encoding="utf-8"))
+
+
+def row(what: str) -> str:
+    line = next(line for line in GLANCE.splitlines() if line.startswith(f"| {what}"))
+    return line.split("|")[2].strip()
+
+
+def test_required_cases():
+    expected = _json("data/synthetic-dataset/expected-results.json")
+    assert row("The 4 required cases").startswith(f"{len(expected)} / {len(expected)}:")
+
+
+def test_heldout_numbers():
+    h = _json("results/metrics.json")["splits"]["heldout"]
+    d = h["decision"]
+    assert f"Held-out set: {d['cases']} cases" in GLANCE
+    assert row("Held-out set") == (f"{d['all_four_fields'] * 100:.0f} % all four fields correct; "
+                                   f"{d['decisions_with_invalid_citation']} invalid citations among {d['citations_total']}")
+    f = h["fraud"]["high_vs_not_high"]
+    assert row("Fraud review") == f"precision {f['precision']:.2f}, recall {f['recall']:.2f}"
+    ms = h["operations"]["latency_ms"]["mean"]
+    assert 50 <= ms <= 150, "the README says about 100 ms per claim"
+    assert h["operations"]["crashes"] == 0
+
+
+def test_degraded_inputs():
+    p = _json("results/metrics.json")["perturbations"]
+    assert row("Degraded inputs").startswith(f"{sum(x['ok'] for x in p)} / {len(p)} handled as designed, 0 crashes")
+
+
+def test_attacks():
+    a = _json("results/attacks.json")
+    n, ok = len(a["attacks"]), sum(x["ok"] for x in a["attacks"])
+    sw = a["sweeps"]
+    variants = sw["identity"]["variants"] + sw["injection"]["variants"]
+    changed = sw["identity"]["changed"] + sw["injection"]["changed"]
+    assert row("Attacks").startswith(f"{ok} / {n} pass;")
+    assert f"{changed} of {variants} identity or injection variants change a decision" in row("Attacks")
+    fixed = {x["name"] for x in a["attacks"] if x["verdict"] != "holds"}
+    # three bugs: two tampering attacks share one fix, three out-of-domain attacks share another
+    assert len(fixed) == 6 and "3 bugs found and fixed" in row("Attacks")
+
+
+def test_damage_model():
+    t = _json("results/vehide/metrics.json")["test"]
+    assert row("Real-photo damage model") == (f"outline mAP50 {t['mask']['mAP50']:.2f}, "
+                                              f"box mAP50 {t['box']['mAP50']:.2f}")
+
+
+def test_no_number_is_left_unchecked():
+    numbers = re.findall(r"\d+(?:\.\d+)?", GLANCE.split("The cases are synthetic")[0])
+    assert len(numbers) == 23, numbers  # a new number needs a check above
