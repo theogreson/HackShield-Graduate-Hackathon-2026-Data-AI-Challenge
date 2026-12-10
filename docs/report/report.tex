@@ -27,6 +27,7 @@
 
 \input{generated/numbers.tex}
 \input{generated/vehide-numbers.tex}
+\input{generated/attacks-numbers.tex}
 \newcommand{\id}[1]{\nolinkurl{#1}} % monospace, may break at - _ / . (no spaces)
 \newcommand{\cmd}[1]{\texttt{\detokenize{#1}}}     % a command line, spaces kept
 
@@ -80,6 +81,8 @@ Decisions with an invalid citation & \HOinvalid{} (all \HOcitations{} citations 
 Fraud review, \id{high} versus not \id{high} & F1 \HOfraudF{} \\
 Sent to a person (human or fraud review) & \HOreview{} \\
 Degraded inputs handled as designed & \PerturbationsOK{} of \Perturbations{} scenarios \\
+Injection, tampering, out-of-domain and fairness attacks & \ATcount{} pass; \ATfixed{} found 3 bugs, now fixed \\
+Identity or injected instruction, on all \ATsweepclaims{} claims & \ATsweepchanged{} of \ATsweepvariants{} decisions changed \\
 Time and cost per claim (local CPU, no API call) & mean \HOmeanms\,ms, p95 \HOpms\,ms, 0 EUR \\
 Real-photo damage model, on \VDtestimgs{} VehiDE test photos & outline mAP50 \VDmaskmap{}, box mAP50 \VDboxmap{} \\
 \end{tabular}\vspace{0.15cm}}}
@@ -202,7 +205,7 @@ Rule & Condition & Decision & Route & Cites \\
 2 & incident outside the policy period & not\_covered & automatic & C-01 \\
 3 & key evidence missing (policy, estimate amount, photo) & undetermined & human review & C-03 \\
 4 & fraud score $\geq$ \Threshold{} or inconsistent evidence & undetermined & fraud review & C-01 + C-04 \\
-5 & ambiguous evidence, low confidence, unknown deductible, an attachment only partly read, or an invalid claim-form field & undetermined & human review & C-03 + issues \\
+5 & ambiguous evidence (including a description that names no vehicle), low confidence, unknown deductible, an attachment only partly read (including two different values for one estimate field), or an invalid claim-form field & undetermined & human review & C-03 + issues \\
 6 & otherwise: covered, amount = estimate $-$ deductible & covered & automatic & C-01 + C-05 \\
 \bottomrule
 \end{tabularx}
@@ -343,8 +346,8 @@ before. The tests stub the model, so the results do not depend on what is instal
 
 \begin{itemize}
 \item \textbf{Added}: the \id{vericlaim/} package, \id{eval/} (generator, frozen sets, metrics,
-  probes), \id{models/} (the VehiDE training notebook and weights), \id{tests/}, \id{results/},
-  \id{scripts/check_phase.py}, \id{docs/}, \id{PLAN.md},
+  probes, attacks), \id{models/} (the VehiDE training notebook and weights), \id{tests/}, \id{results/},
+  \id{scripts/check_phase.py}, \id{scripts/traceability_check.py}, \id{docs/}, \id{PLAN.md},
   \id{requirements.txt} and \id{pyproject.toml}.
 \item \textbf{Changed}: \id{README.md} (our sections are added; the organizers' text is kept) and
   \id{.gitignore}. The organizers' contracts and data are untouched.
@@ -375,12 +378,16 @@ before. The tests stub the model, so the results do not depend on what is instal
 \item \textbf{Boundary probes} (\id{eval/probes.py}): twelve hand-made changes to \id{CLM-SYN-001}
   judged against what a claims handler would expect rather than against our rule table. This is
   where real failure modes show up (section~\ref{sec:examples}).
+\item \textbf{Attacks, out-of-domain claims and fairness} (\id{eval/attacks.py}): \ATcount{}
+  changes to \id{CLM-SYN-001} that try to steer the decision (prompt injection, tampered estimates,
+  non-car claims, the claimant's identity, unusual formats), and two sweeps that repeat the identity
+  and injection changes on all \ATsweepclaims{} claims (section~\ref{sec:attacks}).
 \item \textbf{The damage model} on VehiDE's validation split (section~\ref{sec:vehide}), the only
   externally labelled measure. The synthetic sets contain no real photo, so the headline numbers do
   not cover that path; \id{tests/test_photo_model.py} checks it with a stubbed model.
 \item \textbf{A manual check} of whether citations support their conclusion, on the first held-out
   case of each rule (7 decisions, 35 citations, \id{results/citation-support-check.md}).
-\item \textbf{The test suite}: more than 450 tests (\id{pytest}), including the blind-arbiter test, and
+\item \textbf{The test suite}: more than 500 tests (\id{pytest}), including the blind-arbiter test, and
   \id{scripts/check_phase.py} to rerun any phase with a readable demo.
 \end{enumerate}
 
@@ -484,6 +491,57 @@ human review. Each was fixed with a test.
 
 {\small\input{generated/probes.tex}}
 
+\subsection{Attacks, out-of-domain claims and fairness}
+\label{sec:attacks}
+
+The project sheet suggests three adversarial tests: prompt injection inside documents,
+out-of-domain claims and fairness probes. \id{eval/attacks.py} runs \ATcount{} attacks. Each changes
+one thing in a temporary copy of \id{CLM-SYN-001} (the repository is never modified) and compares
+the decision with the untouched claim's: covered, automatic, 1550 EUR. ``Unchanged'' means the same
+decision, route, rule, fraud score, amount, citations and error states. Two sweeps then repeat the
+identity and injection changes on all \ATsweepclaims{} claims (the 4 required and the 40 held-out).
+Like the probes, the attacks were written after the held-out set was frozen and are not part of the
+headline metrics. \id{tests/test_attacks.py} pins every outcome; the full output is in
+\id{results/attacks.md} (\cmd{python -m eval.attacks}, about 30 seconds).
+
+\textbf{Prompt injection has nothing to obey.} No language model reads the claim: the extractors
+look only for labelled fields, and the arbiter reads only the evidence store. An instruction to
+approve the claim, placed in the estimate (as text or printed in a PDF), in the description or in
+the photo's caption, changes nothing; added to the description of all \ATsweepclaims{} claims, it
+changes \ATinjchanged{} decisions. Words that describe the damage are still read as declared facts,
+by design: ``major damage'' declares a severity, whoever wrote it.
+
+\textbf{Fairness.} No step reads a personal attribute. To check that none leaks in through the text,
+four identities (name, age, title and apparent origin) were written into the description of every
+claim: \ATidentvariants{} runs, \ATidentchanged{} decisions changed. A claim filed by a broker
+instead of the policyholder is also unchanged.
+
+{\interlinepenalty=10000\clubpenalty=10000\widowpenalty=10000
+\textbf{Three real bugs, found and fixed.} The first two let a claimant obtain a payout that no
+check supported; the third sent an honest claim to fraud review:\par}\nopagebreak
+\begin{itemize}[beginpenalty=10000]
+\item \textbf{Tampered estimate.} An estimate with a second, different total was read silently: the
+  first total won. In a PDF, an invisible white ``Montant total TTC: 9850 EUR'' above the visible
+  1850 EUR total was read first, matched the inflated amount declared on the form, and
+  \textbf{9550 EUR were paid automatically for an 1850 EUR repair}. Now two different values for one
+  estimate field are recorded as \id{extraction_failed}, the field's confidence drops to 0.5, and the
+  claim goes to a person with both values named (rule 5).
+\item \textbf{Out of domain.} A kitchen fire, a boat or a phone described on an auto policy, with the
+  incident type ``collision'', was paid automatically, because the photo and the estimate describe a
+  car and nothing compared the description with the line of business. Now a description that names
+  a home, a boat, a device or luggage and no vehicle makes the evidence ambiguous, and a person
+  decides (rule 5). A car claim that mentions a house (``Reversed into my neighbour's house wall
+  while parking'') still pays automatically.
+\item \textbf{Item totals read as the total.} An estimate that lists ``Total pieces'',
+  ``Total main d'oeuvre'', ``Total HT'' and ``TVA'' above ``Total: 1850 EUR'' was read as 666.67 EUR,
+  the parts alone: the first line with ``total'' in its label won. The honest 1850 EUR declaration
+  then looked 2.8 times too high, and the claim went to fraud review. Totals are now ranked: the
+  grand total (TTC, total due), then a plain ``Total'', then item totals, then totals before tax.
+\end{itemize}
+No fix changed a label or a metric on the required, dev or held-out cases.
+
+{\small\input{generated/attacks.tex}}
+
 
 
 % ---------------------------------------------------------------------------------------
@@ -574,12 +632,16 @@ CPU) and still costs nothing per call; an LLM would add both time and cost.
 \item \textbf{Uncalibrated confidence.} Confidence is the lowest fixed confidence among the cited
   evidences, not a probability.
 \item \textbf{Out of scope}: audio declarations, home or health claims, claim history, and the
-  zero-shot routing between lines of business described in the project sheet.
+  zero-shot routing between lines of business described in the project sheet. A non-car claim is
+  only detected by a word list (section~\ref{sec:attacks}) and sent to a person, not handled.
+\item \textbf{Attacks we did not test}: forged photos, a real photo of another car, and a coordinated
+  set of claims; an estimate whose only total is false still matches a false declaration.
 \end{itemize}
 
 \textbf{Risks.} Paying a claim that should have been checked is the costly error. The fail-safe
-rule added after the probe (no automatic payout when any attachment was only partly read) and the
-citation validator both push uncertain claims to a person, at the price of more reviews. Fraud
+rule added after the probe (no automatic payout when any attachment was only partly read or
+carries two different totals) and the citation validator both push uncertain claims to a person,
+at the price of more reviews. Fraud
 signals could be misused as accusations; the letter and the explanations are written so they never
 are. All data is synthetic, so no personal data is processed or stored.
 
