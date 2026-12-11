@@ -10,9 +10,9 @@ cannot settle goes to a person. It has every item of the brief's advanced level:
 parallel orchestration (the four specialists run at the same time), the blind arbiter, and a review
 portal with an evaluation dashboard ([portal/](portal/)).
 
-<img src="docs/portal.gif" width="820" alt="The review portal in six steps: the claims queue, a fraud-review claim file with its checked citations, a changed claim run again, and the evaluation page">
+<img src="docs/portal.gif" width="820" alt="The review portal in seven steps: a claim decided live with a 3D car marking each source's damage zone, the fraud-review claim file, the sources compared, the evidence trail, what would change the decision, an attack run live, and the final test with its intervals">
 
-_The [review portal](#review-portal), on the synthetic claims: open a claim, read why, check every citation, change the claim and run it again, see the metrics._
+_The [review portal](#review-portal), on the synthetic claims: see where each source places the damage, read why, follow every citation to its file line, see what would change the decision, run an attack live, check the metrics._
 
 **At a glance** (from `results/`; `tests/test_readme.py` checks every number below against those files)
 
@@ -147,17 +147,26 @@ pip install -r portal/requirements.txt    # requirements.txt + Streamlit
 streamlit run portal/app.py               # opens http://localhost:8501
 ```
 
-![The claims queue with the fraud-review claim CLM-SYN-003 open](docs/portal.png)
+![Compare sources on CLM-SYN-003: a 3D car with the claim form, repair estimate, photo and policy panels, each quoting the file line it was read from](docs/portal.png)
 
+- **Overview**: one claim decided live when the page opens, a 3D car (drawn by the portal itself, no
+  library, no network) marking where each source places the damage, and the headline figures read
+  from `results/`.
 - **Claims queue**: the required cases, the held-out and dev sets or the sample claim, each run live,
   with the route, fraud score, rule and whether it matches its label. Select a row to open the claim file.
 - **Claim file**: the decision and why; every citation opens on the evidence it names or the contract
   clause; the claim form, photo and estimate; fraud signals and consistency issues with their evidence
   ids; the full EvidenceStore by agent; the pipeline trace and error states; the draft letter; the
-  decision JSON. A claim sent to a person gets a reviewer form; the log can be downloaded.
+  decision JSON. A claim sent to a person gets a reviewer form; the log can be downloaded. Also in the
+  claim file: a replay of the run step by step from its trace; **Compare sources** (the 3D car, or 2D,
+  with one panel per source quoting the line it was read from); the **evidence trail** from the
+  decision to the rule, the citation and its file line; **tamper with this claim**; and **what would
+  change this?**, each change run through the real pipeline.
 - **Test a claim**: change a required case (date, type, description, amount, policy, the estimate text,
   remove or upload a photo) and see what changes in the decision. It runs on a temporary copy of
   `data/`; the repository is never modified.
+- **Attack lab**: the stored attacks (injection, tampering, out-of-domain claims, identity) with their
+  verdicts; any of them can be run live, with the untouched and attacked decisions side by side.
 - **Evaluation**: the held-out metrics, the final test with its 95 % intervals, routes, fraud confusion
   matrix, time per step, the degraded inputs, the 21 attacks and the VehiDE model, read from `results/`.
 
