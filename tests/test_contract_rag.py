@@ -160,6 +160,29 @@ def test_unknown_incident_type():
     assert cov["status"] == "unknown" and cov["clause_id"] is None
 
 
+
+@pytest.mark.parametrize("incident_type", ["theft", "glass"])
+def test_a_coverage_line_without_a_clause_is_unknown(incident_type):
+    """The policy lists theft and glass, but the contract has only a collision clause. BM25 still returned
+    C-01 (through words like "covered") and the claim was paid under it; found by a jury-style audit."""
+    result = synthetic("CLM-SYN-001")
+    result.claim.incident.type = incident_type
+    cov = check(build(result), "coverage")
+    assert cov["status"] == "unknown" and cov["clause_id"] is None
+    assert "no contract clause grants it" in cov["reason"]
+
+
+@pytest.mark.parametrize("incident_type", ["theft", "glass"])
+def test_a_claim_without_a_contract_clause_goes_to_a_person(incident_type):
+    from vericlaim import orchestrator
+
+    result = synthetic("CLM-SYN-001")
+    result.claim.incident.type = incident_type
+    d = orchestrator.run(result).decision
+    assert (d.coverage_decision, d.route, d.rule) == ("undetermined", "human_review", 0)
+    assert "C-01" not in d.citations and d.eligible_amount_eur is None
+
+
 def test_missing_policy_gives_unknown_coverage_without_crashing():
     result = synthetic("CLM-SYN-001")
     result.claim.policy = None
