@@ -139,6 +139,35 @@ def test_a_tested_claim_keeps_its_sources_after_the_copy_is_deleted():
     assert rows["ev-pdf-estimate-amount"]["Read from the file"] == "Montant total TTC: 1850 EUR"
 
 
+def test_a_form_field_points_to_its_line_in_the_file(required):
+    """CLM-SYN-003's incident date is shown with the line of claims.json that really holds 2026-11-25."""
+    view = R.sources_for(required["CLM-SYN-003"])["ev-form-incident-date"]
+    assert view.location == f"line {view.line_no} (/incident/date)"
+    lines = (R.REQUIRED / "claims.json").read_text(encoding="utf-8").splitlines()
+    assert '"date": "2026-11-25"' in lines[view.line_no - 1]
+
+
+@pytest.mark.parametrize("name", ["Required cases (4)", "Held-out set (40)"])
+def test_every_json_field_line_holds_its_value(name):
+    seen = 0
+    for run in R.run_dataset(R.DATASETS[name]):
+        for ev in run.result.store.evidences:
+            view = R.sources_for(run)[ev.evidence_id]
+            if view.kind != "value":
+                continue
+            assert view.line_no, ev.source_ref
+            text = R._resolve(ev.source_ref.partition("#")[0], run.folder).read_text(encoding="utf-8")
+            line = text.splitlines()[view.line_no - 1]
+            if view.excerpt.startswith("{"):  # a policy's effective dates: the line of effective_from
+                want = '"effective_from"'
+            else:  # the key on that line, and a one-line value in full (a list may continue below)
+                key, value = view.excerpt.split(": ", 1)
+                want = view.excerpt if value[0] not in "[{" else f"{key}: {value[0]}"
+            assert want in line, (ev.source_ref, view.line_no, line)
+            seen += 1
+    assert seen >= 20
+
+
 def test_the_trail_goes_from_the_decision_to_the_line(required):
     assert R.trail(required["CLM-SYN-003"], "ev-pdf-estimate-date") == [
         "Decision: undetermined", "Rule 4", "ev-pdf-estimate-date", "repair-estimate.txt · line 'Date du devis'"]
@@ -173,6 +202,18 @@ def test_landing_numbers_come_from_results():
     assert numbers[1][0] == str(files["metrics"]["splits"]["heldout"]["decision"]["decisions_with_invalid_citation"])
     fraud = files["final"]["fraud_high"]["recall"]
     assert numbers[2][:2] == (f"{fraud['k']} / {fraud['n']}", "fraud cases flagged")
+
+
+def test_impact_uses_the_readme_formula_on_the_final_test():
+    final = R.load_results()["final"]
+    auto = final["routes"]["automatic"]["precision"]
+    for minutes, hours in ((10, 58), (30, 175), (60, 350)):  # the README's and the report's numbers
+        imp = R.impact(final, minutes)
+        assert imp["hours_per_1000"] == hours == round(1000 * auto["n"] / final["cases"] * minutes / 60)
+    assert (imp["automatic"], imp["cases"], imp["to_a_person"]) == (auto["n"], final["cases"], final["cases"] - auto["n"])
+    assert imp["wrong_automatic"] == auto["n"] - auto["k"] == 0
+    assert imp["mean_ms"] == final["latency_ms"]["mean"] and imp["cost_eur"] == 0
+    assert R.impact(None, 30) is None
 
 
 def test_the_car_has_a_shape_for_every_zone_and_marks_each_source():
@@ -315,6 +356,10 @@ def test_every_page_renders_without_error():
         if page == "Evaluation":
             cases = R.load_results()["final"]["cases"]
             assert f"Final test: {cases} fresh cases, drawn once" in [s.value for s in at.subheader]
+            at.slider(key="impact-minutes").set_value(60).run()
+            assert not at.exception
+            hours = R.impact(R.load_results()["final"], 60)["hours_per_1000"]
+            assert f"{hours:,}" in [m.value for m in at.metric]
 
 
 @pytest.mark.skipif(not HAS_STREAMLIT, reason="the portal needs: pip install -r portal/requirements.txt")

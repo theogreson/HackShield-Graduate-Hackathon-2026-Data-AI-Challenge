@@ -52,6 +52,7 @@ class SourceView:
     location: str  # the field, label, clause or zone inside the file
     excerpt: str | None  # the line or value read from the file; None when it cannot be read back
     kind: str  # value (JSON field) | line (estimate) | clause (contract) | pixels (photo) | file
+    line_no: int | None = None  # for a JSON field: the line of the file that holds its value
 
 
 @dataclass
@@ -493,6 +494,38 @@ def _json_value(doc: Any, pointer: str) -> Any:
     return doc
 
 
+def json_lines(text: str) -> dict[str, int]:
+    """The line (from 1) where each JSON pointer's value starts in ``text``: {"/2/incident/date": 21, ...}."""
+    decoder, where = json.JSONDecoder(), {}
+
+    def skip(i: int) -> int:
+        while i < len(text) and text[i] in " \t\r\n":
+            i += 1
+        return i
+
+    def value(i: int, pointer: str) -> int:
+        i = skip(i)
+        where[pointer] = text.count("\n", 0, i) + 1
+        if text[i] in "{[":
+            close, n = ("}" if text[i] == "{" else "]"), 0
+            i = skip(i + 1)
+            while text[i] != close:
+                if close == "}":
+                    key, i = decoder.raw_decode(text, i)
+                    i = skip(skip(i) + 1)  # past the colon
+                    part = str(key).replace("~", "~0").replace("/", "~1")
+                else:
+                    part, n = str(n), n + 1
+                i = skip(value(i, f"{pointer}/{part}"))
+                if text[i] == ",":
+                    i = skip(i + 1)
+            return i + 1
+        return decoder.raw_decode(text, i)[1]
+
+    value(0, "")
+    return where
+
+
 def _line_with(text: str, label: str) -> str | None:
     import unicodedata
 
@@ -513,21 +546,33 @@ def source_view(ref: str | None, folder: Path | None = None) -> SourceView:
     suffix = Path(path_part).suffix.lower()
     try:
         if suffix == ".json" and path is not None:
-            doc = json.loads(path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8")
+            doc, lines = json.loads(text), json_lines(text)
+
+            def at(pointer: str) -> tuple[str, int | None]:  # "line 21 (/incident/date)"
+                line = lines.get(pointer)
+                return (f"line {line}" if line else ""), line
+
             if name == "policies.json" and "/" in fragment:  # "POL-ID/field"
                 policy_id, _, field = fragment.partition("/")
-                policy = next(p for p in doc if p.get("policy_id") == policy_id)
+                index, policy = next((i, p) for i, p in enumerate(doc) if p.get("policy_id") == policy_id)
                 if field == "effective_dates":
                     value = {k: policy.get(k) for k in ("effective_from", "effective_to")}
-                    return SourceView(name, f"{policy_id} effective dates", json.dumps(value), "value")
-                return SourceView(name, f"{policy_id} / {field}", f'"{field}": {json.dumps(policy.get(field))}', "value")
-            parts = [p for p in fragment.split("#") if p]  # "/0", "/incident/date" or "/incident/date"
+                    line, n = at(f"/{index}/effective_from")
+                    return SourceView(name, f"{line} ({policy_id} effective dates)" if n else f"{policy_id} effective dates",
+                                      json.dumps(value), "value", n)
+                line, n = at(f"/{index}/{field}")
+                return SourceView(name, f"{line} ({policy_id} / {field})" if n else f"{policy_id} / {field}",
+                                  f'"{field}": {json.dumps(policy.get(field))}', "value", n)
+            parts = [p for p in fragment.split("#") if p]  # "/0", "/incident/date" or "/2#/incident/date"
             value = doc
             for p in parts:
                 value = _json_value(value, p)
             field = parts[-1].rsplit("/", 1)[-1] if parts else name
             where = parts[-1] if parts else "whole file"
-            return SourceView(name, where, f'"{field}": {json.dumps(value, ensure_ascii=False)}', "value")
+            line, n = at("".join(parts)) if parts else ("", None)
+            return SourceView(name, f"{line} ({where})" if n else where,
+                              f'"{field}": {json.dumps(value, ensure_ascii=False)}', "value", n)
         if suffix == ".md":
             clause = clauses().get(fragment)
             if clause:
@@ -711,6 +756,22 @@ def attack_base() -> RunResult:
 
 
 # --- landing ----------------------------------------------------------------------------------
+
+
+def impact(final: dict[str, Any] | None, minutes: float) -> dict[str, Any] | None:
+    """What the final test could mean for a claims team: the README's and the report's formula (an illustration).
+
+    Measured: the claims decided without a person, the wrong ones among them, the time per claim. Assumed, by the
+    reader: the minutes a person needs to read such a claim from scratch. Hours per 1,000 claims =
+    1,000 x share decided without a person x minutes / 60.
+    """
+    if not final:
+        return None
+    precision, cases = final["routes"]["automatic"]["precision"], final["cases"]
+    auto = precision["n"]
+    return {"cases": cases, "automatic": auto, "automatic_share": auto / cases, "to_a_person": cases - auto,
+            "wrong_automatic": precision["n"] - precision["k"], "mean_ms": final["latency_ms"]["mean"],
+            "cost_eur": 0, "minutes": minutes, "hours_per_1000": round(1000 * auto / cases * minutes / 60)}
 
 
 def headline_numbers(files: dict[str, Any]) -> list[tuple[str, str, str]]:
