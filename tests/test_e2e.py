@@ -87,6 +87,29 @@ def test_run_writes_one_file_per_claim_without_local_paths(tmp_path):
     assert not re.search(rf'[\\/]{re.escape(Path.home().name)}(?:[\\/"]|$)', text)
 
 
+
+@pytest.mark.parametrize("argv", [["run", str(REPO_ROOT / "data/sample-claim"), "-v"],
+                                  ["-v", "run", str(REPO_ROOT / "data/sample-claim")]])
+def test_verbose_flag_before_or_after_the_command(argv, tmp_path, capsys):
+    """The README says "add -v": it works after the command as well as before it."""
+    assert main([*argv, "--out", str(tmp_path)]) == 0
+    assert "CLM-DEMO-001" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("command", ["run", "demo"])
+def test_a_path_that_does_not_exist_is_a_clear_error(command, tmp_path, capsys):
+    """A typo in the path used to be decided as a claim called UNKNOWN; now it is an error."""
+    assert main([command, str(tmp_path / "nowhere")]) == 2
+    assert "no such file or folder" in capsys.readouterr().err
+    assert not list(tmp_path.iterdir())
+
+
+def test_an_empty_dataset_says_so(tmp_path, capsys):
+    (tmp_path / "claims.json").write_text("[]", encoding="utf-8")
+    assert main(["run", str(tmp_path), "--out", str(tmp_path / "out")]) == 1
+    assert "no claim in" in capsys.readouterr().err
+
+
 def test_run_synthetic_reports_a_case_that_did_not_run(tmp_path, capsys):
     ds = copy_dataset(tmp_path)
     expected = json.loads((ds / "expected-results.json").read_text(encoding="utf-8"))

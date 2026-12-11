@@ -35,8 +35,15 @@ def cmd_run(args: argparse.Namespace) -> int:
     from vericlaim import orchestrator
     from vericlaim.results import write_run
 
+    if not Path(args.path).exists():
+        print(f"no such file or folder: {args.path}", file=sys.stderr)
+        return 2
     out, used = Path(args.out), set()
-    for result in orchestrator.run_path(args.path):
+    results = orchestrator.run_path(args.path)
+    if not results:
+        print(f"no claim in {args.path}", file=sys.stderr)
+        return 1
+    for result in results:
         path = write_run(result, out, used)
         print(_summary(result))
         print(f"  -> {display_path(path)}")
@@ -94,6 +101,9 @@ def cmd_demo(args: argparse.Namespace) -> int:
 
     color = use_color() and not args.no_color
     if args.path:
+        if not Path(args.path).exists():
+            print(f"no such file or folder: {args.path}", file=sys.stderr)
+            return 2
         results = [(None, r) for r in orchestrator.run_path(args.path)]
         if args.claim:
             results = [(t, r) for t, r in results if r.claim_id in args.claim]
@@ -113,19 +123,24 @@ def cmd_demo(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m vericlaim", description=__doc__.split("\n\n")[0])
     parser.add_argument("-v", "--verbose", action="store_true", help="show warnings (rejected outputs, retries)")
+    # -v is accepted after the command too (python -m vericlaim run <path> -v); SUPPRESS keeps a -v given
+    # before the command from being reset by the subcommand's default
+    verbose = argparse.ArgumentParser(add_help=False)
+    verbose.add_argument("-v", "--verbose", action="store_true", default=argparse.SUPPRESS,
+                         help="show warnings (rejected outputs, retries)")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_run = sub.add_parser("run", help="run one claim, or every claim of a dataset folder")
+    p_run = sub.add_parser("run", parents=[verbose], help="run one claim, or every claim of a dataset folder")
     p_run.add_argument("path", help="claim folder, claim JSON, or dataset folder with claims.json")
     p_run.add_argument("--out", default=str(DEFAULT_OUT))
     p_run.set_defaults(func=cmd_run)
 
-    p_syn = sub.add_parser("run-synthetic", help="the 4 required cases + perturbations; writes the report")
+    p_syn = sub.add_parser("run-synthetic", parents=[verbose], help="the 4 required cases + perturbations; writes the report")
     p_syn.add_argument("--dataset", default=str(DEFAULT_DATASET))
     p_syn.add_argument("--out", default=str(DEFAULT_OUT))
     p_syn.set_defaults(func=cmd_run_synthetic)
 
-    p_demo = sub.add_parser("demo", help="readable walk-through: agents -> evidence ids -> decision (writes nothing)")
+    p_demo = sub.add_parser("demo", parents=[verbose], help="readable walk-through: agents -> evidence ids -> decision (writes nothing)")
     p_demo.add_argument("path", nargs="?", help="claim folder, claim JSON or dataset (default: the 3 demo cases)")
     p_demo.add_argument("--claim", action="append", help="with a dataset path: only this claim id (repeatable)")
     p_demo.add_argument("--case", action="append", choices=("normal", "suspect", "missing-file"),

@@ -183,6 +183,11 @@ def load_contract(path: str | Path = DEFAULT_CONTRACT) -> Contract:
 # --- agent ----------------------------------------------------------------------
 
 
+def _names_coverage(clause: Clause, coverage: str) -> bool:
+    """True when the clause names every word of the coverage line ('collision_damage': collision, damage)."""
+    return set(tokenize(_words(coverage))) <= set(tokenize(f"{clause.title} {clause.text}"))
+
+
 def _words(label: str) -> str:
     return label.replace("_", " ")
 
@@ -239,6 +244,11 @@ def run(_claim: Any, store: EvidenceStore, contract_path: str | Path = DEFAULT_C
         query = template.format(type=_words(incident_type or ""), coverage=_words(required or ""))
         if hit := contract.search(query, TOPIC_POLARITY.get(topic)):
             hits[topic] = hit
+
+    # BM25 always returns its best clause, even one about something else: a theft claim used to retrieve
+    # the collision clause through words like "covered". A coverage clause must name the coverage it grants.
+    if "coverage" in hits and not _names_coverage(hits["coverage"].clause, required):
+        del hits["coverage"]
 
     # Negation-aware check of the retrieved exclusion, before anything is written.
     exclusion = hits.get("exclusion")
@@ -298,8 +308,12 @@ def run(_claim: Any, store: EvidenceStore, contract_path: str | Path = DEFAULT_C
         coverage_check("unknown", None,
                        f"No coverage line is known for incident type '{incident_type}'; a human must decide.",
                        sources)
+    elif required in policy_coverage and not coverage_hit:
+        coverage_check("unknown", None,
+                       f"The policy lists '{required}' coverage, but no contract clause grants it, so its "
+                       f"conditions are unknown; a human must decide.", sources)
     elif required in policy_coverage:
-        clause_id = coverage_hit.clause.clause_id if coverage_hit else None
+        clause_id = coverage_hit.clause.clause_id
         note = f" {why}" if why else ""
         coverage_check("in_scope", clause_id,
                        f"'{incident_type}' needs '{required}', which the policy covers ({', '.join(policy_coverage)})."
