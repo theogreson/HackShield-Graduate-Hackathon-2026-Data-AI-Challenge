@@ -39,7 +39,9 @@ VehiDE's are the only labels we did not write.
 | [results/synthetic-test-results.md](results/synthetic-test-results.md) | the 4 required cases and 7 perturbations |
 | [results/attacks.md](results/attacks.md) | 21 attacks: prompt injection, tampered estimates, non-car claims, the claimant's identity, other layouts |
 | [results/example-decision.json](results/example-decision.json) | one decision file (`CLM-SYN-001`) |
-| [portal/app.py](portal/app.py) | the review portal: claims queue, claim files with clickable citations, "test a claim", metrics ([below](#review-portal)) |
+| [portal/app.py](portal/app.py) | the review portal: 3D source comparison, evidence trail, what-ifs, attack lab, metrics ([below](#review-portal)) |
+| [MODEL_CARD.md](MODEL_CARD.md) | the decision pipeline and the VehiDE damage model: intended use, performance, limits, licence |
+| [DATA_CARD.md](DATA_CARD.md) | every dataset: origin, splits, what it can and cannot measure, privacy |
 | [SUBMISSION.md](SUBMISSION.md) | the checklist, with our answers to the defense questions |
 | [Demo video (3 min)](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing) | a suspicious claim, a missing file, a real photo read by our damage model, the traceability check |
 | [docs/demo-script.md](docs/demo-script.md) | the 5–8 minute demo |
