@@ -256,6 +256,15 @@ def test_the_3d_car_shows_a_zone_mismatch():
     assert {t["zone"] for t in data["tags"]} >= {"trunk"}
 
 
+def test_the_3d_car_carries_its_evidence_cards(required):
+    from portal.scene import car_scene_html
+
+    run = required["CLM-SYN-003"]
+    page = car_scene_html(_readings(run.result.store), cards=R.car_cards(run))
+    assert page.count('class="card ') == 4 and "Zone: aile avant gauche et portiere avant gauche" in page
+    assert '"source":"estimate","zone":"front_left_fender"' in page
+
+
 def test_the_3d_car_works_offline():
     from portal.scene import car_scene_html
 
@@ -263,6 +272,20 @@ def test_the_3d_car_works_offline():
     assert "http:" not in page and "https:" not in page and " src=" not in page
     with pytest.raises(ValueError):
         car_scene_html({"photo": ["hood"]}, focus="witness")
+
+
+def test_cards_beside_the_car_quote_their_files(required):
+    cards = {c.source: c for c in R.car_cards(required["CLM-SYN-003"])}
+    assert cards["estimate"].quote == "Zone: aile avant gauche et portiere avant gauche"
+    assert cards["estimate"].zones == ["front_left_fender", "front_left_door"] and cards["estimate"].flagged
+    assert "major damage" in cards["form"].says and cards["form"].flagged
+    assert cards["photo"].says == "front-left door, moderate damage"
+    assert cards["policy"].says == "collision covered (C-01)"
+
+
+def test_a_photo_without_damage_is_not_read_back_as_damage(required):
+    photo = {c.source: c for c in R.car_cards(required["CLM-SYN-002"])}["photo"]
+    assert photo.says == "no damage visible" and photo.quote.endswith("no damage marked")
 
 
 def test_every_page_renders_without_error():

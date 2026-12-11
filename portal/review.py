@@ -562,6 +562,11 @@ def _zone_ids() -> set[str]:
 def sources_for(run: ClaimRun) -> dict[str, SourceView]:
     if run.sources is None:
         run.sources = {e.evidence_id: source_view(e.source_ref, run.folder) for e in run.result.store.evidences}
+        for e in run.result.store.evidences:  # a photo's reference names the view; say so when no damage was found
+            view = run.sources[e.evidence_id]
+            if view.kind == "pixels" and e.attributes.get("damage_found") is False:
+                run.sources[e.evidence_id] = SourceView(view.file, view.location,
+                                                        "pixel analysis (text removed first): no damage marked", "pixels")
     return run.sources
 
 
@@ -824,3 +829,91 @@ def tamper_verdict(base: RunResult, after: RunResult) -> tuple[str, str]:
     if a.needs_human_review and not b.needs_human_review:
         return "ok", f"Caught: {headline(a, after.store)}"
     return "ok", f"No more money paid. {headline(a, after.store)}"
+
+
+# --- evidence cards around the 3D car ---------------------------------------------------------
+
+
+@dataclass
+class CarCard:
+    """One source, as a card beside the car: what it says and the line it was read from."""
+
+    source: str  # form | estimate | photo | policy
+    title: str
+    says: str
+    quote: str | None  # the line or value read back from the file
+    where: str  # file and place inside it
+    evidence_id: str | None
+    zones: list[str]  # the zones it names, for the line drawn to the car
+    flagged: bool  # the pipeline found a contradiction that names this source
+
+
+CARD_TITLES = {"form": "Claim form", "estimate": "Repair estimate", "photo": "Photo", "policy": "Policy"}
+
+
+def _clip(text: str | None, size: int = 110) -> str | None:
+    if not text:
+        return None
+    text = " ".join(text.split())
+    return text if len(text) <= size else text[: size - 1].rstrip() + "…"
+
+
+def car_cards(run: ClaimRun) -> list[CarCard]:
+    """A card per source, built from the same readings as the comparison table and the read-back citations."""
+    from vericlaim.comparisons import damage_images
+
+    store = run.result.store
+    c = compare_sources(store)
+    views = sources_for(run)
+    flagged = set().union(*c.flagged.values()) if c.flagged else set()
+    readings = {r.source: r for r in c.readings}
+
+    def card(source: str, says: str, evidence_id: str | None, zones: list[str]) -> CarCard:
+        view = views.get(evidence_id) if evidence_id else None
+        return CarCard(source, CARD_TITLES[source], says, _clip(view.excerpt) if view else None,
+                       f"{view.file} · {view.location}" if view else "-", evidence_id, zones, source in flagged)
+
+    out = []
+    r = readings.get("form")
+    if r and r.present:
+        parts = [zones_label(r.zones) if r.zones else "no zone named"]
+        if r.severity:
+            parts.append(f"{r.severity} damage")
+        if r.amount is not None:
+            parts.append(f"{r.amount:,.0f} EUR declared")
+        out.append(card("form", ", ".join(parts), "ev-form-description" if store.has("ev-form-description") else None, r.zones))
+    r = readings.get("estimate")
+    if r and r.present:
+        parts = [zones_label(r.zones) if r.zones else "no zone named"]
+        if r.amount is not None:
+            parts.append(f"{r.amount:,.0f} EUR")
+        if r.date:
+            parts.append(f"dated {r.date}")
+        zone_id = "ev-pdf-estimate-zone" if store.has("ev-pdf-estimate-zone") else None
+        out.append(card("estimate", ", ".join(parts), zone_id or ("ev-pdf-estimate-amount" if store.has("ev-pdf-estimate-amount") else None), r.zones))
+    else:
+        out.append(CarCard("estimate", CARD_TITLES["estimate"], "not provided", None, "-", None, [], "estimate" in flagged))
+    r = readings.get("photo")
+    photos = damage_images(store)
+    if r and r.present and photos:
+        parts = [zones_label(r.zones) if r.zones else "no zone found"]
+        if r.severity:
+            parts.append(f"{r.severity} damage")
+        out.append(card("photo", ", ".join(parts), photos[0].evidence_id, r.zones))
+    else:
+        from vericlaim.schemas import SourceType
+
+        images = store.by_source(SourceType.IMAGE)
+        if images:  # a photo was sent, it just shows no damage
+            out.append(card("photo", "no damage visible", images[0].evidence_id, []))
+        else:
+            out.append(CarCard("photo", CARD_TITLES["photo"], "no photo sent", None, "-", None, [], "photo" in flagged))
+    check = store.get("ev-contract-coverage-check") if store.has("ev-contract-coverage-check") else None
+    if check is not None:
+        a = check.attributes
+        status = {"in_scope": f"{a.get('incident_type', 'incident')} covered", "excluded": "excluded by the policy",
+                  "not_in_policy": "not in the policy's coverage"}.get(a.get("status"), "coverage not established")
+        says = f"{status.replace('_', ' ')} ({a.get('clause_id')})" if a.get("clause_id") else status
+        policy = card("policy", says, "ev-policy-coverage" if store.has("ev-policy-coverage") else None, [])
+        out.append(CarCard(**{**policy.__dict__, "evidence_id": "ev-contract-coverage-check"}))
+    return out

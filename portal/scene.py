@@ -213,11 +213,32 @@ def scene_data(readings: dict[str, list[str]], labels: dict[str, str] | None = N
             "colors": SOURCE_COLORS, "yaw": round(_facing_yaw(every), 3)}
 
 
+CARD_COLORS = {**SOURCE_COLORS, "policy": "#c9d4ea"}
+CARD_PLACES = {"form": "tl", "estimate": "tr", "photo": "br", "policy": "bl"}
+
+
+def _cards_html(cards: list) -> str:
+    """The evidence cards around the car; every text is escaped here, the script only moves them."""
+    out = []
+    for c in cards:
+        flag = '<span class="flag">contradiction</span>' if c.flagged else ""
+        quote = f"<q>{escape(c.quote)}</q>" if c.quote else ""
+        ident = f" · {escape(c.evidence_id)}" if c.evidence_id else ""
+        out.append(f'<article class="card {CARD_PLACES[c.source]}" data-src="{c.source}" style="--c:{CARD_COLORS[c.source]}" '
+                   f'tabindex="0"><h5><i></i>{escape(c.title)}{flag}</h5><p>{escape(c.says)}</p>{quote}'
+                   f"<small>{escape(c.where)}{ident}</small></article>")
+    return "".join(out)
+
+
 def car_scene_html(readings: dict[str, list[str]], labels: dict[str, str] | None = None,
-                   focus: str | None = None, height: int = 360, legend: bool = True) -> str:
-    """A self-contained page (no external file or call) with the car, ready for components.html."""
+                   focus: str | None = None, height: int = 360, legend: bool = True, cards: list | None = None) -> str:
+    """A self-contained page (no external file or call) with the car, ready for components.html.
+
+    ``cards`` (review.CarCard) are placed around the car, each joined by a line to the zone it names.
+    """
     data = scene_data(readings, labels, focus)
     data["legend"] = legend
+    data["cards"] = [{"source": c.source, "zone": next((z for z in c.zones if expand(z)), None)} for c in cards or []]
     described = "; ".join(f"{SOURCE_LABELS[s]}: {', '.join(labels.get(z, z) if labels else z for z in zones) or 'nothing'}"
                           for s, zones in readings.items() if s in SOURCE_LABELS)
     keys = ""
@@ -236,6 +257,7 @@ def car_scene_html(readings: dict[str, list[str]], labels: dict[str, str] | None
     return (_PAGE.replace("__HEIGHT__", str(height))
             .replace("__LABEL__", escape(f"3D view of the car. {described}", quote=True))
             .replace("__KEYS__", keys)
+            .replace("__CARDS__", _cards_html(cards or []))
             .replace("__DATA__", payload))
 
 
@@ -250,8 +272,22 @@ canvas:focus-visible{box-shadow:inset 0 0 0 3px #f6cf3f;border-radius:10px}
 .keys i{display:inline-block;width:.7rem;height:.7rem;border-radius:2px;margin-right:.4rem;vertical-align:-.05rem;box-shadow:0 0 8px currentColor}
 .keys .dim{opacity:.4}
 .keys .hint{margin-left:auto;opacity:.75}
+.stage{position:relative}
+.card{position:absolute;width:228px;box-sizing:border-box;background:rgba(8,16,34,.9);border:1px solid rgba(150,175,225,.25);
+  border-left:3px solid var(--c);border-radius:10px;padding:8px 11px 9px;font-size:12px;color:#93a3c6;
+  transition:opacity .2s,box-shadow .2s;cursor:default;outline:none}
+.card h5{margin:0 0 3px;font:600 11.5px system-ui,"Segoe UI",sans-serif;color:var(--c);display:flex;gap:6px;align-items:center}
+.card h5 i{width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.card .flag{margin-left:auto;color:#ff8a8d;border:1px solid rgba(255,90,95,.5);border-radius:999px;padding:0 6px;font-size:10.5px;font-weight:600}
+.card p{margin:0 0 5px;color:#f4f7fd;font:600 13px/1.3 system-ui,"Segoe UI",sans-serif}
+.card q{display:block;font:11.5px/1.4 Consolas,"Cascadia Mono",ui-monospace,monospace;color:#cfd8ec;background:rgba(91,140,255,.09);
+  border-radius:5px;padding:4px 6px;quotes:none;word-break:break-word}
+.card small{display:block;margin-top:5px;font-size:10.5px;color:#7f90b5;word-break:break-word}
+.card.off{opacity:.32} .card.on,.card:focus-visible,.card:hover{box-shadow:0 0 0 1px var(--c),0 0 20px -4px var(--c)}
+.tl{left:8px;top:28px} .tr{right:8px;top:28px} .bl{left:8px;bottom:8px} .br{right:8px;bottom:8px}
+@media (max-width:760px){.card{position:static;width:auto;margin:6px 4px}}
 </style></head><body>
-<canvas id="c" tabindex="0" role="img" aria-label="__LABEL__"></canvas>
+<div class="stage"><canvas id="c" tabindex="0" role="img" aria-label="__LABEL__"></canvas>__CARDS__</div>
 __KEYS__
 <script>
 (function(){
@@ -260,6 +296,7 @@ const cv = document.getElementById('c'), cx = cv.getContext('2d');
 const off = document.createElement('canvas'), ox = off.getContext('2d');
 let drawn = [];
 const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let hover = null, pinned = null;
 let yaw0 = D.yaw, yaw = D.yaw, pitch = 0.32, drag = null, touched = false, t0 = performance.now();
 
 function rgb(h){ return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]; }
@@ -272,6 +309,13 @@ for (const s in D.marks) for (const z of D.marks[s]) (byZone[z] = byZone[z] || [
 const order = ['form','estimate','photo'];
 
 function dent(ctx, it){}
+function hint(w, h){
+  if (!D.legend){
+    cx.font = '12px system-ui, "Segoe UI", Roboto, sans-serif'; cx.fillStyle = 'rgba(147,163,198,0.8)';
+    cx.textAlign = 'right'; cx.fillText(D.cards.length ? 'Drag to turn the car, click a glowing panel' : 'Drag to turn the car', w - 10, 16);
+    cx.textAlign = 'left';
+  }
+}
 function fit(){
   const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   cv.width = Math.round(w*r); cv.height = Math.round(h*r); cx.setTransform(r,0,0,r,0,0);
@@ -321,6 +365,7 @@ function draw(now){
     }
     return list.sort((a,b) => a.depth - b.depth);
   }
+  const F = hover || D.focus;
   function paint(ctx, list, mirror){
     for (const it of list){
       const face = it.face, n = it.n;
@@ -330,8 +375,8 @@ function draw(now){
       col = [col[0]*k, col[1]*k, col[2]*k];
       const lights = (face.zone && byZone[face.zone]) ? order.filter(s => byZone[face.zone].includes(s)) : [];
       if (lights.length){
-        const top = (D.focus && lights.includes(D.focus)) ? D.focus : lights[0];
-        col = mix(col, rgb(D.colors[top]), (D.focus && top !== D.focus) ? 0.25 : pulse);
+        const top = (F && lights.includes(F)) ? F : lights[0];
+        col = mix(col, rgb(D.colors[top]), (F && top !== F) ? 0.25 : pulse);
       }
       ctx.beginPath();
       it.pts.forEach((s,i) => i ? ctx.lineTo(s[0],s[1]) : ctx.moveTo(s[0],s[1]));
@@ -340,10 +385,10 @@ function draw(now){
       if (mirror) continue;
       if (lights.length){
         lights.slice().reverse().forEach((s,i) => {
-          const on = !D.focus || s === D.focus;
+          const on = !F || s === F;
           ctx.save(); if (on){ ctx.shadowColor = D.colors[s]; ctx.shadowBlur = 14; }
           ctx.strokeStyle = css(rgb(D.colors[s]), on ? 1 : 0.35);
-          ctx.lineWidth = (s === D.focus ? 3.4 : 2) + 2*(lights.length - 1 - i);
+          ctx.lineWidth = (s === F ? 3.4 : 2) + 2*(lights.length - 1 - i);
           ctx.stroke(); ctx.restore();
         });
       } else {
@@ -390,6 +435,31 @@ function draw(now){
   // the car itself, far to near
   drawn = panels(false);
   paint(cx, drawn, false);
+  hint(w, h);
+
+  // with cards around the car, each card is joined to the zone it names; the labels are not needed
+  const tagAt = {};
+  D.tags.forEach(tag => {
+    const c = view(tag.at,cy,sy,cp,sp), n = view([tag.n[0],tag.n[1]+0.72,tag.n[2]],cy,sy,cp,sp);
+    const toCam = [-c[0], -c[1], DIST - c[2]], len = Math.hypot(...toCam);
+    const facing = (n[0]*toCam[0] + n[1]*toCam[1] + n[2]*toCam[2]) / len;
+    tagAt[tag.zone] = {s: proj(c,w,h,f), shown: facing >= 0.08 && !(c[2] < -0.35 && facing < 0.6)};
+  });
+  if (D.cards.length){
+    const box = cv.getBoundingClientRect();
+    D.cards.forEach(card => {
+      const el = document.querySelector('.card[data-src="'+card.source+'"]'), at = card.zone && tagAt[card.zone];
+      if (!el || !at || !at.shown || getComputedStyle(el).position !== 'absolute') return;
+      const r = el.getBoundingClientRect(), left = r.left - box.left < w/2;
+      const ax = left ? r.right - box.left : r.left - box.left, ay = r.top - box.top + 16;
+      const on = !F || F === card.source, col = card.source === 'policy' ? [201,212,234] : rgb(D.colors[card.source]);
+      cx.strokeStyle = css(col, on ? 0.75 : 0.2); cx.lineWidth = 1.2;
+      cx.beginPath(); cx.moveTo(ax, ay); cx.lineTo((ax + at.s[0])/2, ay); cx.lineTo(at.s[0], at.s[1]); cx.stroke();
+      cx.fillStyle = css(col, on ? 1 : 0.3); cx.beginPath(); cx.arc(at.s[0], at.s[1], 3.5, 0, Math.PI*2); cx.fill();
+    });
+  }
+  if (!still || drag) requestAnimationFrame(draw);
+  if (D.cards.length) return;
 
   // labels on the zones the sources name, when that side faces us
   cx.font = '600 12px system-ui, "Segoe UI", Roboto, sans-serif'; cx.textBaseline = 'middle';
@@ -415,17 +485,43 @@ function draw(now){
     cx.fillStyle = '#e6ecf8'; cx.fillText(tag.text, px + 8 + dots + 4, ly + 0.5);
     cx.globalAlpha = 1;
   });
-  if (!D.legend){
-    cx.font = '12px system-ui, "Segoe UI", Roboto, sans-serif'; cx.fillStyle = 'rgba(147,163,198,0.8)';
-    cx.textAlign = 'right'; cx.fillText('Drag to turn the car', w - 10, 16); cx.textAlign = 'left';
-  }
-  if (!still || drag) requestAnimationFrame(draw);
 }
 
 cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, yaw, pitch]; touched = true; cv.setPointerCapture(e.pointerId); if (still) requestAnimationFrame(draw); });
 cv.addEventListener('pointermove', e => { if (!drag) return; yaw = drag[2] + (e.clientX - drag[0])*0.01;
   pitch = Math.max(0.06, Math.min(0.8, drag[3] + (e.clientY - drag[1])*0.005)); });
-cv.addEventListener('pointerup', () => { drag = null; if (still) requestAnimationFrame(draw); });
+function inside(pt, poly){
+  let k = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++){
+    const a = poly[i], b = poly[j];
+    if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1]) + a[0]) k = !k;
+  }
+  return k;
+}
+function pin(zone){
+  pinned = zone;
+  const lit = zone ? (byZone[zone] || []) : [];
+  document.querySelectorAll('.card').forEach(el => {
+    el.classList.toggle('on', !!zone && lit.includes(el.dataset.src));
+    el.classList.toggle('off', !!zone && !lit.includes(el.dataset.src));
+  });
+}
+cv.addEventListener('pointerup', e => {
+  const moved = drag ? Math.hypot(e.clientX - drag[0], e.clientY - drag[1]) : 99;
+  drag = null;
+  if (moved < 4 && D.cards.length){
+    const box = cv.getBoundingClientRect(), pt = [e.clientX - box.left, e.clientY - box.top];
+    const hit = drawn.slice().reverse().find(it => inside(pt, it.pts));
+    pin(hit && hit.face.zone && byZone[hit.face.zone] ? hit.face.zone : null);
+  }
+  if (still) requestAnimationFrame(draw);
+});
+document.querySelectorAll('.card').forEach(el => {
+  el.addEventListener('mouseenter', () => { hover = el.dataset.src === 'policy' ? null : el.dataset.src; if (still) requestAnimationFrame(draw); });
+  el.addEventListener('mouseleave', () => { hover = null; if (still) requestAnimationFrame(draw); });
+  el.addEventListener('focus', () => { hover = el.dataset.src === 'policy' ? null : el.dataset.src; if (still) requestAnimationFrame(draw); });
+  el.addEventListener('blur', () => { hover = null; if (still) requestAnimationFrame(draw); });
+});
 cv.addEventListener('dblclick', () => { touched = false; yaw = yaw0; pitch = 0.32; t0 = performance.now(); if (still) requestAnimationFrame(draw); });
 cv.addEventListener('keydown', e => {
   const step = {ArrowLeft:[-0.15,0], ArrowRight:[0.15,0], ArrowUp:[0,-0.06], ArrowDown:[0,0.06]}[e.key];
