@@ -11,7 +11,8 @@
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3d6ee8" alt="Python 3.11, 3.12 and 3.13">
-  <img src="https://img.shields.io/badge/CI-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-3d6ee8" alt="Tested on Linux, macOS and Windows">
+  <a href="https://github.com/theogreson/HackShield-Graduate-Hackathon-2026-Data-AI-Challenge/actions/workflows/tests.yml?query=branch%3ABRANCH_2bsy"><img src="https://github.com/theogreson/HackShield-Graduate-Hackathon-2026-Data-AI-Challenge/actions/workflows/tests.yml/badge.svg?branch=BRANCH_2bsy" alt="Tests: CI on Linux, macOS and Windows"></a>
+  <img src="https://img.shields.io/badge/tested%20on-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-3d6ee8" alt="Tested on Linux, macOS and Windows">
   <img src="https://img.shields.io/badge/API%20key-none-2ea043" alt="No API key">
   <img src="https://img.shields.io/badge/decisions-deterministic%2C%20cited-2ea043" alt="Deterministic, cited decisions">
   <img src="https://img.shields.io/badge/data-synthetic%20only-8fa3c8" alt="Synthetic data only">
