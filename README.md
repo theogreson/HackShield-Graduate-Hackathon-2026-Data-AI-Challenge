@@ -1,5 +1,21 @@
 # VeriClaim — team 2bsy
 
+<p align="center"><img src="docs/banner.svg" width="900" alt="VeriClaim, team 2bsy: three sources, one blind arbiter, every citation checked. Final test 200 of 200 fresh cases, 0 invalid citations among 1005, 21 of 21 attacks pass, about 100 ms and 0 EUR per claim"></p>
+
+<p align="center">
+  <a href="https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing"><img src="https://img.shields.io/badge/%E2%96%B6%20demo%20video-3%20min-f6cf3f?style=for-the-badge&labelColor=0a1428" alt="Watch the 3-minute demo video"></a>
+  <a href="docs/report/report.pdf"><img src="https://img.shields.io/badge/report-PDF-3d6ee8?style=for-the-badge&labelColor=0a1428" alt="Read the report (PDF)"></a>
+  <a href="#review-portal"><img src="https://img.shields.io/badge/review%20portal-Streamlit-e6ecf8?style=for-the-badge&labelColor=0a1428" alt="The review portal"></a>
+  <a href="#for-the-jury"><img src="https://img.shields.io/badge/jury-start%20here-2ea043?style=for-the-badge&labelColor=0a1428" alt="For the jury: start here"></a>
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3d6ee8" alt="Python 3.11, 3.12 and 3.13">
+  <img src="https://img.shields.io/badge/CI-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-3d6ee8" alt="Tested on Linux, macOS and Windows">
+  <img src="https://img.shields.io/badge/API%20key-none-2ea043" alt="No API key">
+  <img src="https://img.shields.io/badge/decisions-deterministic%2C%20cited-2ea043" alt="Deterministic, cited decisions">
+  <img src="https://img.shields.io/badge/data-synthetic%20only-8fa3c8" alt="Synthetic data only">
+</p>
+
 > AXA HackShield Graduate Hackathon 2026, Data & AI challenge. **Jury: start with [For the jury](#for-the-jury)**, then the [3-minute demo video](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing) and the report, [docs/report/report.pdf](docs/report/report.pdf). The organizers' starter-kit README is kept unchanged at the end: [The organizers' starter kit](#the-organizers-starter-kit-vericlaim-hackathon).
 
 Our submission is a deterministic multi-agent pipeline that turns a car claim (form, repair estimate,
@@ -9,6 +25,16 @@ and a draft letter. The arbiter is **blind**: its only input is the EvidenceStor
 cannot settle goes to a person. It has every item of the brief's advanced level: a multimodal chain,
 parallel orchestration (the four specialists run at the same time), the blind arbiter, and a review
 portal with an evaluation dashboard ([portal/](portal/)).
+
+**Why a claims team would want it**
+
+- **It never pays or refuses on a guess.** On 200 fresh claims it decided 70 without a person and got none of
+  them wrong; every claim it could not settle went to a person, with the reason and the evidence already gathered.
+- **Every sentence can be checked.** Each statement of a decision cites an evidence id or a contract clause, and a
+  validator rejects any citation that does not exist: 0 invalid among 1,005 on the final test. The arbiter never
+  sees the raw files, so an instruction hidden in a claim cannot reach it: 0 of 220 injection or identity
+  variants change a decision.
+- **It is fast, free and private.** About 100 ms per claim on one CPU, 0 EUR, no API key, nothing sent anywhere.
 
 <img src="docs/portal.gif" width="820" alt="The review portal in seven steps: a claim decided live with a 3D car marking each source's damage zone, the fraud-review claim file, the sources compared, the evidence trail, what would change the decision, an attack run live, and the final test with its intervals">
 
@@ -197,6 +223,20 @@ one of its files changes. We tuned only on `eval/dev/` (20 cases). See [eval/REA
 
 ## Architecture
 
+```mermaid
+flowchart LR
+  C["Claim file<br/>form, estimate, photos, policy"] --> I["Ingestion<br/>and validation"]
+  I --> F["Form agent"] & P["Policy agent"] & D["Document agent"] & G["Image agent"]
+  F & P & D & G --> E[("EvidenceStore")]
+  E <--> R["Contract RAG, fraud score,<br/>consistency auditor"]
+  E --> A{{"Blind arbiter<br/>reads only the store"}}
+  A --> V["Citation validator"]
+  V -- "rejected: regenerate once" --> A
+  V --> O["Decision, route, letter"]
+```
+
+<details><summary>The same diagram as text</summary>
+
 ```text
 claim ─> ingestion ─┬─> form agent ─────┐
                     ├─> policy agent ───┤
@@ -207,6 +247,7 @@ claim ─> ingestion ─┬─> form agent ─────┐
                           ^                                        │
                           └──────── rejected: regenerate once ─────┘
 ```
+</details>
 
 The coordinator is code (`vericlaim/orchestrator.py`). The four specialists read only the claim, so they
 run at the same time, each on its own empty store, and their evidence is merged in a fixed order: the
