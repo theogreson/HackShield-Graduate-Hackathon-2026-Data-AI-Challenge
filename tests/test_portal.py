@@ -297,6 +297,7 @@ def test_a_photo_without_damage_is_not_read_back_as_damage(required):
     assert photo.says == "no damage visible" and photo.quote.endswith("no damage marked")
 
 
+@pytest.mark.skipif(not HAS_STREAMLIT, reason="the portal needs: pip install -r portal/requirements.txt")
 def test_every_page_renders_without_error():
     from streamlit.testing.v1 import AppTest
 

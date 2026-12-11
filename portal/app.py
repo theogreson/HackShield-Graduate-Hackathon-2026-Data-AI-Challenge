@@ -720,13 +720,16 @@ def page_queue() -> None:
     table = pd.DataFrame(R.queue_rows(runs))
     if not s["labelled"]:
         table = table.drop(columns=["Matches label"])
-    styled = table.style.map(lambda v: f"color: {ROUTE_INK.get(v, 'inherit')}; font-weight: 600", subset=["Route"])
+    # the grid draws any missing value as "None": no amount is written as a dash
+    table["Amount (EUR)"] = [("—" if pd.isna(v) else f"{v:,.0f}") for v in table["Amount (EUR)"]]
+    # a Styler replaces the column formats with its own (six decimals), so they are set here
+    styled = (table.style.map(lambda v: f"color: {ROUTE_INK.get(v, 'inherit')}; font-weight: 600", subset=["Route"])
+              .format({"Confidence": "{:.2f}", "Fraud score": "{:.2f}"}))
     event = st.dataframe(
         styled, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
         key=f"queue-{name}-{show}",
         column_config={
             "Fraud score": st.column_config.ProgressColumn(min_value=0.0, max_value=1.0, format="%.2f"),
-            "Amount (EUR)": st.column_config.NumberColumn(format="%.0f"),
             "Why": st.column_config.TextColumn(width="large"),
         })
     rows = [i for i in event.selection.rows if i < len(runs)] if event and event.selection else []
