@@ -2,4 +2,6 @@
 #   pip install -r portal/requirements.txt
 #   streamlit run portal/app.py
 -r ../requirements.txt
-streamlit>=1.50,<2
+# below 1.69: the 3D car uses st.components.v1.html, which Streamlit 1.68 (the latest release, Dec 2026)
+# announces as removed after 2026-06-01; a later release may drop it
+streamlit>=1.50,<1.69
