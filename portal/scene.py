@@ -152,6 +152,9 @@ def car_faces() -> list[dict]:
 
 
 FACES = car_faces()
+for _i, _f in enumerate(FACES):
+    _f["i"] = _i
+DENT_DEPTH = {"minor": 0.35, "moderate": 0.65, "major": 1.0}  # how far the photo's damage pushes the panel in
 PANEL_ZONES = {face["zone"] for face in FACES if face["zone"]}
 
 
@@ -213,6 +216,18 @@ def scene_data(readings: dict[str, list[str]], labels: dict[str, str] | None = N
             "colors": SOURCE_COLORS, "yaw": round(_facing_yaw(every), 3)}
 
 
+def dent_data(photo_zones: list[str], severity: str | None) -> dict | None:
+    """The panels the photo shows damaged, and how deep: the largest body panel of each zone it names."""
+    if not photo_zones or severity not in DENT_DEPTH:
+        return None
+    faces = []
+    for zone in photo_zones:
+        body = [f for f in FACES if f["zone"] in expand(zone) and f["kind"] == "body"]
+        if body:
+            faces.append(max(body, key=_area)["i"])
+    return {"faces": sorted(set(faces)), "depth": DENT_DEPTH[severity], "severity": severity} if faces else None
+
+
 CARD_COLORS = {**SOURCE_COLORS, "policy": "#c9d4ea"}
 CARD_PLACES = {"form": "tl", "estimate": "tr", "photo": "br", "policy": "bl"}
 
@@ -231,13 +246,15 @@ def _cards_html(cards: list) -> str:
 
 
 def car_scene_html(readings: dict[str, list[str]], labels: dict[str, str] | None = None,
-                   focus: str | None = None, height: int = 360, legend: bool = True, cards: list | None = None) -> str:
+                   focus: str | None = None, height: int = 360, legend: bool = True, cards: list | None = None,
+                   photo_severity: str | None = None) -> str:
     """A self-contained page (no external file or call) with the car, ready for components.html.
 
     ``cards`` (review.CarCard) are placed around the car, each joined by a line to the zone it names.
     """
     data = scene_data(readings, labels, focus)
     data["legend"] = legend
+    data["dent"] = dent_data(readings.get("photo") or [], photo_severity)
     data["cards"] = [{"source": c.source, "zone": next((z for z in c.zones if expand(z)), None)} for c in cards or []]
     described = "; ".join(f"{SOURCE_LABELS[s]}: {', '.join(labels.get(z, z) if labels else z for z in zones) or 'nothing'}"
                           for s, zones in readings.items() if s in SOURCE_LABELS)
@@ -308,7 +325,32 @@ const byZone = {};   // zone -> sources that light it
 for (const s in D.marks) for (const z of D.marks[s]) (byZone[z] = byZone[z] || []).push(s);
 const order = ['form','estimate','photo'];
 
-function dent(ctx, it){}
+// the photo's damage, pushed into the panel: a shaded hollow with creases, deeper for worse damage
+function dent(ctx, it){
+  const s = D.dent.depth, pts = it.pts;
+  let area = 0;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) area += (pts[j][0] + pts[i][0])*(pts[j][1] - pts[i][1]);
+  const R = Math.sqrt(Math.abs(area)/2)*0.48*(0.55 + 0.45*s);
+  const cxp = pts.reduce((a,p) => a + p[0], 0)/pts.length, cyp = pts.reduce((a,p) => a + p[1], 0)/pts.length;
+  ctx.save();
+  ctx.beginPath(); pts.forEach((p,i) => i ? ctx.lineTo(p[0],p[1]) : ctx.moveTo(p[0],p[1])); ctx.closePath(); ctx.clip();
+  const g = ctx.createRadialGradient(cxp - R*0.22, cyp - R*0.25, R*0.05, cxp, cyp, R);
+  g.addColorStop(0, 'rgba(0,0,0,'+(0.50*s).toFixed(3)+')');
+  g.addColorStop(0.55, 'rgba(0,0,0,'+(0.22*s).toFixed(3)+')');
+  g.addColorStop(0.82, 'rgba(255,255,255,'+(0.28*s).toFixed(3)+')');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cxp, cyp, R, R*0.8, -0.2, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = 'rgba(10,16,30,'+(0.55*s).toFixed(3)+')'; ctx.lineWidth = 1.1;
+  const n = 4 + Math.round(3*s);
+  for (let k = 0; k < n; k++){                       // creases, fixed per panel so they do not flicker
+    const a = k/n*Math.PI*2 + (it.face.i % 7)*0.37, r1 = R*(0.18 + 0.1*((k*13) % 3)), r2 = R*(0.75 + 0.2*((k*7) % 2));
+    const mid = a + 0.18*(k % 2 ? 1 : -1);
+    ctx.beginPath(); ctx.moveTo(cxp + r1*Math.cos(a), cyp + r1*0.8*Math.sin(a));
+    ctx.lineTo(cxp + (r1+r2)/2*Math.cos(mid), cyp + (r1+r2)/2*0.8*Math.sin(mid));
+    ctx.lineTo(cxp + r2*Math.cos(a), cyp + r2*0.8*Math.sin(a)); ctx.stroke();
+  }
+  ctx.restore();
+}
 function hint(w, h){
   if (!D.legend){
     cx.font = '12px system-ui, "Segoe UI", Roboto, sans-serif'; cx.fillStyle = 'rgba(147,163,198,0.8)';
@@ -395,7 +437,7 @@ function draw(now){
         ctx.strokeStyle = face.kind === 'glass' ? 'rgba(150,180,235,0.25)' : 'rgba(8,16,34,0.55)';
         ctx.lineWidth = 1; ctx.stroke();
       }
-      if (D.dent && D.dent.zones.includes(face.zone) && face.big) dent(ctx, it);
+      if (D.dent && D.dent.faces.includes(face.i)) dent(ctx, it);
     }
   }
 

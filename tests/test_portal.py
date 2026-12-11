@@ -265,6 +265,15 @@ def test_the_3d_car_carries_its_evidence_cards(required):
     assert '"source":"estimate","zone":"front_left_fender"' in page
 
 
+def test_the_photo_damage_is_a_dent_as_deep_as_its_severity():
+    from portal.scene import FACES, dent_data
+
+    minor, major = dent_data(["front_left_door"], "minor"), dent_data(["front_left_door"], "major")
+    assert minor["faces"] == major["faces"] and minor["depth"] < major["depth"]
+    assert all(FACES[i]["zone"] == "front_left_door" and FACES[i]["kind"] == "body" for i in major["faces"])
+    assert dent_data([], "major") is None and dent_data(["hood"], None) is None
+
+
 def test_the_3d_car_works_offline():
     from portal.scene import car_scene_html
 

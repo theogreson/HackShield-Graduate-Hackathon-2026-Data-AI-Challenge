@@ -236,14 +236,15 @@ def decision_card(run: R.ClaimRun, delay: float = 0.0, take: int = 0) -> None:
 
 
 def car_3d(readings: dict[str, list[str]], focus: str | None = None, height: int = 330, legend: bool = True,
-           cards: list | None = None) -> None:
+           cards: list | None = None, photo_severity: str | None = None) -> None:
     """The 3D car (portal/scene.py) in its own frame, which is where Streamlit lets a script run."""
     import streamlit.components.v1 as components
 
     from portal.scene import car_scene_html
 
     labels = {z: R.zone_label(z) for zones in readings.values() for z in zones}
-    components.html(car_scene_html(readings, labels, focus=focus, height=height, legend=legend, cards=cards),
+    components.html(car_scene_html(readings, labels, focus=focus, height=height, legend=legend, cards=cards,
+                                   photo_severity=photo_severity),
                     height=height + (40 if legend else 4))
 
 
@@ -279,7 +280,8 @@ def compare_panel(store, focus_id: str | None = None, run: R.ClaimRun | None = N
         left, right = st.columns([2, 5], vertical_alignment="top")
     with left:
         if view == "3D view":
-            car_3d(readings, focus=focus, height=470, legend=False, cards=R.car_cards(run) if run else None)
+            car_3d(readings, focus=focus, height=470, legend=False, cards=R.car_cards(run) if run else None,
+                   photo_severity=next((r.severity for r in c.readings if r.source == "photo"), None))
         else:
             st.html(f'<div class="vc-car">{car_img(readings, focus=focus)}</div>')
         st.html(car_legend(c, colors))
@@ -585,7 +587,8 @@ def page_overview() -> None:
         with bay:
             st.html(f'<div class="vc-specimen-meta">Live example, decided just now: <b>claim {escape(d.claim_id)}</b>, '
                     f'{result_ms(specimen)} ms</div>')
-            car_3d({r.source: r.zones for r in comparison.readings}, height=300, legend=False)
+            car_3d({r.source: r.zones for r in comparison.readings}, height=300, legend=False,
+                   photo_severity=next((r.severity for r in comparison.readings if r.source == "photo"), None))
             from portal.scene import SOURCE_COLORS as COLORS_3D
             st.html(car_legend(comparison, COLORS_3D))
             st.html(f"""
