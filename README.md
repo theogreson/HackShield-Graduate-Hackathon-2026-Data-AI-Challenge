@@ -36,9 +36,9 @@ portal with an evaluation dashboard ([portal/](portal/)).
   variants change a decision.
 - **It is fast, free and private.** About 100 ms per claim on one CPU, 0 EUR, no API key, nothing sent anywhere.
 
-<img src="docs/portal.gif" width="820" alt="The review portal in seven steps: a claim decided live with a 3D car marking each source's damage zone, the fraud-review claim file, the sources compared, the evidence trail, what would change the decision, an attack run live, and the final test with its intervals">
+<img src="docs/portal.gif" width="820" alt="The review portal in eight steps: a claim decided live with a 3D car marking each source's damage zone, the fraud-review claim file, the sources compared, the evidence trail down to the line of the file, what would change the decision, an attack run live, the final test with its intervals, and what it could mean for a claims team">
 
-_The [review portal](#review-portal), on the synthetic claims: see where each source places the damage, read why, follow every citation to its file line, see what would change the decision, run an attack live, check the metrics._
+_The [review portal](#review-portal), on the synthetic claims: see where each source places the damage, read why, follow every citation to its file line, see what would change the decision, run an attack live, check the metrics and what they could mean for a claims team._
 
 **At a glance** (from `results/`; `tests/test_readme.py` checks every number below against those files)
 
@@ -188,7 +188,8 @@ streamlit run portal/app.py               # opens http://localhost:8501
   decision JSON. A claim sent to a person gets a reviewer form; the log can be downloaded. Also in the
   claim file: a replay of the run step by step from its trace; **Compare sources** (the 3D car, or 2D,
   with one panel per source quoting the line it was read from); the **evidence trail** from the
-  decision to the rule, the citation and its file line; **tamper with this claim**; and **what would
+  decision to the rule, the citation and its file line (a JSON field by its line number:
+  `claims.json · line 22 (/estimated_amount_eur)`); **tamper with this claim**; and **what would
   change this?**, each change run through the real pipeline.
 - **Test a claim**: change a required case (date, type, description, amount, policy, the estimate text,
   remove or upload a photo) and see what changes in the decision. It runs on a temporary copy of
@@ -197,6 +198,8 @@ streamlit run portal/app.py               # opens http://localhost:8501
   verdicts; any of them can be run live, with the untouched and attacked decisions side by side.
 - **Evaluation**: the held-out metrics, the final test with its 95 % intervals, routes, fraud confusion
   matrix, time per step, the degraded inputs, the 21 attacks and the VehiDE model, read from `results/`.
+  At the end, what it could mean for a claims team: the final test's share decided without a person and
+  the hours per 1,000 claims for the minutes per claim set on a slider (an assumption, labelled as one).
 
 Nothing leaves the machine: no API key, no external call. `tests/test_portal.py` checks every page
 (skipped when Streamlit is not installed).

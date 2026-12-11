@@ -964,11 +964,12 @@ def page_evaluation() -> None:
         cols = st.columns(4)
         cols[0].metric("Decided without a person", f"{imp['automatic']} / {imp['cases']}",
                        help=f"{imp['automatic_share']:.0%} of the final test, {imp['wrong_automatic']} wrong")
-        cols[1].metric("Sent to a person, with the reason", f"{imp['to_a_person']} / {imp['cases']}")
+        cols[1].metric("Sent to a person", f"{imp['to_a_person']} / {imp['cases']}",
+                       help="each with the reason and the evidence already gathered")
         cols[2].metric("Time and cost per claim", f"{imp['mean_ms']:.0f} ms",
                        help=f"mean on the final test, on a laptop CPU; {imp['cost_eur']} EUR: no API is called")
-        cols[3].metric("Hours freed per 1,000 claims", f"{imp['hours_per_1000']:,}",
-                       help="1,000 x share decided without a person x minutes / 60")
+        cols[3].metric("Hours per 1,000 claims", f"{imp['hours_per_1000']:,}",
+                       help="hours a person would not spend: 1,000 x share decided without a person x minutes / 60")
         st.caption(f"Measured on the final test: {imp['automatic']} of {imp['cases']} claims "
                    f"({imp['automatic_share']:.0%}) decided without a person, {imp['wrong_automatic']} of them wrong. "
                    "That share comes from our template mix, not from a real portfolio, and the hours leave out the "
