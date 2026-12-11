@@ -260,7 +260,10 @@ decide on their own.
   second, invisible total in a PDF estimate used to be paid automatically (9550 EUR for an 1850 EUR
   repair); a kitchen fire, boat or phone described on an auto policy used to be paid as a car claim;
   and an estimate listing item totals before the grand total was read as the first item, which sent an
-  honest claim to fraud review.
+  honest claim to fraud review. A last jury-style audit (every command of this README, 29 hand-broken
+  claims, every portal page) found a fourth: a theft or glass claim, which the policy lists but the
+  contract has no clause for, was paid under the collision clause C-01. A coverage clause must now name
+  the coverage it grants, so such a claim goes to a person; no metric changed.
   Not tested: forged photos and coordinated claims.
 - **Risks**: an automatic payout that should have been checked is the costly error, so every uncertain
   case goes to a person, including any claim with an attachment read only in part, two different
