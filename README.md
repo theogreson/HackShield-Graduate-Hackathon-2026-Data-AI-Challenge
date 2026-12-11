@@ -3,7 +3,8 @@
 <p align="center"><img src="docs/banner.svg" width="900" alt="VeriClaim, team 2bsy: three sources, one blind arbiter, every citation checked. Final test 200 of 200 fresh cases, 0 invalid citations among 1005, 21 of 21 attacks pass, about 100 ms and 0 EUR per claim"></p>
 
 <p align="center">
-  <a href="https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing"><img src="https://img.shields.io/badge/%E2%96%B6%20demo%20video-3%20min-f6cf3f?style=for-the-badge&labelColor=0a1428" alt="Watch the 3-minute demo video"></a>
+  <a href="https://drive.google.com/file/d/1xQdlRSvDNA85y3JvJjAc6-f-uBiyAqJ8/view?usp=sharing"><img src="https://img.shields.io/badge/%E2%96%B6%20portal%20video-2%20min-f6cf3f?style=for-the-badge&labelColor=0a1428" alt="Watch the 2-minute portal video"></a>
+  <a href="https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing"><img src="https://img.shields.io/badge/%E2%96%B6%20pipeline%20video-3%20min-f6cf3f?style=for-the-badge&labelColor=0a1428" alt="Watch the 3-minute pipeline video"></a>
   <a href="docs/report/report.pdf"><img src="https://img.shields.io/badge/report-PDF-3d6ee8?style=for-the-badge&labelColor=0a1428" alt="Read the report (PDF)"></a>
   <a href="#review-portal"><img src="https://img.shields.io/badge/review%20portal-Streamlit-e6ecf8?style=for-the-badge&labelColor=0a1428" alt="The review portal"></a>
   <a href="#for-the-jury"><img src="https://img.shields.io/badge/jury-start%20here-2ea043?style=for-the-badge&labelColor=0a1428" alt="For the jury: start here"></a>
@@ -16,7 +17,7 @@
   <img src="https://img.shields.io/badge/data-synthetic%20only-8fa3c8" alt="Synthetic data only">
 </p>
 
-> AXA HackShield Graduate Hackathon 2026, Data & AI challenge. **Jury: start with [For the jury](#for-the-jury)**, then the [3-minute demo video](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing) and the report, [docs/report/report.pdf](docs/report/report.pdf). The organizers' starter-kit README is kept unchanged at the end: [The organizers' starter kit](#the-organizers-starter-kit-vericlaim-hackathon).
+> AXA HackShield Graduate Hackathon 2026, Data & AI challenge. **Jury: start with [For the jury](#for-the-jury)**, then the two demo videos, [the pipeline (3 min)](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing) and [the review portal (2 min)](https://drive.google.com/file/d/1xQdlRSvDNA85y3JvJjAc6-f-uBiyAqJ8/view?usp=sharing), and the report, [docs/report/report.pdf](docs/report/report.pdf). The organizers' starter-kit README is kept unchanged at the end: [The organizers' starter kit](#the-organizers-starter-kit-vericlaim-hackathon).
 
 Our submission is a deterministic multi-agent pipeline that turns a car claim (form, repair estimate,
 photos, policy) into a decision a claims handler can check line by line. It outputs a coverage
@@ -69,7 +70,8 @@ VehiDE's are the only labels we did not write.
 | [MODEL_CARD.md](MODEL_CARD.md) | the decision pipeline and the VehiDE damage model: intended use, performance, limits, licence |
 | [DATA_CARD.md](DATA_CARD.md) | every dataset: origin, splits, what it can and cannot measure, privacy |
 | [SUBMISSION.md](SUBMISSION.md) | the checklist, with our answers to the defense questions |
-| [Demo video (3 min)](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing) | a suspicious claim, a missing file, a real photo read by our damage model, the traceability check |
+| [Demo video: the pipeline (3 min)](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing) | a suspicious claim, a missing file, a real photo read by our damage model, the traceability check |
+| [Demo video: the review portal (2 min)](https://drive.google.com/file/d/1xQdlRSvDNA85y3JvJjAc6-f-uBiyAqJ8/view?usp=sharing) | a claim decided live, the sources compared, the evidence trail to the file line, a claim changed and rerun, an attack run live, the final test |
 | [docs/demo-script.md](docs/demo-script.md) | the 5–8 minute demo |
 | [PLAN.md](PLAN.md) | design decisions and the phase-by-phase plan |
 
@@ -107,7 +109,7 @@ Each claim ends with a decision, a plain-language reason, and the recorded error
 | Evaluation and metrics (15) | held-out set frozen before any rule existed ([eval/heldout](eval/heldout), hash-checked), dev set, a final test on 200 fresh cases drawn once with 95 % intervals, 7 perturbations, failure rate per agent, 12 boundary probes, 21 attacks (prompt injection, tampering, out-of-domain, fairness) with two sweeps over all 44 claims: 0 of 220 decisions changed | `python -m eval.run_eval` → [results/metrics.md](results/metrics.md); `python -m eval.final_test` → [results/final-test.md](results/final-test.md); `python -m eval.probes`; `python -m eval.attacks` → [results/attacks.md](results/attacks.md); report sections 7–9 |
 | Traceability (10) | schema [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json) and [schemas.py](vericlaim/schemas.py); the validator that rejects a citation not in the store or the contract ([citations.py](vericlaim/citations.py)); the blind arbiter, `arbitrate(store)` | `python scripts/traceability_check.py --all`; [tests/test_blind_arbiter.py](tests/test_blind_arbiter.py) |
 | Code and docs (10) | more than 550 tests, run on Linux, macOS and Windows by [CI](.github/workflows/tests.yml), the schemas, every error state and design choice documented ([PLAN.md](PLAN.md), the report) | `pytest` |
-| Presentation (5) | the [demo video](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing), the report, the [review portal](#review-portal), the `demo` command, [SUBMISSION.md](SUBMISSION.md) with our answers to the defense questions | |
+| Presentation (5) | the demo videos ([pipeline](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing), [portal](https://drive.google.com/file/d/1xQdlRSvDNA85y3JvJjAc6-f-uBiyAqJ8/view?usp=sharing)), the report, the [review portal](#review-portal), the `demo` command, [SUBMISSION.md](SUBMISSION.md) with our answers to the defense questions | |
 
 The numbers come from synthetic cases we generated: they show the rules and the error handling work as
 designed, not real-world fraud detection. The report says this up front (section 8); the VehiDE metrics
