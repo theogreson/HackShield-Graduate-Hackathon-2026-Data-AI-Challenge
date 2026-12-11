@@ -257,6 +257,8 @@ __KEYS__
 (function(){
 const D = __DATA__;
 const cv = document.getElementById('c'), cx = cv.getContext('2d');
+const off = document.createElement('canvas'), ox = off.getContext('2d');
+let drawn = [];
 const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let yaw0 = D.yaw, yaw = D.yaw, pitch = 0.32, drag = null, touched = false, t0 = performance.now();
 
@@ -269,6 +271,7 @@ const byZone = {};   // zone -> sources that light it
 for (const s in D.marks) for (const z of D.marks[s]) (byZone[z] = byZone[z] || []).push(s);
 const order = ['form','estimate','photo'];
 
+function dent(ctx, it){}
 function fit(){
   const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   cv.width = Math.round(w*r); cv.height = Math.round(h*r); cx.setTransform(r,0,0,r,0,0);
@@ -294,18 +297,81 @@ function draw(now){
   f *= Math.min(1, (h*0.48 - 6)/low, (w/2 - 6)/wide);
   cx.clearRect(0,0,w,h);
 
-  // the bay: a soft pool of light, the floor grid and the turntable
+  // the bay: a soft pool of light
   const g = cx.createRadialGradient(w/2, h*0.62, 10, w/2, h*0.62, Math.max(w,h)*0.62);
   g.addColorStop(0,'rgba(64,96,170,0.30)'); g.addColorStop(1,'rgba(10,20,40,0)');
   cx.fillStyle = g; cx.fillRect(0,0,w,h);
+
+  const L = [-0.35, 0.78, 0.52], pulse = still ? 0.8 : 0.68 + 0.22*Math.sin(t*3.2);
+  // a wheel is drawn over its own side of the body only when that side really faces us; seen from
+  // the front or the back, plain depth order is right (the bumper hides the wheels behind it)
+  const leftFacing = view([1,0.72,0],cy,sy,cp,sp)[2];
+  const wheelNear = [0,1,2,3].map(i => (i % 2 === 0 ? leftFacing : -leftFacing) > 0.35);
+  function panels(mirror){
+    const m = mirror ? -1 : 1, list = [];
+    for (const face of D.faces){
+      const c = view([face.c[0], m*face.c[1], face.c[2]],cy,sy,cp,sp);
+      const n = view([face.n[0], m*face.n[1]+0.72, face.n[2]],cy,sy,cp,sp);
+      const toCam = [-c[0], -c[1], DIST - c[2]];
+      if (n[0]*toCam[0] + n[1]*toCam[1] + n[2]*toCam[2] <= 0) continue;
+      let depth = c[2];
+      if (face.w >= 0 && wheelNear[face.w]) depth += 1.2;
+      if (face.kind === 'rim') depth += 0.01;
+      list.push({face, n, c, depth, pts: face.p.map(p => proj(view([p[0], m*p[1], p[2]],cy,sy,cp,sp),w,h,f))});
+    }
+    return list.sort((a,b) => a.depth - b.depth);
+  }
+  function paint(ctx, list, mirror){
+    for (const it of list){
+      const face = it.face, n = it.n;
+      const lit = Math.max(0, n[0]*L[0] + n[1]*L[1] + n[2]*L[2]);
+      let col = BASE[face.kind] || BASE.body;
+      let k = face.kind === 'light' ? 1 : 0.30 + 0.70*lit + 0.10*Math.max(0, n[2]);
+      col = [col[0]*k, col[1]*k, col[2]*k];
+      const lights = (face.zone && byZone[face.zone]) ? order.filter(s => byZone[face.zone].includes(s)) : [];
+      if (lights.length){
+        const top = (D.focus && lights.includes(D.focus)) ? D.focus : lights[0];
+        col = mix(col, rgb(D.colors[top]), (D.focus && top !== D.focus) ? 0.25 : pulse);
+      }
+      ctx.beginPath();
+      it.pts.forEach((s,i) => i ? ctx.lineTo(s[0],s[1]) : ctx.moveTo(s[0],s[1]));
+      ctx.closePath();
+      ctx.fillStyle = css(col); ctx.fill();
+      if (mirror) continue;
+      if (lights.length){
+        lights.slice().reverse().forEach((s,i) => {
+          const on = !D.focus || s === D.focus;
+          ctx.save(); if (on){ ctx.shadowColor = D.colors[s]; ctx.shadowBlur = 14; }
+          ctx.strokeStyle = css(rgb(D.colors[s]), on ? 1 : 0.35);
+          ctx.lineWidth = (s === D.focus ? 3.4 : 2) + 2*(lights.length - 1 - i);
+          ctx.stroke(); ctx.restore();
+        });
+      } else {
+        ctx.strokeStyle = face.kind === 'glass' ? 'rgba(150,180,235,0.25)' : 'rgba(8,16,34,0.55)';
+        ctx.lineWidth = 1; ctx.stroke();
+      }
+      if (D.dent && D.dent.zones.includes(face.zone) && face.big) dent(ctx, it);
+    }
+  }
+
+  // the car's reflection in the polished floor, fading with distance from the tyres
+  const r = window.devicePixelRatio || 1;
+  if (off.width !== cv.width || off.height !== cv.height){ off.width = cv.width; off.height = cv.height; }
+  ox.setTransform(r,0,0,r,0,0); ox.globalCompositeOperation = 'source-over'; ox.clearRect(0,0,w,h);
+  paint(ox, panels(true), true);
+  const ground = proj(view([0,0,0],cy,sy,cp,sp),w,h,f)[1], reach = f*1.1/DIST;
+  const fade = ox.createLinearGradient(0, ground - reach*0.1, 0, ground + reach*1.5);
+  fade.addColorStop(0,'rgba(0,0,0,0)'); fade.addColorStop(1,'rgba(0,0,0,1)');
+  ox.globalCompositeOperation = 'destination-out'; ox.fillStyle = fade; ox.fillRect(0,0,w,h);
+  cx.save(); cx.globalAlpha = 0.32; cx.drawImage(off,0,0,w,h); cx.restore();
+
+  // the floor grid and the turntable, over the reflection like joints in a polished floor
   cx.lineWidth = 1;
   for (let i=-7;i<=7;i++){
     for (const along of [0,1]){
-      const a = [], b = [];
       const u = i*0.5;
       const p1 = along ? [u,0,-3.6] : [-3.6,0,u], p2 = along ? [u,0,3.6] : [3.6,0,u];
-      const v1 = view(p1,cy,sy,cp,sp), v2 = view(p2,cy,sy,cp,sp);
-      const s1 = proj(v1,w,h,f), s2 = proj(v2,w,h,f);
+      const s1 = proj(view(p1,cy,sy,cp,sp),w,h,f), s2 = proj(view(p2,cy,sy,cp,sp),w,h,f);
       cx.strokeStyle = 'rgba(120,150,215,'+(0.13 - Math.abs(i)*0.012).toFixed(3)+')';
       cx.beginPath(); cx.moveTo(s1[0],s1[1]); cx.lineTo(s2[0],s2[1]); cx.stroke();
     }
@@ -316,58 +382,14 @@ function draw(now){
     k ? cx.lineTo(s[0],s[1]) : cx.moveTo(s[0],s[1]);
   }
   cx.strokeStyle = 'rgba(246,207,63,0.45)'; cx.lineWidth = 1.5; cx.stroke();
-  // shadow under the car
+  // contact shadow under the car
   cx.save(); cx.filter = 'blur(10px)'; cx.beginPath();
   [[1.0,0,2.3],[-1.0,0,2.3],[-1.0,0,-2.3],[1.0,0,-2.3]].forEach((p,k)=>{ const s = proj(view(p,cy,sy,cp,sp),w,h,f); k?cx.lineTo(s[0],s[1]):cx.moveTo(s[0],s[1]); });
   cx.closePath(); cx.fillStyle = 'rgba(0,0,0,0.55)'; cx.fill(); cx.restore();
 
-  // the panels, far to near
-  const L = [-0.35, 0.78, 0.52], pulse = still ? 0.8 : 0.68 + 0.22*Math.sin(t*3.2);
-  // a wheel is drawn over its own side of the body only when that side really faces us; seen from
-  // the front or the back, plain depth order is right (the bumper hides the wheels behind it)
-  const leftFacing = view([1,0.72,0],cy,sy,cp,sp)[2];   // where the left side's normal points, towards us > 0
-  const wheelNear = [0,1,2,3].map(i => (i % 2 === 0 ? leftFacing : -leftFacing) > 0.35);
-  const list = [];
-  for (const face of D.faces){
-    const c = view(face.c,cy,sy,cp,sp), n = view([face.n[0],face.n[1]+0.72,face.n[2]],cy,sy,cp,sp);
-    const toCam = [-c[0], -c[1], DIST - c[2]];
-    if (n[0]*toCam[0] + n[1]*toCam[1] + n[2]*toCam[2] <= 0) continue;
-    let depth = c[2];
-    if (face.w >= 0 && wheelNear[face.w]) depth += 1.2;
-    if (face.kind === 'rim') depth += 0.01;
-    list.push({face, n, depth, pts: face.p.map(p => proj(view(p,cy,sy,cp,sp),w,h,f))});
-  }
-  list.sort((a,b) => a.depth - b.depth);
-  for (const it of list){
-    const face = it.face, n = it.n;
-    const lit = Math.max(0, n[0]*L[0] + n[1]*L[1] + n[2]*L[2]);
-    let col = BASE[face.kind] || BASE.body;
-    let k = face.kind === 'light' ? 1 : 0.30 + 0.70*lit + 0.10*Math.max(0, n[2]);
-    col = [col[0]*k, col[1]*k, col[2]*k];
-    const lights = (face.zone && byZone[face.zone]) ? order.filter(s => byZone[face.zone].includes(s)) : [];
-    let top = null;
-    if (lights.length){
-      top = (D.focus && lights.includes(D.focus)) ? D.focus : lights[0];
-      const dimmed = D.focus && top !== D.focus;
-      col = mix(col, rgb(D.colors[top]), dimmed ? 0.25 : pulse);
-    }
-    cx.beginPath();
-    it.pts.forEach((s,i) => i ? cx.lineTo(s[0],s[1]) : cx.moveTo(s[0],s[1]));
-    cx.closePath();
-    cx.fillStyle = css(col); cx.fill();
-    if (lights.length){
-      lights.slice().reverse().forEach((s,i) => {
-        const on = !D.focus || s === D.focus;
-        cx.save(); if (on){ cx.shadowColor = D.colors[s]; cx.shadowBlur = 14; }
-        cx.strokeStyle = css(rgb(D.colors[s]), on ? 1 : 0.35);
-        cx.lineWidth = (s === D.focus ? 3.4 : 2) + 2*(lights.length - 1 - i);
-        cx.stroke(); cx.restore();
-      });
-    } else {
-      cx.strokeStyle = face.kind === 'glass' ? 'rgba(150,180,235,0.25)' : 'rgba(8,16,34,0.55)';
-      cx.lineWidth = 1; cx.stroke();
-    }
-  }
+  // the car itself, far to near
+  drawn = panels(false);
+  paint(cx, drawn, false);
 
   // labels on the zones the sources name, when that side faces us
   cx.font = '600 12px system-ui, "Segoe UI", Roboto, sans-serif'; cx.textBaseline = 'middle';
