@@ -352,6 +352,12 @@ def final_test() -> None:
               "FTlow": f"{100 * a['ci95'][0]:.1f}\\,\\%", "FTwrong": len(res["wrong_decisions"]),
               "FTcrashes": res["crashes"], "FTinvalid": res["decisions_with_invalid_citation"],
               "FTcitations": f"{res['citations_total']:,}".replace(",", "\\,")}
+    # the impact illustration (section 12): claims decided without a person, and the hours a person
+    # would not spend on them per 1,000 claims for an assumed 10, 30 or 60 minutes per claim
+    auto = res["routes"]["automatic"]["precision"]["n"]
+    macros.update({"FTauto": auto, "FTautoshare": f"{100 * auto / res['cases']:.0f}\\,\\%",
+                   **{f"FThours{k}": round(1000 * auto / res["cases"] * minutes / 60)
+                      for k, minutes in (("A", 10), ("B", 30), ("C", 60))}})
     write("final-numbers.tex", "\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in macros.items()))
 
 

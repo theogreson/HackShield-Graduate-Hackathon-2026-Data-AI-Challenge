@@ -39,7 +39,9 @@ VehiDE's are the only labels we did not write.
 | [results/synthetic-test-results.md](results/synthetic-test-results.md) | the 4 required cases and 7 perturbations |
 | [results/attacks.md](results/attacks.md) | 21 attacks: prompt injection, tampered estimates, non-car claims, the claimant's identity, other layouts |
 | [results/example-decision.json](results/example-decision.json) | one decision file (`CLM-SYN-001`) |
-| [portal/app.py](portal/app.py) | the review portal: claims queue, claim files with clickable citations, "test a claim", metrics ([below](#review-portal)) |
+| [portal/app.py](portal/app.py) | the review portal: 3D source comparison, evidence trail, what-ifs, attack lab, metrics ([below](#review-portal)) |
+| [MODEL_CARD.md](MODEL_CARD.md) | the decision pipeline and the VehiDE damage model: intended use, performance, limits, licence |
+| [DATA_CARD.md](DATA_CARD.md) | every dataset: origin, splits, what it can and cannot measure, privacy |
 | [SUBMISSION.md](SUBMISSION.md) | the checklist, with our answers to the defense questions |
 | [Demo video (3 min)](https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing) | a suspicious claim, a missing file, a real photo read by our damage model, the traceability check |
 | [docs/demo-script.md](docs/demo-script.md) | the 5–8 minute demo |
@@ -240,6 +242,12 @@ decide on their own.
 - **Latency**: about 100 ms per claim on average and about 200 ms at p95 on one local CPU; the SVG
   rasterization in the image agent is about 95 % of it ([results/metrics.md](results/metrics.md)).
 - **Cost**: no model API is called, so 0 tokens and 0 EUR per claim; only local CPU time.
+- **Impact** (an illustration, not a forecast): on the final test, 70 of the 200 claims (35 %) were
+  decided without a person, with 0 wrong decisions; that share comes from our template mix, not from a
+  real portfolio. If a person needs M minutes to read such a claim from scratch (our assumption, not a
+  measurement), 1,000 claims at that share free about 58 hours for M = 10, 175 for 30 and 350 for 60,
+  less the time to sign off the draft letters. A claim sent to a person arrives with the reason and
+  every cited evidence; how much review time that saves was not measured.
 - **Limits**: the pixel analysis reads only the synthetic rendering style; real photos are read by the
   damage model, which names damage types but not the car part or the severity, so a claim with a real
   photo always goes to a person; the estimate extractor needs "label: value" lines in French or English; the fraud weights

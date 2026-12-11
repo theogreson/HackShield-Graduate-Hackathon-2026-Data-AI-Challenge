@@ -47,6 +47,17 @@ def test_final_test():
                                  f"{len(f['wrong_decisions'])} wrong decisions, {f['crashes']} crashes")
 
 
+def test_impact():
+    """The impact illustration (Latency, cost, limits and risks) uses the final test's automatic share."""
+    f = _json("results/final-test.json")
+    auto, n = f["routes"]["automatic"]["precision"]["n"], f["cases"]
+    hours = [round(1000 * auto / n * minutes / 60) for minutes in (10, 30, 60)]
+    assert (f"on the final test, {auto} of the {n} claims ({100 * auto / n:.0f} %) were\n"
+            f"  decided without a person, with {len(f['wrong_decisions'])} wrong decisions") in README.replace("\r\n", "\n")
+    assert (f"free about {hours[0]} hours for M = 10, {hours[1]} for 30 and {hours[2]} for 60"
+            in " ".join(README.split()))
+
+
 def test_degraded_inputs():
     p = _json("results/metrics.json")["perturbations"]
     assert row("Degraded inputs").startswith(f"{sum(x['ok'] for x in p)} / {len(p)} handled as designed, 0 crashes")

@@ -363,7 +363,8 @@ before. The tests stub the model, so the results do not depend on what is instal
   probes, attacks, final test), \id{models/} (the VehiDE training notebook and weights), \id{tests/}, \id{results/},
   \id{scripts/check_phase.py}, \id{scripts/traceability_check.py}, \id{portal/} (the review
   portal), \id{.github/workflows/tests.yml} (the tests on Linux, macOS and Windows),
-  \id{.streamlit/} and \id{packages.txt} (for the portal), \id{docs/}, \id{PLAN.md},
+  \id{.streamlit/} and \id{packages.txt} (for the portal), \id{docs/}, \id{PLAN.md}, \id{MODEL_CARD.md},
+  \id{DATA_CARD.md},
   \id{requirements.txt} and \id{pyproject.toml}.
 \item \textbf{Changed}: \id{README.md} (our sections are added; the organizers' text is kept) and
   \id{.gitignore}. The organizers' contracts and data are untouched.
@@ -646,6 +647,14 @@ with \HOcrashes{} crashes.
 \textbf{Cost.} No model API is called: 0 tokens and 0 EUR per claim, only local CPU time. The
 VehiDE model adds CPU time only when a claim has a real photo (\VDcpums\,ms per photo on Kaggle's
 CPU) and still costs nothing per call; an LLM would add both time and cost.
+
+\textbf{What it could mean for a claims team} (an illustration, not a forecast). On the final test,
+\FTauto{} of the \FTcases{} claims (\FTautoshare) were decided without a person, with \FTwrong{} wrong
+decisions; that share comes from our template mix, not from a real portfolio. If a person needs $M$
+minutes to read such a claim from scratch (our assumption, not a measurement), 1\,000 claims at
+that share free about \FThoursA{} hours for $M = 10$, \FThoursB{} for 30 and \FThoursC{} for 60, less the
+time to sign off the draft letters. A claim sent to a person arrives with the reason and every
+cited evidence; how much review time that saves was not measured.
 
 \textbf{Limitations.}
 \begin{itemize}
