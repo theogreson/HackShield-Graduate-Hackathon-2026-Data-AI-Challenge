@@ -579,7 +579,7 @@ def _pipeline_tab(result) -> None:
     st.dataframe(pd.DataFrame([{"Step": s.step, "Status": s.status, "Time (ms)": round(s.seconds * 1000, 1),
                                 "Attempts": s.attempts, "Outputs rejected": s.rejected_outputs, "Note": s.message or ""}
                                for s in result.steps]), hide_index=True, width="stretch")
-    st.caption(f"Total {result.seconds * 1000:.0f} ms on this machine's CPU; no API call.")
+    st.caption(f"Total {result.seconds * 1000:.0f} ms on this server's CPU; no API call.")
     errors = result.store.error_states
     st.markdown(f"**Error states** ({len(errors)})")
     if errors:
@@ -1046,9 +1046,9 @@ with st.sidebar:
     ok = rs["labelled"] and rs["matching"] == rs["labelled"]
     st.html(f'<div class="vc-status"><span class="vc-dot{"" if ok else " vc-bad"}"></span>'
             f'<b>{rs["matching"]} / {rs["labelled"]} required cases</b> match their labels'
-            f'<p>Decided live on this machine, {sum(r.result.seconds for r in required_runs) * 1000:,.0f} ms in all.</p></div>')
+            f'<p>Decided live on this server, {sum(r.result.seconds for r in required_runs) * 1000:,.0f} ms in all.</p></div>')
     log_box = st.container()  # filled after the page, so a decision recorded on it is counted
-    st.caption("Team 2bsy, AXA HackShield 2026. Synthetic data, run locally: nothing is sent anywhere.")
+    st.caption("Team 2bsy, AXA HackShield 2026. Synthetic data; no API is called, nothing is sent anywhere.")
 
 {"Overview": page_overview, "Claims queue": page_queue, "Test a claim": page_try, "Attack lab": page_attacks,
  "Evaluation": page_evaluation, "How it works": page_how}[page]()

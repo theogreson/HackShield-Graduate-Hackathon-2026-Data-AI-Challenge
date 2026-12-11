@@ -3,6 +3,9 @@
 <p align="center"><img src="docs/banner.svg" width="900" alt="VeriClaim, team 2bsy: three sources, one blind arbiter, every citation checked. Final test 200 of 200 fresh cases, 0 invalid citations among 1005, 21 of 21 attacks pass, about 100 ms and 0 EUR per claim"></p>
 
 <p align="center">
+  <a href="https://vericlaim-2bsy.streamlit.app/"><img src="https://img.shields.io/badge/%E2%96%B6%20live%20demo-vericlaim--2bsy.streamlit.app-2ea043?style=for-the-badge&labelColor=0a1428" alt="Open the live demo"></a>
+</p>
+<p align="center">
   <a href="https://drive.google.com/file/d/1xQdlRSvDNA85y3JvJjAc6-f-uBiyAqJ8/view?usp=sharing"><img src="https://img.shields.io/badge/%E2%96%B6%20portal%20video-2%20min-f6cf3f?style=for-the-badge&labelColor=0a1428" alt="Watch the 2-minute portal video"></a>
   <a href="https://drive.google.com/file/d/1bZc1aAI4ZjmzdGa04dfQ2PPp4r_e658_/view?usp=sharing"><img src="https://img.shields.io/badge/%E2%96%B6%20pipeline%20video-3%20min-f6cf3f?style=for-the-badge&labelColor=0a1428" alt="Watch the 3-minute pipeline video"></a>
   <a href="docs/report/report.pdf"><img src="https://img.shields.io/badge/report-PDF-3d6ee8?style=for-the-badge&labelColor=0a1428" alt="Read the report (PDF)"></a>
@@ -86,7 +89,8 @@ python -m vericlaim demo                    # a normal, a suspicious and a missi
 python scripts/traceability_check.py        # the guide's 5-step traceability check on a random decision (--all: all 44)
 ```
 
-**In a browser (optional):** `pip install -r portal/requirements.txt`, then `streamlit run portal/app.py`.
+**In a browser, nothing to install:** the [live demo](https://vericlaim-2bsy.streamlit.app/) (Streamlit Community Cloud; the first visit can take
+about 30 s while the app wakes up). Locally: `pip install -r portal/requirements.txt`, then `streamlit run portal/app.py`.
 The [review portal](#review-portal) runs the same pipeline live: open any claim, click a citation to see
 the evidence or the clause, change a claim and rerun it.
 
@@ -171,7 +175,7 @@ retrieved clause), `--pause` (Enter between cases), `--no-color`.
 
 ## Review portal
 
-A claims handler's view of the same pipeline, in the browser (Streamlit, optional):
+A claims handler's view of the same pipeline, in the browser: **[live demo](https://vericlaim-2bsy.streamlit.app/)**, or locally (Streamlit, optional):
 
 ```bash
 pip install -r portal/requirements.txt    # requirements.txt + Streamlit
