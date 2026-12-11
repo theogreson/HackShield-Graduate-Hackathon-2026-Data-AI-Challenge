@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="VeriClaim, team 2bsy: three sources, one blind arbiter, every citation checked. Final test 200 of 200 fresh cases, 0 invalid citations among 1005, 21 of 21 attacks pass, about 100 ms and 0 EUR per claim.">
+  <!-- the portal's colours: night blue, the accident statement's yellow; numbers checked by tests/test_readme.py -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1428"/>
+      <stop offset="1" stop-color="#101d38"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#22355c" stroke-width="0.6" opacity="0.5"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="300" rx="16" fill="url(#bg)"/>
+  <rect width="1200" height="300" rx="16" fill="url(#grid)"/>
+  <rect x="0" y="0" width="8" height="300" fill="#f6cf3f"/>
+  <g font-family="'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <rect x="56" y="48" width="64" height="64" rx="12" fill="none" stroke="#f6cf3f" stroke-width="4"/>
+    <text x="88" y="92" text-anchor="middle" font-size="28" font-weight="800" fill="#f6cf3f">VC</text>
+    <text x="140" y="90" font-size="46" font-weight="700" fill="#e6ecf8">VeriClaim</text>
+    <text x="142" y="114" font-size="16" fill="#8fa3c8">Explainable car-claim triage · team 2bsy · AXA HackShield 2026, Data &amp; AI</text>
+    <text x="56" y="170" font-size="30" font-weight="600" fill="#e6ecf8">Three sources, one blind arbiter, <tspan fill="#f6cf3f">every citation checked.</tspan></text>
+    <g font-size="15">
+      <rect x="56" y="206" width="250" height="56" rx="10" fill="#0f1b35" stroke="#22355c"/>
+      <text x="74" y="231" font-size="22" font-weight="700" fill="#e6ecf8">200 / 200</text>
+      <text x="74" y="251" fill="#8fa3c8">fresh cases, final test</text>
+      <rect x="322" y="206" width="250" height="56" rx="10" fill="#0f1b35" stroke="#22355c"/>
+      <text x="340" y="231" font-size="22" font-weight="700" fill="#e6ecf8">0 / 1005</text>
+      <text x="340" y="251" fill="#8fa3c8">invalid citations</text>
+      <rect x="588" y="206" width="250" height="56" rx="10" fill="#0f1b35" stroke="#22355c"/>
+      <text x="606" y="231" font-size="22" font-weight="700" fill="#e6ecf8">21 / 21</text>
+      <text x="606" y="251" fill="#8fa3c8">attacks pass, run live</text>
+      <rect x="854" y="206" width="290" height="56" rx="10" fill="#0f1b35" stroke="#22355c"/>
+      <text x="872" y="231" font-size="22" font-weight="700" fill="#e6ecf8">≈100 ms · 0 EUR</text>
+      <text x="872" y="251" fill="#8fa3c8">per claim, no API key, no LLM</text>
+    </g>
+  </g>
+</svg>

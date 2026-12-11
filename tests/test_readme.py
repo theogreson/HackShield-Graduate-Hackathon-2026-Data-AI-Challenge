@@ -85,3 +85,26 @@ def test_damage_model():
 def test_no_number_is_left_unchecked():
     numbers = re.findall(r"\d+(?:\.\d+)?", GLANCE.split("The cases are synthetic")[0])
     assert len(numbers) == 30, numbers  # a new number needs a check above
+
+
+def test_front_page_banner_and_pitch():
+    """The banner (docs/banner.svg) and the pitch above the GIF say what results/ says."""
+    f, att = _json("results/final-test.json"), _json("results/attacks.json")
+    a, auto = f["all_four_fields"], f["routes"]["automatic"]["precision"]
+    sw = att["sweeps"]
+    variants = sw["identity"]["variants"] + sw["injection"]["variants"]
+    changed = sw["identity"]["changed"] + sw["injection"]["changed"]
+    passing = sum(x["ok"] for x in att["attacks"])
+    banner = (REPO_ROOT / "docs/banner.svg").read_text(encoding="utf-8")
+    for text in (f"{a['k']} / {a['n']}</text>", f"{f['decisions_with_invalid_citation']} / {f['citations_total']}</text>",
+                 f"{passing} / {len(att['attacks'])}</text>", "≈100 ms · 0 EUR</text>",
+                 f"Final test {a['k']} of {a['n']} fresh cases, {f['decisions_with_invalid_citation']} invalid citations "
+                 f"among {f['citations_total']}, {passing} of {len(att['attacks'])} attacks pass"):
+        assert text in banner, text
+    pitch = " ".join(README[README.index("**Why a claims team would want it**"):README.index("docs/portal.gif")].split())
+    assert a["k"] == a["n"] and not f["wrong_decisions"]
+    assert (f"On {f['cases']} fresh claims it decided {auto['n']} without a person and got none of them wrong"
+            in pitch and auto["k"] == auto["n"])
+    assert f"{f['decisions_with_invalid_citation']} invalid among {f['citations_total']:,} on the final test" in pitch
+    assert f"{changed} of {variants} injection or identity variants change a decision" in pitch
+    assert "About 100 ms per claim" in pitch  # the latency itself is checked by test_heldout_numbers
