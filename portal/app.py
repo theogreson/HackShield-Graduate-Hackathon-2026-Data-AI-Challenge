@@ -162,6 +162,44 @@ h4 { color: var(--ink); }
 
 @media (max-width: 760px) { .vc-hero-text h1 { font-size:2.2rem; } .vc-headline { font-size:1.35rem; } }
 :focus-visible { outline:3px solid var(--yellow) !important; outline-offset:2px; }
+
+/* the sidebar: a claims office's file index; the radio underneath stays, drawn as menu rows */
+header[data-testid="stHeader"] { background:transparent; }
+section[data-testid="stSidebar"] > div { padding-top:0.4rem; }
+.vc-brand { display:flex; align-items:center; gap:0.7rem; margin:0.2rem 0 0.3rem; }
+.vc-mark { width:2.3rem; height:2.3rem; border:2.5px solid var(--yellow); border-radius:6px; transform:rotate(-4deg);
+           display:grid; place-items:center; color:var(--yellow); font:700 0.95rem var(--display); letter-spacing:0.02em;
+           box-shadow:0 0 16px -6px var(--yellow), inset 0 0 10px -7px var(--yellow); }
+.vc-brand b { display:block; font:700 1.35rem var(--display); color:#f4f7fd; line-height:1; }
+.vc-brand span { display:block; font-size:0.76rem; color:var(--ink2); margin-top:0.25rem; }
+[data-testid="stSidebar"] [data-testid="stElementContainer"]:has([data-testid="stRadio"]),
+[data-testid="stSidebar"] [data-testid="stRadio"], [data-testid="stSidebar"] [data-testid="stRadio"] > div { width:100% !important; }
+[data-testid="stSidebar"] [data-testid="stRadioGroup"] { display:flex; flex-direction:column; align-items:stretch; gap:0.1rem; width:100%; margin-top:1.4rem; }
+[data-testid="stSidebar"] [data-testid="stRadioGroup"] > div { width:100%; position:relative; }
+[data-testid="stSidebar"] [data-testid="stRadioOption"] { display:flex; width:100%; box-sizing:border-box; margin:0; padding:0.4rem 0.75rem;
+    border-radius:7px; border-left:3px solid transparent; transition:background 0.15s; cursor:pointer; }
+[data-testid="stSidebar"] [data-testid="stRadioOption"] > div > div:not([data-testid]) { display:none; }
+[data-testid="stSidebar"] [data-testid="stRadioOption"] p { font-size:0.95rem; color:#b9c5de; }
+[data-testid="stSidebar"] [data-testid="stRadioOption"]:hover { background:rgba(255,255,255,0.045); }
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"] { background:rgba(246,207,63,0.10); border-left-color:var(--yellow); }
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"] p { color:#fff; font-weight:600; }
+[data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:focus-visible) { outline:2px solid var(--yellow); }
+[data-testid="stSidebar"] [data-testid="stRadioGroup"] > div:nth-child(4) { margin-top:1.6rem; }
+[data-testid="stSidebar"] [data-testid="stRadioGroup"] > div:nth-child(1)::before,
+[data-testid="stSidebar"] [data-testid="stRadioGroup"] > div:nth-child(4)::before {
+    position:absolute; top:-1.2rem; left:0.85rem; font-size:0.72rem; color:#6f80a6; font-weight:600; }
+[data-testid="stSidebar"] [data-testid="stRadioGroup"] > div:nth-child(1)::before { content:"Claims"; }
+[data-testid="stSidebar"] [data-testid="stRadioGroup"] > div:nth-child(4)::before { content:"Checks"; }
+.vc-status { border:1px solid var(--rule); border-radius:9px; padding:0.7rem 0.8rem; background:rgba(255,255,255,0.02); font-size:0.82rem; color:var(--ink2); }
+.vc-status b { color:#f4f7fd; font-weight:600; }
+.vc-status .vc-dot { display:inline-block; width:0.5rem; height:0.5rem; border-radius:50%; margin-right:0.45rem; background:var(--pay);
+                     box-shadow:0 0 8px var(--pay); vertical-align:0.05rem; }
+.vc-status .vc-dot.vc-bad { background:var(--fraud); box-shadow:0 0 8px var(--fraud); }
+.vc-status p { margin:0.3rem 0 0; font-size:0.78rem; line-height:1.4; color:var(--ink2); }
+
+/* page headers: the title, one line on what the page is for */
+[data-testid="stMain"] h1 { font-size:2.35rem; letter-spacing:-0.005em; padding-bottom:0.2rem; }
+.vc-lede { color:var(--ink2); font-size:1rem; margin:-0.3rem 0 1.2rem; max-width:70ch; }
 </style>
 """
 DECISION_LABELS = {"covered": "Covered", "not_covered": "Not covered", "undetermined": "Undetermined"}
@@ -257,6 +295,11 @@ def car_legend(c, colors: dict[str, str]) -> str:
                    for r in c.readings)
     mod = {"consistent": "ok", "mismatch": "bad"}.get(c.zone_verdict, "na")
     return f'<ul class="vc-keys">{keys}</ul><p class="vc-zoneline vc-{mod}">{escape(c.line)}</p>'
+
+
+def lede(text: str) -> None:
+    """The one line under a page title that says what the page is for."""
+    st.html(f'<p class="vc-lede">{escape(text)}</p>')
 
 
 def section(title: str, note: str = "") -> None:
@@ -623,7 +666,7 @@ def attack_base_run():
 
 def page_attacks() -> None:
     st.title("Attack lab")
-    st.caption("One change at a time to CLM-SYN-001: injected instructions, tampered files, claims that are not "
+    lede("One change at a time to CLM-SYN-001: injected instructions, tampered files, claims that are not "
                "car claims, and changes of identity. Run any of them live through the real pipeline.")
     rows = R.attack_rows(result_files().get("attacks"))
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
@@ -652,7 +695,7 @@ def page_attacks() -> None:
 
 def page_queue() -> None:
     st.title("Claims queue")
-    st.caption("Each claim is run live through the pipeline. Select a row to open its claim file.")
+    lede("Each claim is run live through the pipeline. Select a row to open its claim file.")
     left, right = st.columns([3, 2])
     name = left.radio("Dataset", list(R.DATASETS), horizontal=True, key="dataset")
     show = right.radio("Show", ["All", "Needs a person", "Automatic"], horizontal=True, key="show")
@@ -695,7 +738,7 @@ def page_queue() -> None:
 
 def page_try() -> None:
     st.title("Test a claim")
-    st.caption("Start from one of the 4 required cases, change anything, and run the pipeline again. It runs on a "
+    lede("Start from one of the 4 required cases, change anything, and run the pipeline again. It runs on a "
                "temporary copy of the data: nothing in the repository changes.")
     claims = R.required_claims()
     base_id = st.selectbox("Start from", list(claims), key="try-base",
@@ -846,6 +889,7 @@ def interval_chart(rows: list) -> alt.Chart:
 
 def page_evaluation() -> None:
     st.title("Evaluation")
+    lede("Every number on this page is read from the files in results/, written by the evaluation runs.")
     files = result_files()
     m, attacks, vehide = files["metrics"], files["attacks"], files["vehide"]
     st.warning("These cases are synthetic and generated by our team, and the labels follow the same rule table as "
@@ -968,13 +1012,19 @@ def page_how() -> None:
 
 st.html(CSS)
 with st.sidebar:
-    st.title("VeriClaim")
-    st.caption("Traceable claim triage with a blind arbiter. Team 2bsy, AXA HackShield 2026.")
+    st.html('<div class="vc-brand"><div class="vc-mark" aria-hidden="true">VC</div>'
+            '<div><b>VeriClaim</b><span>Claim triage with a blind arbiter</span></div></div>')
     page = st.radio("Page", PAGES, key="page", label_visibility="collapsed",
                     format_func=lambda p: f"{PAGE_ICONS[p]} {p}")
     st.divider()
+    required_runs = dataset_runs("Required cases (4)")
+    rs = R.summary(required_runs)
+    ok = rs["labelled"] and rs["matching"] == rs["labelled"]
+    st.html(f'<div class="vc-status"><span class="vc-dot{"" if ok else " vc-bad"}"></span>'
+            f'<b>{rs["matching"]} / {rs["labelled"]} required cases</b> match their labels'
+            f'<p>Decided live on this machine, {sum(r.result.seconds for r in required_runs) * 1000:,.0f} ms in all.</p></div>')
     log_box = st.container()  # filled after the page, so a decision recorded on it is counted
-    st.caption("Runs locally on synthetic data. Nothing is sent anywhere.")
+    st.caption("Team 2bsy, AXA HackShield 2026. Synthetic data, run locally: nothing is sent anywhere.")
 
 {"Overview": page_overview, "Claims queue": page_queue, "Test a claim": page_try, "Attack lab": page_attacks,
  "Evaluation": page_evaluation, "How it works": page_how}[page]()
